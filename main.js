@@ -133,25 +133,63 @@
     window.setTimeout(() => el.classList.add('is-lit'), wait);
   };
 
-  /* each piece gets its own clock — random lag, depth rate, spin and the point
-     on the way out where it starts to dissolve — so a group never leaves in
-     index order and no two visits decay the same way */
+  /* ----------------------------------------------------------------
+     Five ways to leave a frame — and so five ways to arrive, since
+     every curve runs both directions:
+       huge   blows up several times its size and rushes the viewer
+       tunnel recedes into the far end of the z axis and shrinks
+       swing  pivots away on a wide arc, sometimes from a corner
+       drift  slides far out sideways with almost no depth change
+       hold   sits perfectly still, then is simply gone
+     Each group draws from a shuffled deck so neighbours never move
+     alike, and short pieces are the ones allowed to grow.
+     ---------------------------------------------------------------- */
+  const MODES = ['tunnel', 'swing', 'drift', 'hold'];
+  const wordCount = (el) => (el.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+  const shuffle = (arr) => arr
+    .map((v) => [Math.random(), v])
+    .sort((a, b) => a[0] - b[0])
+    .map((v) => v[1]);
+
+  const seedFrag = (kid, mode) => {
+    /* how far this piece may grow before it swallows the viewport */
+    const w = kid.getBoundingClientRect().width || 1;
+    const cap = Math.max(1.3, Math.min(3.2, (window.innerWidth * 1.3) / w));
+    kid.style.setProperty('--fd', `${Math.round(rand(0, 520) / 40) * 40}ms`);
+    kid.style.setProperty('--fdu', `${rand(0.65, 1.5).toFixed(2)}s`);
+    if (mode === 'swing') {
+      kid.style.setProperty('--fgo', Math.random() < 0.5 ? '50% 0%' : '0% 50%');
+    }
+    kid.frag = {
+      mode,
+      lag: rand(-0.2, 0.2),
+      kill: rand(0.86, 1.02),
+      start: mode === 'huge' ? rand(0.1, 0.24) : rand(0.28, 0.7),
+      fade: mode === 'huge' ? rand(0.95, 1.25) : rand(0.55, 1.05),
+      drift: rand(-1, 1),
+      /* tunnel */
+      z: rand(0.7, 2.2),
+      y: rand(-1.4, 1.4),
+      r: rand(-1, 1),
+      shrink: rand(0.34, 0.56),
+      /* huge */
+      grow: rand(0.62, 1) * (cap - 1),
+      pop: rand(80, 260),
+      /* swing */
+      swing: rand(9, 26)
+    };
+  };
+
   const fragGroups = reduce ? [] : $$('[data-frag]').map((el) => {
     const kids = Array.from(el.children);
-    kids.forEach((kid) => {
-      kid.style.setProperty('--fd', `${Math.round(rand(0, 520) / 40) * 40}ms`);
-      kid.frag = {
-        z: rand(0.6, 1.7),
-        y: rand(-1.5, 1.5),
-        r: rand(-3.2, 3.2),
-        lag: rand(-0.28, 0.28),
-        kill: rand(0.55, 0.98),
-        start: rand(0.45, 0.78),
-        fade: rand(0.5, 0.9),
-        shrink: rand(0.03, 0.13),
-        drift: rand(-1, 1)
-      };
-    });
+    /* roughly a third of the groups send one short piece enormous, so it
+       stays an event rather than the house style */
+    const small = kids.filter((k) => wordCount(k) <= 12);
+    const growers = new Set(
+      kids.length >= 2 && small.length && Math.random() < 0.6 ? shuffle(small).slice(0, 1) : []
+    );
+    const deck = shuffle(MODES);
+    kids.forEach((kid, i) => seedFrag(kid, growers.has(kid) ? 'huge' : deck[i % deck.length]));
     return { el, kids };
   });
 
@@ -296,21 +334,56 @@
           settle(kid);
         });
       }
-      const c = mid(r.top + delta, r.height);
-      const n = group.kids.length;
-      for (let i = 0; i < n; i++) {
-        const kid = group.kids[i];
-        const s = kid.frag;
-        const k = kid.dataset.depth ? parseFloat(kid.dataset.depth) : 1;
-        const t = c + s.lag;
-        const d = Math.min(1, Math.abs(t) / s.kill);
-        const decay = Math.max(0, (Math.abs(t) - s.start) / (1 - s.start));
-        kid.style.setProperty('--fz', `${(-d * 260 * k * s.z).toFixed(1)}px`);
-        kid.style.setProperty('--fy', `${(c * 38 * k * s.y + decay * decay * s.drift * 70 * k).toFixed(1)}px`);
-        kid.style.setProperty('--fr', `${(c * s.r * k + s.drift * decay * decay * 6 * k).toFixed(2)}deg`);
-        kid.style.setProperty('--fs', `${(1 - d * s.shrink * k).toFixed(3)}`);
-        kid.style.setProperty('--fo', `${Math.max(0, 1 - decay * s.fade).toFixed(3)}`);
-      }
+              const c = mid(r.top + delta, r.height);
+        const n = group.kids.length;
+        for (let i = 0; i < n; i++) {
+          const kid = group.kids[i];
+          const s = kid.frag;
+          const k = kid.dataset.depth ? parseFloat(kid.dataset.depth) : 1;
+          const t = c + s.lag;
+          const a = Math.abs(t);
+          const out = Math.max(0, (a - s.start) / (1 - s.start));
+          let fx = 0;
+          let fy = 0;
+          let fz = 0;
+          let fr = 0;
+          let fs = 1;
+
+          if (s.mode === 'huge') {
+            const q = Math.max(0, (a - 0.06) / 0.94);
+            fs = 1 + q * q * s.grow * k;
+            fz = q * q * s.pop * k;
+            fy = t * 14 * k;
+            fr = t * s.r * 4 * k;
+          } else if (s.mode === 'tunnel') {
+            const q = Math.min(1, a / s.kill);
+            fs = 1 - q * q * s.shrink * k;
+            fz = -q * q * 540 * s.z * k;
+            fy = t * 34 * s.y * k;
+            fr = t * s.r * 14 * k;
+          } else if (s.mode === 'swing') {
+            fr = t * s.swing * k;
+            fs = 1 - a * 0.06 * k;
+            fy = t * 22 * s.y * k;
+            fx = t * s.drift * 1.6 * k;
+          } else if (s.mode === 'drift') {
+            const q = Math.min(1, a / s.kill);
+            fx = s.drift * q * q * 20 * k;
+            fy = (s.drift * q * q * 15 + t * 8) * k;
+            fs = 1 - q * 0.1 * k;
+          } else {
+            fs = 1 - a * 0.04;
+            fy = t * 8;
+            fr = t * 2.5;
+          }
+
+          kid.style.setProperty('--fx', `${fx.toFixed(2)}vw`);
+          kid.style.setProperty('--fz', `${fz.toFixed(1)}px`);
+          kid.style.setProperty('--fy', `${fy.toFixed(1)}px`);
+          kid.style.setProperty('--fr', `${fr.toFixed(2)}deg`);
+          kid.style.setProperty('--fs', `${Math.max(0.2, fs).toFixed(3)}`);
+          kid.style.setProperty('--fo', `${Math.max(0, Math.min(1, 1 - out * s.fade)).toFixed(3)}`);
+        }
     });
 
     splitGroups.forEach((group) => {

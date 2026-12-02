@@ -457,10 +457,11 @@ html.has-cursor button { cursor: none; }
 
 [data-frag] > * {
   opacity: 0;
-  translate: 0 var(--fy, 0px) var(--fz, 0px);
+  transform-origin: var(--fgo, 50% 50%);
+  translate: var(--fx, 0px) var(--fy, 0px) var(--fz, 0px);
   rotate: var(--fr, 0deg);
   scale: var(--fs, 1);
-  transition: opacity 0.9s var(--ease) var(--fd, 0ms);
+  transition: opacity var(--fdu, 0.9s) var(--ease) var(--fd, 0ms);
 }
 
 [data-frag] > *.is-in { opacity: var(--fo, 1); }
