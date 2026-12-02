@@ -1,0 +1,5 @@
+# keep local + editor junk out of the pages repo
+.DS_Store
+.freebuff/
+.cloud-attachments/
+*.log
