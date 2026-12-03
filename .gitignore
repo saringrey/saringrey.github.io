@@ -3,3 +3,5 @@
 .freebuff/
 .cloud-attachments/
 *.log
+dist/
+sites/
