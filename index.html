@@ -8,6 +8,20 @@
 <meta name="theme-color" content="#07070a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="hero-shader.css" />
+<link rel="stylesheet" href="scroll-experience.css" />
+<link rel="stylesheet" href="artifact-explorer.css" />
+<link rel="stylesheet" href="interaction.css" />
+<link rel="stylesheet" href="fx/shaders.css" />
+<link rel="stylesheet" href="fx/text.css" />
+<link rel="stylesheet" href="fx/interact.css" />
+<link rel="stylesheet" href="velocity-fx.css" />
+<link rel="stylesheet" href="audio-reactor.css" />
+<link rel="stylesheet" href="decay-scroll.css" />
+<link rel="stylesheet" href="pointer-effects.css" />
+<script type="importmap">
+{"imports":{"react":"./vendor/react-runtime.js","react-dom":"./vendor/react-runtime.js","react-dom/client":"./vendor/react-runtime.js"}}
+</script>
 </head>
 <body>
 
@@ -50,11 +64,12 @@
   </nav>
   <div class="nav__meta">
     <span class="nav__live"><span class="dot" aria-hidden="true"></span>signal live</span>
-    <span class="nav__clock" id="clock">--:--</span>
+    <span class="nav__clock" id="clock" aria-hidden="true">--:--</span>
+    <div id="navigation-tools" class="nav__tools"></div>
   </div>
 </header>
 
-<main id="top">
+<main id="top" tabindex="-1">
 
   <!-- ══════════ HERO ══════════ -->
   <section class="hero" aria-labelledby="hero-title">
@@ -74,7 +89,7 @@
             <span>chicago · 41.8781n</span>
             <span>transmission open</span>
           </p>
-          <h1 class="hero__title" id="hero-title">
+          <h1 class="hero__title" id="hero-title" aria-label="Sarin Grey">
             <span class="wt" data-glitch="sarin">sarin</span>
             <span class="wt wt--out" data-glitch="grey">grey</span>
           </h1>
@@ -84,11 +99,14 @@
     </div>
 
     <div class="hero__foot" data-frag>
-      <p class="hero__lede">
-        Code and art, usually simultaneously. I build the systems, then pull them
-        apart — <em>datamoshed frames</em>, invented geometry, software that
-        shows you where it broke.
-      </p>
+      <div class="hero__intro">
+        <p class="hero__lede">
+          Code and art, usually simultaneously. I build the systems, then pull them
+          apart — <em>datamoshed frames</em>, invented geometry, software that
+          shows you where it broke.
+        </p>
+        <div id="audio-trigger"></div>
+      </div>
       <div class="hero__side">
         <dl class="facts">
           <div><dt>origin</dt><dd>chicago, il</dd></div>
@@ -118,10 +136,10 @@
   </div>
 
   <!-- ══════════ /01 TRANSMISSION ══════════ -->
-  <section class="sec" id="transmission">
+  <section class="sec" id="transmission" tabindex="-1" aria-labelledby="transmission-label">
     <div class="sec-head" data-frag>
       <span class="idx">/01</span>
-      <span class="label">transmission</span>
+      <span class="label" id="transmission-label">transmission</span>
       <span class="label label--right">who is speaking</span>
     </div>
 
@@ -170,7 +188,7 @@
   </section>
 
   <!-- ══════════ INTERLUDE — one word fills the frame ══════════ -->
-  <section class="zoom" id="interlude" aria-label="an image is only a temporary agreement between bytes">
+  <section class="zoom" id="interlude" tabindex="-1" aria-label="an image is only a temporary agreement between bytes">
     <div class="zoom__stage">
       <div class="zoom__media" aria-hidden="true">
         <img src="assets/06-night.webp" width="1280" height="720" loading="lazy" alt="" />
@@ -201,10 +219,10 @@
   </section>
 
   <!-- ══════════ /02 ARTIFACTS ══════════ -->
-  <section class="sec" id="artifacts">
+  <section class="sec" id="artifacts" tabindex="-1" aria-labelledby="artifacts-label">
     <div class="sec-head" data-frag>
       <span class="idx">/02</span>
-      <span class="label">artifacts</span>
+      <span class="label" id="artifacts-label">artifacts</span>
       <span class="label label--right">three, all still warm</span>
     </div>
 
@@ -235,10 +253,10 @@
     <div class="preview" aria-hidden="true"><img alt="" /></div>
 
     <!-- artifact 01 -->
-    <article class="case" id="sarinswarm">
+    <article class="case" id="sarinswarm" tabindex="-1" aria-labelledby="sarinswarm-title">
       <div class="case__head" data-frag>
         <span class="case__no">artifact_01 / orbiter</span>
-        <h2 class="case__title" data-split>Sarin<span class="lt">Swarm</span></h2>
+        <h2 class="case__title" id="sarinswarm-title" data-split>Sarin<span class="lt">Swarm</span></h2>
         <p class="case__kicker">
           Any model. Any agent. Any native program. One coordinated swarm.
         </p>
@@ -283,10 +301,10 @@
     </article>
 
     <!-- artifact 02 -->
-    <article class="case case--flip" id="greyos">
+    <article class="case case--flip" id="greyos" tabindex="-1" aria-labelledby="greyos-title">
       <div class="case__head" data-frag>
         <span class="case__no">artifact_02 / boot sector</span>
-        <h2 class="case__title" data-split>grey<span class="lt">OS</span></h2>
+        <h2 class="case__title" id="greyos-title" data-split>grey<span class="lt">OS</span></h2>
         <p class="case__kicker">
           An offensive OS forked from Kali. It boots before the thought finishes.
         </p>
@@ -328,18 +346,18 @@
       </div>
 
       <div class="stats reveal tilt" data-tilt="0.6" data-frag>
-        <div class="stat"><span class="stat__n" data-count="3" data-suffix="×">0×</span><span class="stat__l">faster boot &amp; launch</span></div>
-        <div class="stat"><span class="stat__n" data-count="100" data-suffix="+">0+</span><span class="stat__l">curated tools</span></div>
-        <div class="stat"><span class="stat__n" data-count="1" data-prefix="~" data-suffix="s">0s</span><span class="stat__l">shell ready, warm cache</span></div>
+        <div class="stat"><span class="stat__n" data-count="3" data-suffix="×">3×</span><span class="stat__l">faster boot &amp; launch</span></div>
+        <div class="stat"><span class="stat__n" data-count="100" data-suffix="+">100+</span><span class="stat__l">curated tools</span></div>
+        <div class="stat"><span class="stat__n" data-count="1" data-prefix="~" data-suffix="s">~1s</span><span class="stat__l">shell ready, warm cache</span></div>
         <div class="stat"><span class="stat__n">0</span><span class="stat__l">services on the boot path</span></div>
       </div>
     </article>
 
     <!-- artifact 03 -->
-    <article class="case" id="greyvision">
+    <article class="case" id="greyvision" tabindex="-1" aria-labelledby="greyvision-title">
       <div class="case__head" data-frag>
         <span class="case__no">artifact_03 / optic nerve</span>
-        <h2 class="case__title" data-split>grey<span class="lt">VISION</span></h2>
+        <h2 class="case__title" id="greyvision-title" data-split>grey<span class="lt">VISION</span></h2>
         <p class="case__kicker">
           An iOS visual engine for destroying and reconstructing images in real time.
         </p>
@@ -398,36 +416,38 @@
   </section>
 
   <!-- ══════════ /03 PHANTASM ══════════ -->
-  <section class="sec sec--flush" id="phantasm">
+  <section class="sec sec--flush" id="phantasm" tabindex="-1" aria-labelledby="phantasm-label">
     <div class="sec-head" data-frag>
       <span class="idx">/03</span>
-      <span class="label">phantasm</span>
+      <span class="label" id="phantasm-label">phantasm</span>
       <span class="label label--right">live datamosh, running now</span>
     </div>
 
     <div class="ph" data-frag>
       <div class="ph__copy">
         <p class="ph__line reveal" data-split>
-          fig.03 is running in the canvas. <em>Move across it</em> — the frame
-          will lose its argument with itself.
+          Fig.03 is running in the canvas. <em>Drag across the frame</em> to move
+          the point of distortion.
         </p>
-        <p class="ph__meta">no webgl / no video / no dependencies<br />2d canvas, 4 buffers, one bad idea</p>
+        <div id="phantasm-controls"></div>
+        <div id="phantasm-audio"></div>
       </div>
 
-      <div class="mosh tilt" data-tilt="0.8" id="mosh-wrap">
-        <canvas id="mosh" aria-label="A live datamosh of the artwork 'you can look into my heart' that distorts as you move"></canvas>
-        <span class="mosh__hud mosh__hud--tl" aria-hidden="true">trk // blobs · 5/14 lock</span>
-        <span class="mosh__hud mosh__hud--br" aria-hidden="true">fps 60 · buffer drift</span>
-        <span class="mosh__cursor" aria-hidden="true">✛</span>
-      </div>
+      <figure class="mosh" id="mosh-wrap">
+        <img class="mosh__source" src="assets/04-heart.webp" width="1179" height="1150" loading="lazy"
+             alt="You can look into my heart, in white ink broken into displaced pixel blocks." />
+        <canvas id="mosh" aria-hidden="true"></canvas>
+        <div class="mosh__reticle" aria-hidden="true"></div>
+        <figcaption class="mosh__hud mosh__hud--tl">fig.03 / you can look into my heart</figcaption>
+      </figure>
     </div>
   </section>
 
   <!-- ══════════ /04 DOCTRINE ══════════ -->
-  <section class="sec" id="doctrine">
+  <section class="sec" id="doctrine" tabindex="-1" aria-labelledby="doctrine-label">
     <div class="sec-head" data-frag>
       <span class="idx">/04</span>
-      <span class="label">doctrine</span>
+      <span class="label" id="doctrine-label">doctrine</span>
       <span class="label label--right">three moves, no exceptions</span>
     </div>
 
@@ -451,10 +471,10 @@
   </section>
 
   <!-- ══════════ /05 UPLINK ══════════ -->
-  <section class="sec uplink" id="uplink">
+  <section class="sec uplink" id="uplink" tabindex="-1" aria-labelledby="uplink-label">
     <div class="sec-head" data-frag>
       <span class="idx">/05</span>
-      <span class="label">uplink</span>
+      <span class="label" id="uplink-label">uplink</span>
       <span class="label label--right">open channel</span>
     </div>
 
@@ -466,7 +486,10 @@
         <span>open a</span>
         <span class="uplink__chan">channel<em>.</em></span>
       </a>
-      <a class="uplink__addr" href="mailto:hellosarin@pm.me">hellosarin@pm.me</a>
+      <div class="uplink__contact">
+        <a class="uplink__addr" href="mailto:hellosarin@pm.me">hellosarin@pm.me</a>
+        <div id="copy-email"></div>
+      </div>
 
       <div class="uplink__row" data-frag>
         <p>commissions, collaborations, residencies,<br />and bad ideas worth prototyping.</p>
@@ -495,5 +518,16 @@
 </footer>
 
 <script src="main.js" defer></script>
+<script src="scroll-experience.js" defer></script>
+<script src="hero-shader.js" defer></script>
+<script type="module" src="artifact-explorer.js"></script>
+<script type="module" src="interaction.js"></script>
+<script type="module" src="audio-reactor.js"></script>
+<script src="fx/shaders.js" defer></script>
+<script src="fx/text.js" defer></script>
+<script src="pointer-effects.js" defer></script>
+<script src="fx/interact.js" defer></script>
+<script src="velocity-fx.js" defer></script>
+<script src="decay-scroll.js" defer></script>
 </body>
 </html>

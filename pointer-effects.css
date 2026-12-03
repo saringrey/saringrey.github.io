@@ -1,0 +1,134 @@
+.pointer-ink {
+  position: fixed;
+  inset: 0;
+  z-index: 145;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pointer-ink[hidden], html[data-motion='reduced'] .pointer-ink { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pointer-ink { display: none; }
+}
+
+:where(.cue, .signal-button, .artifact-explorer__link, .artifact-explorer__row,
+  .artifact-inspect, .artifact-viewer__button, .uplink__addr, .nav__brand, .foot__row a) {
+  -webkit-tap-highlight-color: rgb(169 156 255 / 24%);
+}
+
+:where(.signal-button, .artifact-viewer__button, .artifact-explorer__link, .cue, .nav__brand, .foot__row a):active {
+  filter: brightness(1.4);
+}
+
+.artifact-explorer__row:active,
+.artifact-explorer__plate:active,
+.artifact-media__control:active {
+  box-shadow: inset 0 0 0 2px var(--violet), inset 0 0 36px rgb(169 156 255 / 22%);
+}
+
+.cue {
+  position: relative;
+  isolation: isolate;
+}
+
+.cue::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -9px;
+  border-block: 1px solid rgb(169 156 255 / 42%);
+  background: radial-gradient(ellipse at var(--ink-x, 35%) var(--ink-y, 50%), rgb(169 156 255 / 18%), transparent 75%),
+    repeating-linear-gradient(0deg, rgb(169 156 255 / 8%) 0 1px, transparent 1px 4px);
+  opacity: 0;
+  transform: scaleX(0.77);
+  transform-origin: left;
+  pointer-events: none;
+  transition: opacity 200ms, transform 380ms var(--ease);
+}
+
+.cue:is(:hover, :focus-visible, :active)::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.cue:is(:hover, :focus-visible) .cue__line { box-shadow: 0 0 10px rgb(169 156 255 / 85%); }
+.cue:active::after { background-color: rgb(169 156 255 / 18%); }
+
+.artifact-explorer__row[data-ink-hover]::before {
+  background:
+    radial-gradient(ellipse at var(--ink-x, 50%) var(--ink-y, 50%), rgb(169 156 255 / 25%), transparent 65%),
+    repeating-linear-gradient(0deg, rgb(169 156 255 / 8%) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgb(169 156 255 / 13%), transparent);
+}
+
+.artifact-explorer__plate:is(:hover, :focus-visible) .artifact-inspect,
+.artifact-media__control:is(:hover, :focus-visible) .artifact-inspect {
+  background: #1c1533;
+  box-shadow: 0 0 18px rgb(169 156 255 / 22%);
+}
+
+.artifact-explorer__plate:active .artifact-inspect,
+.artifact-media__control:active .artifact-inspect {
+  background: var(--violet);
+  color: var(--void);
+}
+
+.artifact-explorer__plate:active .artifact-inspect::before,
+.artifact-media__control:active .artifact-inspect::before { color: var(--void); }
+
+.artifact-explorer__link,
+.foot__row a {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+  transition: color 240ms, text-decoration-color 240ms, text-underline-offset 280ms var(--ease);
+}
+
+:is(.artifact-explorer__link, .foot__row a):is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+  text-underline-offset: 9px;
+}
+
+:is(.tags, .tx__tags) li:hover {
+  background: radial-gradient(ellipse at var(--ink-x, 50%) var(--ink-y, 50%), rgb(169 156 255 / 21%), transparent 100%);
+  color: var(--bone);
+  border-color: rgb(169 156 255 / 68%);
+  box-shadow: 0 0 12px rgb(169 156 255 / 14%);
+}
+
+#doctrine .doc__col[data-ink-hover]::before {
+  background:
+    radial-gradient(ellipse at var(--ink-x, 50%) var(--ink-y, 50%), rgb(169 156 255 / 29%), transparent 56%),
+    repeating-linear-gradient(90deg, rgb(169 156 255 / 11%) 0 1px, transparent 1px 31px),
+    repeating-linear-gradient(0deg, rgb(169 156 255 / 11%) 0 1px, transparent 1px 31px);
+  mask-image: none;
+}
+
+#doctrine .doc__col:hover h3 { color: var(--violet); }
+
+.uplink__mail { position: relative; }
+
+.uplink__mail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at var(--ink-x, 43%) var(--ink-y, 50%), rgb(169 156 255 / 18%), transparent 62%),
+    repeating-linear-gradient(0deg, rgb(169 156 255 / 8%) 0 1px, transparent 1px 5px);
+  mask-image: linear-gradient(90deg, #000, #000 33%, transparent 96%);
+  opacity: 0;
+  transition: opacity 430ms var(--ease);
+}
+
+.uplink__mail:is(:hover, :focus-visible, :active)::after { opacity: 1; }
+.uplink__mail:is(:hover, :focus-visible) .uplink__chan { text-shadow: 0 0 29px rgb(169 156 255 / 26%); }
+.uplink__mail:active { color: var(--bone); }
+
+html[data-motion='reduced'] .cue::after { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cue::after { transform: none; }
+}

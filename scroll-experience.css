@@ -1,0 +1,395 @@
+/* Chapter rules turn into progress lines as they enter the viewport. */
+.sec-head {
+  position: relative;
+}
+
+.sec-head::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, var(--violet), #a99cff45 62%, transparent);
+  box-shadow: 0 -1px 14px #a99cff38;
+  transform: scaleX(var(--chapter-progress, 0));
+  transform-origin: left;
+}
+
+.has-scroll-choreography .sec-head .idx {
+  translate: 0 calc((1 - var(--chapter-progress, 0)) * 8px);
+}
+
+html:not(.has-scroll-choreography) .sec-head::before {
+  transform: scaleX(0.28);
+  opacity: 0.45;
+}
+
+.nav__links a[aria-current="location"] {
+  color: var(--bone);
+}
+
+.nav__links a[aria-current="location"]::after,
+.nav__links a:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.nav__links a[aria-current="location"] i {
+  color: var(--violet);
+}
+
+.nav.is-hidden:focus-within {
+  transform: none;
+}
+
+/* The light table splits the existing photograph into two exposures. */
+.exposure__frame {
+  --exposure-position: 38%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.exposure__frame img {
+  width: 100%;
+}
+
+.exposure__emulsion {
+  position: absolute;
+  inset: 0;
+  height: 100% !important;
+  object-fit: cover;
+  pointer-events: none;
+  clip-path: inset(0 calc(100% - var(--exposure-position)) 0 0);
+  filter: grayscale(1) invert(1) sepia(0.2) hue-rotate(218deg) saturate(1.4) brightness(0.84) contrast(1.15);
+}
+
+.exposure__beam {
+  position: absolute;
+  inset: 0 auto 0 var(--exposure-position);
+  width: 1px;
+  pointer-events: none;
+  background: var(--violet);
+  box-shadow: -4px 0 19px 3px #a99cffae;
+}
+
+#transmission .panel:has(.exposure__frame) .panel__scan {
+  display: none;
+}
+
+#transmission .panel .cap {
+  padding: 10px 12px;
+}
+
+.exposure {
+  --exposure-position: 38%;
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(44px, 1fr) 4ch;
+  align-items: center;
+  gap: clamp(9px, 1.4vw, 20px);
+  font: 0.72rem/1.2 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.exposure input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  cursor: ew-resize;
+  background: linear-gradient(to right, var(--violet) var(--exposure-position), var(--faint) var(--exposure-position)) center / 100% 1px no-repeat;
+}
+
+.exposure input::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  background: var(--violet);
+  border: 1px solid var(--bone);
+  border-radius: 0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px #a99cff70;
+}
+
+.exposure input::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  background: var(--violet);
+  border: 1px solid var(--bone);
+  border-radius: 0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px #a99cff70;
+}
+
+.exposure input:focus-visible {
+  outline: 1px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.exposure output {
+  color: var(--violet);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The static set remains a readable still when motion is paused. */
+#interlude {
+  height: auto;
+}
+
+#interlude .zoom__stage {
+  position: relative;
+  min-height: clamp(270px, 48svh, 540px);
+  height: auto;
+  padding: clamp(60px, 10vw, 150px) var(--pad);
+  border-block: 1px solid var(--faint);
+}
+
+#interlude .zoom__shade {
+  background:
+    radial-gradient(ellipse at 50% 54%, #07070a9c 0%, #07070ab0 48%, #07070aec 100%),
+    linear-gradient(180deg, var(--void) 0%, transparent 19%, transparent 78%, var(--void) 100%);
+}
+
+#interlude .zoom__words {
+  display: block;
+  height: auto;
+  max-width: 58rem;
+  text-align: center;
+  line-height: 1;
+}
+
+#interlude .zw {
+  position: static;
+  display: inline;
+  opacity: 1;
+  transform: none;
+  font-size: clamp(2rem, 6.5vw, 6rem);
+  white-space: normal;
+}
+
+#interlude .zoom__kicker,
+#interlude .zoom__foot {
+  position: static;
+  margin: 1.2rem 0;
+  color: #ece7dda2;
+}
+
+#interlude .zoom__hud,
+.film-gate {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #interlude.is-kinetic {
+    height: 410svh;
+    --interlude-progress: 0;
+    --film-cut: 0;
+  }
+
+  #interlude.is-kinetic .zoom__stage {
+    position: sticky;
+    top: 0;
+    min-height: 0;
+    height: 100svh;
+    padding: 0;
+  }
+
+  #interlude.is-kinetic .zoom__media {
+    transform: translate3d(0, var(--film-pan, 36px), 0) scale(calc(1.03 + var(--interlude-progress) * 0.12));
+  }
+
+  #interlude.is-kinetic .zoom__words {
+    max-width: none;
+    height: 1px;
+  }
+
+  #interlude.is-kinetic .zw {
+    position: absolute;
+    opacity: var(--film-opacity, 0);
+    transform:
+      translate(-50%, -50%)
+      translateZ(var(--film-depth, 0px))
+      skewX(var(--film-skew, 0deg))
+      scale(var(--film-scale, 1));
+    font-size: clamp(3rem, 17.4vw, 16rem);
+    white-space: nowrap;
+  }
+
+  #interlude.is-kinetic .zw:first-child {
+    opacity: var(--film-opacity, 1);
+  }
+
+  #interlude.is-kinetic .zw::after {
+    content: attr(data-interlude-echo);
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    -webkit-text-stroke: 1px #a99cff9d;
+    opacity: var(--film-echo, 0);
+    transform: translate(calc(var(--film-echo, 0) * 0.3em), 0.07em);
+    pointer-events: none;
+  }
+
+  #interlude.is-kinetic .zoom__kicker,
+  #interlude.is-kinetic .zoom__foot {
+    position: absolute;
+    margin: 0;
+  }
+
+  #interlude.is-kinetic .zoom__kicker { top: clamp(58px, 13svh, 130px); }
+  #interlude.is-kinetic .zoom__foot { bottom: clamp(42px, 7svh, 70px); }
+
+  #interlude.is-kinetic .zoom__hud {
+    display: grid;
+    bottom: clamp(78px, 13svh, 125px);
+  }
+
+  #interlude.is-kinetic .zoom__bar {
+    height: 2px;
+    display: grid;
+    background: none;
+    mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 9 - 3px), transparent calc(100% / 9 - 3px) calc(100% / 9));
+  }
+
+  #interlude.is-kinetic .zoom__bar::before,
+  #interlude.is-kinetic .zoom__bar i {
+    grid-area: 1 / 1;
+  }
+
+  #interlude.is-kinetic .zoom__bar::before {
+    content: "";
+    background: #ece7dd46;
+  }
+
+  #interlude.is-kinetic .zoom__bar i {
+    background: var(--violet);
+    transform: scaleX(max(0.012, var(--interlude-progress)));
+  }
+
+  #interlude.is-kinetic .film-gate {
+    display: block;
+    position: absolute;
+    inset: clamp(14px, 3.4vw, 48px);
+    border: 1px solid #a99cff26;
+    pointer-events: none;
+    z-index: 0;
+    --corner: linear-gradient(var(--violet), var(--violet));
+    background:
+      var(--corner) left top / 13px 1px no-repeat,
+      var(--corner) left top / 1px 13px no-repeat,
+      var(--corner) right top / 13px 1px no-repeat,
+      var(--corner) right top / 1px 13px no-repeat,
+      var(--corner) left bottom / 13px 1px no-repeat,
+      var(--corner) left bottom / 1px 13px no-repeat,
+      var(--corner) right bottom / 13px 1px no-repeat,
+      var(--corner) right bottom / 1px 13px no-repeat;
+    opacity: calc(0.38 + 0.35 * var(--film-cut));
+  }
+
+  #interlude.is-kinetic .film-gate::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, #a99cff36, transparent) center / 1px 76% no-repeat;
+    opacity: var(--film-cut);
+  }
+
+  #interlude.is-kinetic .film-gate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(180deg, #a99cff24 0 1px, transparent 1px 5px);
+    mask-image: linear-gradient(90deg, #000, transparent 11%, transparent 89%, #000);
+    opacity: var(--film-cut);
+  }
+
+  @media (max-width: 700px) {
+    #interlude.is-kinetic { height: 320svh; }
+    #interlude.is-kinetic .zw { font-size: clamp(2.6rem, 17.3vw, 9rem); }
+  }
+}
+
+/* Lit circuitry follows the doctrine sequence and resolves at the uplink. */
+#doctrine .doc__col::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 9% 0%, #a99cff26, transparent 67%),
+    repeating-linear-gradient(90deg, #a99cff11 0 1px, transparent 1px 31px),
+    repeating-linear-gradient(180deg, #a99cff11 0 1px, transparent 1px 31px);
+  opacity: 0.2;
+  mask-image: linear-gradient(#000, transparent 94%);
+  transition: opacity 0.45s var(--ease);
+}
+
+.has-scroll-choreography #doctrine .doc__col:nth-child(1) { --doctrine-stage: 0; }
+.has-scroll-choreography #doctrine .doc__col:nth-child(2) { --doctrine-stage: 0.22; }
+.has-scroll-choreography #doctrine .doc__col:nth-child(3) { --doctrine-stage: 0.44; }
+
+.has-scroll-choreography #doctrine .doc__col {
+  --doctrine-charge: clamp(0, calc((var(--doctrine-progress, 0) - var(--doctrine-stage)) * 1.6), 1);
+}
+
+.has-scroll-choreography #doctrine .doc__n {
+  -webkit-text-stroke-color: color-mix(in srgb, #ece7dd4c, var(--violet) calc(var(--doctrine-charge) * 55%));
+  translate: 0 calc((1 - var(--doctrine-charge)) * 8px);
+}
+
+.has-scroll-choreography #doctrine .doc__col::before {
+  opacity: calc(0.1 + var(--doctrine-charge) * 0.36);
+}
+
+#doctrine .doc__col:hover::before {
+  opacity: 0.95;
+}
+
+#doctrine .doc__col:hover .doc__n {
+  -webkit-text-stroke-color: var(--violet);
+}
+
+#uplink {
+  isolation: isolate;
+}
+
+#uplink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.36;
+  background:
+    radial-gradient(ellipse at 85% 56%, #a99cff22, transparent 50%),
+    repeating-linear-gradient(0deg, #a99cff1c 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, #a99cff1c 0 1px, transparent 1px 32px);
+  mask-image: radial-gradient(ellipse at 82% 55%, #000 10%, transparent 62%);
+  transition: opacity 0.55s var(--ease);
+}
+
+.has-scroll-choreography #uplink::before {
+  opacity: calc(0.12 + 0.55 * var(--uplink-progress, 0));
+}
+
+.has-scroll-choreography #uplink .uplink__sigil {
+  translate: 0 calc((1 - var(--uplink-progress, 0)) * 40px);
+  scale: calc(0.86 + var(--uplink-progress, 0) * 0.14);
+}
+
+#uplink:is(:focus-within, :has(.uplink__mail:hover, .uplink__addr:hover))::before {
+  opacity: 0.95;
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  #transmission .tx__side .exposure { grid-row: 2; }
+}
+
+@media (max-width: 860px) {
+  #transmission .tx__side { gap: 12px; }
+  .exposure { margin: 0 0 9px; }
+}

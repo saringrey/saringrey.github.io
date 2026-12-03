@@ -1,0 +1,83 @@
+/* Velocity FX — velocity-reactive overlay overrides and rail chapters. */
+
+/* ---------- grain: faster, brighter as the reader scrolls harder ---------- */
+html.js .fx--grain {
+  animation-duration: calc(0.9s - var(--dist, 0) * 0.55s);
+  opacity: calc(0.19 + var(--dist, 0) * 0.35);
+}
+
+/* ---------- scanlines: narrow / speed up under scroll disturbance ---------- */
+html.js .fx--scan {
+  opacity: calc(0.5 + var(--dist, 0) * 0.4);
+  animation: vfx-scan calc(5s - var(--dist, 0) * 3.5s) linear infinite;
+}
+
+@keyframes vfx-scan {
+  0% { background-position-y: 0; }
+  100% { background-position-y: 4px; }
+}
+
+/* ---------- vignette: radial violet pulse when dist climbs ---------- */
+html.js .fx--vignette::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 60% at 50% 50%, #a99cff, transparent 72%);
+  mix-blend-mode: screen;
+  opacity: calc(0.12 + var(--dist, 0) * 0.5);
+  pointer-events: none;
+  transition: opacity 0.08s linear;
+}
+
+/* ---------- rail: ticks + chapter label ---------- */
+.rail__ticks {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.rail__ticks i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(169, 156, 255, 0.35);
+  background: transparent;
+  transition: background 0.25s var(--ease, ease), border-color 0.25s var(--ease, ease),
+    box-shadow 0.25s var(--ease, ease);
+  flex-shrink: 0;
+}
+
+.rail__ticks i.is-on {
+  background: #a99cff;
+  border-color: #a99cff;
+  box-shadow: 0 0 8px #a99cff, 0 0 20px rgba(169, 156, 255, 0.5);
+}
+
+.rail__chapter {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  transform-origin: center center;
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 7.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(169, 156, 255, 0.7);
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 0.22s ease, translate 0.22s ease;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rail__chapter.is-swap {
+  opacity: 0;
+  translate: 0 4px;
+}

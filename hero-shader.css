@@ -1,0 +1,26 @@
+.hero__shader,
+.zoom__shader {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero__shader { z-index: 0; }
+.zoom__shader { z-index: 1; }
+.is-shader-live > .hero__shader,
+.is-shader-live > .zoom__shader { opacity: 1; }
+
+.hero.is-shader-live > .hero__field { visibility: hidden; }
+.zoom__media.is-shader-live > img { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__shader,
+  .zoom__shader { visibility: hidden; }
+}
+
+html[data-motion="reduced"] .hero__shader,
+html[data-motion="reduced"] .zoom__shader { visibility: hidden; }

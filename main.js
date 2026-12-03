@@ -1,531 +1,170 @@
-/* ============================================================
-   sarin grey — code dreamweaver
-   interactions, 3d field, live datamosh
-   ============================================================ */
-
+/* Page chrome, motion preference and the hero's 2D fallback. */
 (() => {
   const root = document.documentElement;
+  const $ = (selector) => document.querySelector(selector);
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const motionKey = 'portfolio.motion';
+  const reduced = () => root.dataset.motion === 'reduced';
+  let paused = false;
+
+  try { paused = localStorage.getItem(motionKey) === 'reduced'; } catch { /* Session only. */ }
+
+  const updateMotion = () => {
+    root.dataset.motion = system.matches || paused ? 'reduced' : 'full';
+    root.dataset.systemMotion = system.matches ? 'reduced' : 'full';
+    if (reduced()) root.classList.remove('has-cursor');
+    window.dispatchEvent(new CustomEvent('portfolio:motion', { detail: { reduced: reduced() } }));
+  };
+  updateMotion();
+  system.addEventListener('change', updateMotion);
+  window.addEventListener('portfolio:motion-toggle', () => {
+    if (system.matches) return;
+    paused = !paused;
+    try { localStorage.setItem(motionKey, paused ? 'reduced' : 'full'); } catch { /* Session only. */ }
+    updateMotion();
+  });
+
+  const boot = $('.boot');
+  if (boot && !reduced() && !location.hash && !window.scrollY) {
+    boot.classList.add('is-booting');
+    window.setTimeout(() => boot.classList.add('is-out'), 420);
+    window.setTimeout(() => boot.remove(), 950);
+  } else {
+    boot?.remove();
+  }
   root.classList.add('js');
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const $ = (s, c = document) => c.querySelector(s);
-  const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
-
-  /* ---------------- boot ---------------- */
-  const boot = $('.boot');
-  if (boot) {
-    window.setTimeout(() => boot.classList.add('is-out'), reduce ? 200 : 1150);
-    window.setTimeout(() => boot.remove(), reduce ? 500 : 2000);
-  }
-
-  /* ---------------- clock (chicago) ---------------- */
-  /* 12-hour, lowercase meridiem — reads like the rest of the page */
-  const fmt = (o) => {
-    const opts = { timeZone: 'America/Chicago', hour12: true, ...o };
-    try {
-      return new Intl.DateTimeFormat('en-US', opts);
-    } catch (e) {
-      return new Intl.DateTimeFormat(undefined, opts);
-    }
-  };
-  const clockHM = fmt({ hour: 'numeric', minute: '2-digit' });
-  const clockHMS = fmt({ hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  const navClock = $('#clock');
+  const clock = $('#clock');
   const footClock = $('#foot-clock');
-
+  const clockTime = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', hour12: true
+  });
+  const clockSeconds = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+  });
   const tick = () => {
     const now = new Date();
-    if (navClock) navClock.textContent = clockHM.format(now).toLowerCase();
-    if (footClock) footClock.textContent = clockHMS.format(now).toLowerCase();
+    if (clock) clock.textContent = clockTime.format(now).toLowerCase();
+    if (footClock) footClock.textContent = clockSeconds.format(now).toLowerCase();
   };
   tick();
   window.setInterval(tick, 1000);
 
-  /* ---------------- pointer state ---------------- */
-  let mx = window.innerWidth / 2;
-  let my = window.innerHeight / 2;
-  let cx = mx;
-  let cy = my;
-
+  const nav = $('#nav');
+  const rail = $('.rail__fill');
+  const percentage = $('.rail__pct');
+  const hero = $('.hero');
+  const scene = $('#hero-scene');
   const cursor = $('.cursor');
   const ring = $('.cursor__ring');
   const dot = $('.cursor__dot');
-  const cursorLabel = $('.cursor__label');
+  let mx = innerWidth / 2;
+  let my = innerHeight / 2;
+  let cx = mx;
+  let cy = my;
+  let velocity = 0;
+  let lastY = scrollY;
+  let lastFrame = 0;
+  let frame = 0;
+  let activeTilt = null;
+  const tilt = { x: 0, y: 0 };
 
-  if (fine) root.classList.add('has-cursor');
+  const drawChrome = (now) => {
+    frame = 0;
+    const blend = 1 - Math.pow(0.78, Math.min(32, now - lastFrame || 16.7) / 16.7);
+    lastFrame = now;
+    const y = scrollY;
+    velocity = y - lastY;
+    lastY = y;
+    const span = root.scrollHeight - innerHeight;
+    const progress = span > 0 ? Math.max(0, Math.min(1, y / span)) : 0;
+    if (rail) rail.style.height = `${progress * 100}%`;
+    if (percentage) {
+      const label = String(Math.round(progress * 100)).padStart(2, '0');
+      if (percentage.textContent !== label) percentage.textContent = label;
+    }
+    nav?.classList.toggle('is-solid', y > 40);
 
-  window.addEventListener('pointermove', (e) => {
-    mx = e.clientX;
-    my = e.clientY;
-
-    if (fine && dot) {
+    if (reduced()) return;
+    let easing = false;
+    if (hero && scene && y < hero.offsetHeight) {
+      const progress = Math.max(0, Math.min(1, y / hero.offsetHeight));
+      const aimX = fine.matches ? -(my / innerHeight - 0.5) * 6 : 0;
+      const aimY = fine.matches ? (mx / innerWidth - 0.5) * 8 : 0;
+      tilt.x += (aimX - tilt.x) * blend;
+      tilt.y += (aimY - tilt.y) * blend;
+      scene.style.setProperty('--hx', `${tilt.x.toFixed(2)}deg`);
+      scene.style.setProperty('--hy', `${tilt.y.toFixed(2)}deg`);
+      scene.style.setProperty('--hxS', `${(progress * 14).toFixed(2)}deg`);
+      scene.style.setProperty('--hzS', `${(-progress * 180).toFixed(1)}px`);
+      easing = Math.abs(aimX - tilt.x) + Math.abs(aimY - tilt.y) > 0.04;
+    }
+    if (ring && dot && root.classList.contains('has-cursor')) {
+      cx += (mx - cx) * blend;
+      cy += (my - cy) * blend;
+      ring.style.left = `${cx}px`;
+      ring.style.top = `${cy}px`;
       dot.style.left = `${mx}px`;
       dot.style.top = `${my}px`;
+      easing ||= Math.abs(mx - cx) + Math.abs(my - cy) > 0.2;
     }
+    if (easing) schedule();
+  };
 
-    /* the frame loop eases the hero and panel tilt toward the pointer */
-    needsApply = true;
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(drawChrome);
+  };
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
+  window.addEventListener('portfolio:motion', schedule);
+  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.body);
+
+  const clearPointer = () => {
+    root.classList.remove('has-cursor');
+    activeTilt?.style.removeProperty('--rxP');
+    activeTilt?.style.removeProperty('--ryP');
+    activeTilt = null;
+  };
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch' || !fine.matches || reduced()) return;
+    mx = event.clientX;
+    my = event.clientY;
+    const target = event.target;
+    const nativeCursor = target.closest('dialog, input, textarea, select, #mosh-wrap');
+    if (nativeCursor) root.classList.remove('has-cursor');
+    else if (!root.classList.contains('has-cursor')) {
+      cx = mx;
+      cy = my;
+      root.classList.add('has-cursor');
+    }
+    cursor?.classList.toggle('is-hover', Boolean(target.closest('a, button')));
+
+    const next = target.closest('.tilt');
+    if (next !== activeTilt) {
+      activeTilt?.style.removeProperty('--rxP');
+      activeTilt?.style.removeProperty('--ryP');
+      activeTilt = next;
+    }
+    if (activeTilt) {
+      const bounds = activeTilt.getBoundingClientRect();
+      activeTilt.style.setProperty('--rxP', `${(0.5 - (my - bounds.top) / bounds.height) * 5}deg`);
+      activeTilt.style.setProperty('--ryP', `${((mx - bounds.left) / bounds.width - 0.5) * 6}deg`);
+    }
+    schedule();
   }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', clearPointer);
+  window.addEventListener('blur', clearPointer);
+  fine.addEventListener('change', clearPointer);
+  window.addEventListener('portfolio:motion', clearPointer);
 
-  window.addEventListener('pointerleave', () => { needsApply = true; }, { passive: true });
-
-  if (fine && cursor) {
-    const hoverables = 'a, button, .index__row, .tilt, .doc__col, .tags li';
-    document.addEventListener('pointerover', (e) => {
-      const t = e.target.closest ? e.target.closest(hoverables) : null;
-      if (!t) return;
-      const isView = !!t.closest('.tilt') || t.classList.contains('index__row');
-      cursor.classList.toggle('is-view', isView);
-      cursor.classList.toggle('is-hover', !isView);
-      if (cursorLabel) cursorLabel.textContent = isView ? 'view' : '';
-    });
-    document.addEventListener('pointerout', (e) => {
-      const t = e.target.closest ? e.target.closest(hoverables) : null;
-      if (!t) return;
-      cursor.classList.remove('is-hover', 'is-view');
-      if (cursorLabel) cursorLabel.textContent = '';
-    });
-  }
-
-  /* ---------------- scroll state ---------------- */
-  const bar = $('.rail__fill');
-  const pct = $('.rail__pct');
-  const nav = $('#nav');
-  const tiltEls = $$('.tilt');
-  const hero = $('.hero');
-  const heroScene = $('#hero-scene');
-
-  /* ---------------- scroll 3d state ---------------- */
-  const easeS = (t) => t * t * (3 - 2 * t);
-  const clampS = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-  const splitWords = (el) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach((node) => {
-      const value = node.nodeValue;
-      if (!value || !value.trim()) return;
-      const frag = document.createDocumentFragment();
-      value.split(/(\s+)/).forEach((part) => {
-        if (!part) return;
-        if (!part.trim()) {
-          frag.appendChild(document.createTextNode(part));
-          return;
-        }
-        const span = document.createElement('span');
-        span.className = 'wd';
-        span.textContent = part;
-        frag.appendChild(span);
-      });
-      node.parentNode.replaceChild(frag, node);
-    });
-    return Array.from(el.querySelectorAll('.wd'));
-  };
-
-  const rand = (a, b) => a + Math.random() * (b - a);
-
-  /* the entrance fade is over once its delay plus the 0.9s transition has run;
-     from then on opacity follows the scroll-decay clock without smoothing */
-  const settle = (el) => {
-    const wait = (parseFloat(el.style.getPropertyValue('--fd')) || 0) + 1000;
-    window.setTimeout(() => el.classList.add('is-lit'), wait);
-  };
-
-  /* ----------------------------------------------------------------
-     Five ways to leave a frame — and so five ways to arrive, since
-     every curve runs both directions:
-       huge   blows up several times its size and rushes the viewer
-       tunnel recedes into the far end of the z axis and shrinks
-       swing  pivots away on a wide arc, sometimes from a corner
-       drift  slides far out sideways with almost no depth change
-       hold   sits perfectly still, then is simply gone
-     Each group draws from a shuffled deck so neighbours never move
-     alike, and short pieces are the ones allowed to grow.
-     ---------------------------------------------------------------- */
-  const MODES = ['tunnel', 'swing', 'drift', 'hold'];
-  const wordCount = (el) => (el.textContent || '').trim().split(/\s+/).filter(Boolean).length;
-  const shuffle = (arr) => arr
-    .map((v) => [Math.random(), v])
-    .sort((a, b) => a[0] - b[0])
-    .map((v) => v[1]);
-
-  const seedFrag = (kid, mode) => {
-    /* how far this piece may grow before it swallows the viewport */
-    const w = kid.getBoundingClientRect().width || 1;
-    const cap = Math.max(1.3, Math.min(3.2, (window.innerWidth * 1.3) / w));
-    kid.style.setProperty('--fd', `${Math.round(rand(0, 520) / 40) * 40}ms`);
-    kid.style.setProperty('--fdu', `${rand(0.65, 1.5).toFixed(2)}s`);
-    if (mode === 'swing') {
-      kid.style.setProperty('--fgo', Math.random() < 0.5 ? '50% 0%' : '0% 50%');
-    }
-    kid.frag = {
-      mode,
-      lag: rand(-0.2, 0.2),
-      kill: rand(0.86, 1.02),
-      start: mode === 'huge' ? rand(0.1, 0.24) : rand(0.28, 0.7),
-      fade: mode === 'huge' ? rand(0.95, 1.25) : rand(0.55, 1.05),
-      drift: rand(-1, 1),
-      /* tunnel */
-      z: rand(0.7, 2.2),
-      y: rand(-1.4, 1.4),
-      r: rand(-1, 1),
-      shrink: rand(0.34, 0.56),
-      /* huge */
-      grow: rand(0.62, 1) * (cap - 1),
-      pop: rand(80, 260),
-      /* swing */
-      swing: rand(9, 26)
-    };
-  };
-
-  const fragGroups = reduce ? [] : $$('[data-frag]').map((el) => {
-    const kids = Array.from(el.children);
-    /* roughly a third of the groups send one short piece enormous, so it
-       stays an event rather than the house style */
-    const small = kids.filter((k) => wordCount(k) <= 12);
-    const growers = new Set(
-      kids.length >= 2 && small.length && Math.random() < 0.6 ? shuffle(small).slice(0, 1) : []
-    );
-    const deck = shuffle(MODES);
-    kids.forEach((kid, i) => seedFrag(kid, growers.has(kid) ? 'huge' : deck[i % deck.length]));
-    return { el, kids };
-  });
-
-  const splitGroups = reduce ? [] : $$('[data-split]').map((el) => {
-    const words = splitWords(el);
-    words.forEach((w) => {
-      w.wRate = rand(0.72, 1.3);
-      w.wLag = rand(-0.14, 0.14);
-    });
-    return { el, words };
-  });
-
-  const zoomSection = reduce ? null : $('.zoom');
-  const zoomWords = zoomSection ? $$('.zw', zoomSection) : [];
-  const zoomCount = $('#zoom-count');
-  const zoomBar = $('.zoom__bar i');
-  const zoomMedia = $('.zoom__media');
-
-  /* ------------------------------------------------------------------
-     One clock for every scroll-driven value. `smoothY` eases toward the
-     real offset; everything below resolves depth against it, so a group is
-     whole at the centre of the screen and separates as it leaves.
-     ------------------------------------------------------------------ */
-  let smoothY = window.scrollY;
-  let lastY = smoothY;
-  let velocity = 0;
-  let lastFrameAt = 0;
-  let needsApply = true;
-  let tiltLive = false;
-
-  /* fraction of the remaining distance to cover this frame, at any refresh rate */
-  const ease = (base, dt) => 1 - Math.pow(base, dt / 16.7);
-
-  const chrome = (y) => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
-    if (bar) bar.style.height = `${p * 100}%`;
-    if (pct) {
-      const t = String(Math.round(p * 100)).padStart(2, '0');
-      if (pct.textContent !== t) pct.textContent = t;
-    }
-  };
-
-  const onScroll = () => {
-    const y = window.scrollY;
-    velocity = y - lastY;
-
-    if (nav) {
-      nav.classList.toggle('is-hidden', y > lastY && y > 340);
-      nav.classList.toggle('is-solid', y > 40);
-    }
-    lastY = y;
-
-    if (reduce) {
-      chrome(y);
-      return;
-    }
-
-    needsApply = true;
-
-    /* frames can be throttled (background tab, embedded view): resolve at
-       once instead of waiting for a frame that never arrives */
-    if (performance.now() - lastFrameAt > 400) {
-      smoothY = y;
-      chrome(y);
-      depth(16.7);
-      needsApply = false;
-    }
-  };
-
-  const heroTilt = { x: 0, y: 0 };
-  const tiltPointer = new WeakMap();
-
-  const depth = (dt) => {
-    const vh = window.innerHeight;
-    const delta = window.scrollY - smoothY;
-    /* -1 above the fold, 0 centred, 1 below */
-    const mid = (top, h) => Math.max(-1, Math.min(1, (top + h / 2 - vh / 2) / (vh / 2)));
-    let live = false;
-
-    if (hero && heroScene) {
-      const hr = hero.getBoundingClientRect();
-      const top = hr.top + delta;
-      if (top < vh && hr.bottom > 0) {
-        const hp = Math.min(1, Math.max(0, -top / Math.max(1, hr.height * 0.92)));
-        heroScene.style.setProperty('--hxS', `${(hp * 18).toFixed(2)}deg`);
-        heroScene.style.setProperty('--hzS', `${(-hp * 260).toFixed(1)}px`);
-        heroScene.style.setProperty('--hsS', `${(1 - hp * 0.16).toFixed(3)}`);
-
-        const hk = ease(0.78, dt);
-        heroTilt.x += (-(my / window.innerHeight - 0.5) * 6 - heroTilt.x) * hk;
-        heroTilt.y += ((mx / window.innerWidth - 0.5) * 8 - heroTilt.y) * hk;
-        heroScene.style.setProperty('--hx', `${heroTilt.x.toFixed(2)}deg`);
-        heroScene.style.setProperty('--hy', `${heroTilt.y.toFixed(2)}deg`);
-      }
-    }
-
-    const tk = ease(0.8, dt);
-    tiltEls.forEach((el) => {
-      const r = el.getBoundingClientRect();
-      const top = r.top + delta;
-      if (r.bottom < -320 || top > vh + 320) return;
-
-      let st = tiltPointer.get(el);
-      if (!st) {
-        st = { rx: 0, ry: 0 };
-        tiltPointer.set(el, st);
-      }
-      let tx = 0;
-      let ty = 0;
-      if (fine && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom) {
-        tx = -((my - r.top) / Math.max(1, r.height) - 0.5) * 8;
-        ty = ((mx - r.left) / Math.max(1, r.width) - 0.5) * 9;
-      }
-      st.rx += (tx - st.rx) * tk;
-      st.ry += (ty - st.ry) * tk;
-      if (Math.abs(st.rx) < 0.02) st.rx = 0;
-      if (Math.abs(st.ry) < 0.02) st.ry = 0;
-      if (st.rx || st.ry) live = true;
-
-      const k = parseFloat(el.dataset.tilt) || 1;
-      const c = mid(top, r.height);
-      const dist = Math.abs(c);
-      el.style.setProperty('--rxP', `${st.rx.toFixed(2)}deg`);
-      el.style.setProperty('--ryP', `${st.ry.toFixed(2)}deg`);
-      el.style.setProperty('--ryS', `${(c * 17 * k).toFixed(2)}deg`);
-      el.style.setProperty('--rxS', `${(c * -7 * k).toFixed(2)}deg`);
-      el.style.setProperty('--rzS', `${(c * 1.6 * k).toFixed(2)}deg`);
-      el.style.setProperty('--pyS', `${(-c * 52 * k).toFixed(1)}px`);
-      el.style.setProperty('--tzS', `${(-dist * 240 * k).toFixed(1)}px`);
-      el.style.setProperty('--scS', `${(1 - dist * 0.09 * k).toFixed(3)}`);
-    });
-    tiltLive = live;
-
-    fragGroups.forEach((group) => {
-      const r = group.el.getBoundingClientRect();
-      if (r.bottom < -vh * 0.55 || r.top > vh * 1.7) return;
-      if (r.top < vh && r.bottom > 0) {
-        group.kids.forEach((kid) => {
-          if (kid.classList.contains('is-in')) return;
-          kid.classList.add('is-in');
-          settle(kid);
-        });
-      }
-              const c = mid(r.top + delta, r.height);
-        const n = group.kids.length;
-        for (let i = 0; i < n; i++) {
-          const kid = group.kids[i];
-          const s = kid.frag;
-          const k = kid.dataset.depth ? parseFloat(kid.dataset.depth) : 1;
-          const t = c + s.lag;
-          const a = Math.abs(t);
-          const out = Math.max(0, (a - s.start) / (1 - s.start));
-          let fx = 0;
-          let fy = 0;
-          let fz = 0;
-          let fr = 0;
-          let fs = 1;
-
-          if (s.mode === 'huge') {
-            const q = Math.max(0, (a - 0.06) / 0.94);
-            fs = 1 + q * q * s.grow * k;
-            fz = q * q * s.pop * k;
-            fy = t * 14 * k;
-            fr = t * s.r * 4 * k;
-          } else if (s.mode === 'tunnel') {
-            const q = Math.min(1, a / s.kill);
-            fs = 1 - q * q * s.shrink * k;
-            fz = -q * q * 540 * s.z * k;
-            fy = t * 34 * s.y * k;
-            fr = t * s.r * 14 * k;
-          } else if (s.mode === 'swing') {
-            fr = t * s.swing * k;
-            fs = 1 - a * 0.06 * k;
-            fy = t * 22 * s.y * k;
-            fx = t * s.drift * 1.6 * k;
-          } else if (s.mode === 'drift') {
-            const q = Math.min(1, a / s.kill);
-            fx = s.drift * q * q * 20 * k;
-            fy = (s.drift * q * q * 15 + t * 8) * k;
-            fs = 1 - q * 0.1 * k;
-          } else {
-            fs = 1 - a * 0.04;
-            fy = t * 8;
-            fr = t * 2.5;
-          }
-
-          kid.style.setProperty('--fx', `${fx.toFixed(2)}vw`);
-          kid.style.setProperty('--fz', `${fz.toFixed(1)}px`);
-          kid.style.setProperty('--fy', `${fy.toFixed(1)}px`);
-          kid.style.setProperty('--fr', `${fr.toFixed(2)}deg`);
-          kid.style.setProperty('--fs', `${Math.max(0.2, fs).toFixed(3)}`);
-          kid.style.setProperty('--fo', `${Math.max(0, Math.min(1, 1 - out * s.fade)).toFixed(3)}`);
-        }
-    });
-
-    splitGroups.forEach((group) => {
-      const r = group.el.getBoundingClientRect();
-      if (r.bottom < -vh * 0.4 || r.top > vh * 1.5) return;
-      const c = mid(r.top + delta, r.height);
-      const dist = Math.abs(c);
-      const n = group.words.length;
-      const denom = n > 1 ? (n - 1) / 2 : 1;
-      for (let i = 0; i < n; i++) {
-        const w = group.words[i];
-        const t = c + w.wLag;
-        const sp = (n > 1 ? (i - denom) / denom : 0) * w.wRate;
-        w.style.setProperty('--wy', `${(t * 30 * sp).toFixed(1)}px`);
-        w.style.setProperty('--wz2', `${(-Math.abs(t) * 150 * Math.abs(sp)).toFixed(1)}px`);
-        w.style.setProperty('--wrz', `${(t * 3.6 * sp).toFixed(2)}deg`);
-      }
-    });
-
-    if (zoomSection && zoomWords.length) {
-      const r = zoomSection.getBoundingClientRect();
-      if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) return;
-      const span = Math.max(1, zoomSection.offsetHeight - vh);
-      const p = Math.max(0, Math.min(1, -(r.top + delta) / span));
-      const n = zoomWords.length;
-      for (let i = 0; i < n; i++) {
-        const t = p * (n - 1) - i;
-        const ent = easeS(clampS((t + 0.55) / 0.55));
-        const ext = easeS(clampS((t - 0.45) / 0.6));
-        const sc = 0.44 + 0.56 * ent + 1.7 * ext * ext;
-        const z = -860 * (1 - ent) + 620 * ext * ext;
-        const op = ent * (1 - ext);
-        const ry = (1 - ent) * -34 + ext * 18;
-        const w = zoomWords[i];
-        w.style.setProperty('--ws', sc.toFixed(3));
-        w.style.setProperty('--wz', `${z.toFixed(1)}px`);
-        w.style.setProperty('--wo', op.toFixed(3));
-        w.style.setProperty('--wr', `${ry.toFixed(2)}deg`);
-      }
-      if (zoomCount) {
-        const cur = Math.min(n, Math.round(p * (n - 1)) + 1);
-        const txt = `${String(cur).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
-        if (zoomCount.textContent !== txt) zoomCount.textContent = txt;
-      }
-      if (zoomBar) zoomBar.style.transform = `scaleX(${p.toFixed(4)})`;
-      if (zoomMedia) {
-        zoomMedia.style.transform =
-          `translate3d(0, ${((0.5 - p) * 90).toFixed(1)}px, 0) scale(${(1.04 + p * 0.12).toFixed(3)})`;
-      }
-    }
-  };
-
-  const frame = (now) => {
-    const dt = lastFrameAt ? Math.min(64, now - lastFrameAt) : 16.7;
-    lastFrameAt = now;
-
-    const y = window.scrollY;
-    const diff = y - smoothY;
-    if (Math.abs(diff) > 0.4) {
-      /* snappy: a wheel notch lands within a couple of frames */
-      smoothY += diff * ease(0.7, dt);
-      needsApply = true;
-    } else if (smoothY !== y) {
-      smoothY = y;
-      needsApply = true;
-    }
-
-    velocity *= ease(0.9, dt);
-
-    if (needsApply || tiltLive) {
-      needsApply = false;
-      chrome(smoothY);
-      depth(dt);
-    }
-
-    window.requestAnimationFrame(frame);
-  };
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-
-  /* ---------------- reveals ---------------- */
-  const revealEls = $$('.reveal, [data-frag] > *');
-  if ('IntersectionObserver' in window && !reduce) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-in');
-        settle(entry.target);
-        io.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
-
-    revealEls.forEach((el) => {
-      el.style.setProperty('--d', `${Math.floor(Math.random() * 4) * 80}ms`);
-      io.observe(el);
-    });
-  } else {
-    revealEls.forEach((el) => el.classList.add('is-in'));
-  }
-
-  /* ---------------- artifacts preview ---------------- */
-  const preview = $('.preview');
-  const previewImg = preview ? $('img', preview) : null;
-
-  if (fine && preview && previewImg) {
-    let px = 0;
-    let py = 0;
-    let on = false;
-
-    $$('.index__row').forEach((row) => {
-      const show = () => {
-        if (row.dataset.preview) previewImg.src = row.dataset.preview;
-        previewImg.alt = `${row.dataset.label || ''} preview`;
-        on = true;
-        preview.classList.add('is-on');
-      };
-      row.addEventListener('pointerenter', show);
-      row.addEventListener('pointerleave', () => {
-        on = false;
-        preview.classList.remove('is-on');
-      });
-    });
-
-    const follow = () => {
-      px += (mx - px) * 0.12;
-      py += (my - py) * 0.12;
-            if (on) {
-        preview.style.left = `${px}px`;
-        preview.style.top = `${py}px`;
-      }
-      window.requestAnimationFrame(follow);
-    };
-    if (!reduce) follow();
-  }
-
-
+  schedule();
 
   /* ---------------- 3d field ---------------- */
   const field = $('#field');
   if (field && field.getContext) {
     const ctx = field.getContext('2d');
+    if (!ctx) return;
     let W = 0;
     let H = 0;
     let DPR = 1;
@@ -538,8 +177,7 @@
       field.height = Math.max(1, Math.round(H * DPR));
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     };
-    resize();
-    window.addEventListener('resize', resize);
+
 
     let seed = 90210;
     const rnd = () => {
@@ -577,7 +215,7 @@
     }
 
     let ry = 0;
-    let rx = -0.16;
+    const rx = -0.16;
     let camZ = 0;
 
     const project = (p, ay, ax) => {
@@ -607,11 +245,11 @@
       ctx.restore();
     };
 
-    const draw = (t) => {
+    const draw = (still = false) => {
       ctx.fillStyle = 'rgba(7,7,10,0.3)';
       ctx.fillRect(0, 0, W, H);
 
-      ry += 0.0016;
+      if (!still) ry += 0.0016;
       const ay = ry + (mx / window.innerWidth - 0.5) * 0.4;
       const ax = rx + (my / window.innerHeight - 0.5) * 0.16;
       camZ += (Math.max(-240, Math.min(240, velocity * 1.6)) - camZ) * 0.06;
@@ -649,254 +287,40 @@
       ctx.globalCompositeOperation = 'source-over';
 
       const effort = Math.min(26, Math.abs(velocity) * 2.2);
-      if (effort > 6 && Math.random() < 0.5) glitchBands(effort);
+      if (!still && effort > 6 && Math.random() < 0.5) glitchBands(effort);
     };
 
-    if (reduce) {
-      draw(0);
-    } else {
-      let raf = 0;
-      const loop = (t) => {
-        raf = window.requestAnimationFrame(loop);
-        draw(t);
-      };
-      raf = window.requestAnimationFrame(loop);
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) window.cancelAnimationFrame(raf);
-        else raf = window.requestAnimationFrame(loop);
-      });
-    }
-  }
-
-  /* ---------------- cursor follow loop ---------------- */
-  if (fine && cursor && !reduce) {
+    let visible = true;
+    let animation = 0;
+    const canDraw = () => visible && !document.hidden && !hero.classList.contains('is-shader-live');
     const loop = () => {
-      cx += (mx - cx) * 0.18;
-      cy += (my - cy) * 0.18;
-      if (ring) {
-        ring.style.left = `${cx}px`;
-        ring.style.top = `${cy}px`;
-      }
-      window.requestAnimationFrame(loop);
+      animation = 0;
+      if (!canDraw() || reduced()) return;
+      draw();
+      animation = requestAnimationFrame(loop);
     };
-    loop();
-  }
-
-  /* ---------------- live datamosh ---------------- */
-  const mosh = $('#mosh');
-  if (mosh && mosh.getContext) {
-    const ctx = mosh.getContext('2d');
-    const wrap = $('#mosh-wrap');
-    const img = new Image();
-    img.src = 'assets/04-heart.webp';
-
-    let W = 0;
-    let H = 0;
-    let DPR = 1;
-    let base = null;
-    let warm = null;
-    let cold = null;
-    let ready = false;
-
-    let target = 0;
-    let energy = 0;
-    let localX = 0.5;
-    let localY = 0.5;
-    let lastMove = 0;
-
-    const bw = 720;
-
-    const buildBuffers = () => {
-      if (!img.naturalWidth) return;
-      const bh = Math.round(bw * 0.625);
-      base = document.createElement('canvas');
-      base.width = bw;
-      base.height = bh;
-      const bctx = base.getContext('2d');
-
-      const scale = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      bctx.drawImage(img, (bw - dw) / 2, (bh - dh) / 2, dw, dh);
-
-      const tint = (color) => {
-        const c = document.createElement('canvas');
-        c.width = bw;
-        c.height = bh;
-        const x = c.getContext('2d');
-        x.drawImage(base, 0, 0);
-        x.globalCompositeOperation = 'source-in';
-        x.fillStyle = color;
-        x.fillRect(0, 0, bw, bh);
-        return c;
-      };
-
-      warm = tint('#ff2e63');
-      cold = tint('#6fe9ff');
-      ready = true;
-      render(performance.now(), true);
+    const updateField = () => {
+      if (animation) cancelAnimationFrame(animation);
+      animation = 0;
+      if (!canDraw()) return;
+      if (reduced()) draw(true);
+      else animation = requestAnimationFrame(loop);
+    };
+    const resizeField = () => {
+      resize();
+      updateField();
     };
 
-    img.addEventListener('load', buildBuffers);
-    if (img.complete) buildBuffers();
-
-    const size = () => {
-      W = mosh.clientWidth || 640;
-      H = mosh.clientHeight || 400;
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
-      mosh.width = Math.max(1, Math.round(W * DPR));
-      mosh.height = Math.max(1, Math.round(H * DPR));
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      render(performance.now(), true);
-    };
-    window.addEventListener('resize', size);
-    size();
-
-    if (wrap) {
-      wrap.addEventListener('pointermove', (e) => {
-        const r = wrap.getBoundingClientRect();
-        localX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        localY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-        target = 1;
-        lastMove = performance.now();
-      }, { passive: true });
-      wrap.addEventListener('pointerleave', () => { target = 0; });
-      const cursorMark = $('.mosh__cursor', wrap);
-      if (cursorMark) {
-        wrap.addEventListener('pointermove', (e) => {
-          const r = wrap.getBoundingClientRect();
-          cursorMark.style.left = `${((e.clientX - r.left) / r.width) * 100}%`;
-          cursorMark.style.top = `${((e.clientY - r.top) / r.height) * 100}%`;
-        }, { passive: true });
-      }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        updateField();
+      }).observe(hero);
     }
-
-    function render(t, still) {
-      if (!ready || !W || !H) {
-        ctx.fillStyle = '#05050a';
-        ctx.fillRect(0, 0, W, H);
-        return;
-      }
-
-      energy += (target - energy) * 0.07;
-      if (performance.now() - lastMove > 1400) target = 0;
-
-      const e = still ? 0.12 : energy;
-      const time = t * 0.001;
-
-      ctx.clearRect(0, 0, W, H);
-
-      // base
-      ctx.drawImage(base, 0, 0, bw, base.height, 0, 0, W, H);
-
-      // horizontal datamosh bands
-      const bands = 9;
-      for (let i = 0; i < bands; i++) {
-        const n = i / bands;
-        const by = (n + (Math.sin(time * 0.4 + i) * 0.02)) * H;
-        const bh = H / bands;
-        const wave = Math.sin(time * 1.4 + i * 1.9) * (2 + e * 26);
-        const pull = (localY - 0.5) * 40 * e * Math.sin(i * 2.1 + time);
-        const sy = (by / H) * base.height;
-        ctx.drawImage(
-          base,
-          0, sy, bw, base.height / bands,
-          wave + pull, by, W, bh + 1
-        );
-      }
-
-      // chromatic ghosts
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = 0.28 + e * 0.34;
-      const split = 3 + e * 16;
-      ctx.drawImage(warm, -split + (localX - 0.5) * 12 * e, 0, W, H);
-      ctx.drawImage(cold, split + (localX - 0.5) * 12 * e, e * 3, W, H);
-      ctx.globalAlpha = 1;
-
-      // vertical tears
-      if (!still && (e > 0.35 || Math.random() < 0.02)) {
-        for (let i = 0; i < 2; i++) {
-          const sx = Math.random() * W;
-          const sw = 2 + Math.random() * (18 + e * 40);
-          const dy = (Math.random() - 0.5) * e * 90;
-          ctx.drawImage(base, (sx / W) * bw, 0, (sw / W) * bw, base.height, sx + dy, 0, sw, H);
-        }
-      }
-
-      // block noise
-      if (!still && Math.random() < 0.1 + e * 0.4) {
-        const bx = Math.random() * W;
-        const by2 = Math.random() * H;
-        const bs = 4 + Math.random() * 26 * (0.4 + e);
-        ctx.globalAlpha = 0.25;
-        ctx.fillStyle = Math.random() < 0.5 ? '#6fe9ff' : '#ff2e63';
-        ctx.fillRect(bx, by2, bs, bs * 0.6);
-        ctx.globalAlpha = 1;
-      }
-
-      ctx.globalCompositeOperation = 'source-over';
-
-      // vignette
-      const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9);
-      g.addColorStop(0, 'rgba(5,5,10,0)');
-      g.addColorStop(1, 'rgba(5,5,10,0.7)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    if (reduce) {
-      const once = () => { if (ready) render(0, true); };
-      img.addEventListener('load', once);
-      if (ready) once();
-    } else {
-      const loop = (t) => {
-        render(t, false);
-        window.requestAnimationFrame(loop);
-      };
-      window.requestAnimationFrame(loop);
-    }
+    new MutationObserver(updateField).observe(hero, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', resizeField, { passive: true });
+    window.addEventListener('portfolio:motion', updateField);
+    document.addEventListener('visibilitychange', updateField);
+    resizeField();
   }
-
-  /* ---------------- counters ---------------- */
-  const counters = $$('[data-count]');
-  if (counters.length && 'IntersectionObserver' in window && !reduce) {
-    const cio = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const el = entry.target;
-        const targetVal = parseFloat(el.dataset.count);
-        const suffix = el.dataset.suffix || '';
-        const prefix = el.dataset.prefix || '';
-        const start = performance.now();
-        const dur = 1300;
-
-        const step = (now) => {
-          const p = Math.min((now - start) / dur, 1);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = `${prefix}${Math.round(targetVal * eased)}${suffix}`;
-          if (p < 1) window.requestAnimationFrame(step);
-        };
-        window.requestAnimationFrame(step);
-        cio.unobserve(el);
-      });
-    }, { threshold: 0.6 });
-    counters.forEach((el) => cio.observe(el));
-  }
-
-  /* ---------------- smooth anchors ---------------- */
-  $$('a[href^="#"]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const id = a.getAttribute('href');
-      if (!id || id === '#') return;
-      const targetEl = document.querySelector(id);
-      if (!targetEl) return;
-      e.preventDefault();
-      const top = targetEl.getBoundingClientRect().top + window.scrollY - 64;
-      window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
-      history.replaceState(null, '', id);
-    });
-  });
-
-  onScroll();
-  if (!reduce) window.requestAnimationFrame(frame);
 })();

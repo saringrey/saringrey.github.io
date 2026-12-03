@@ -137,7 +137,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   transition: opacity 0.7s var(--ease), visibility 0.7s;
 }
 
-html.js .boot { display: grid; }
+html.js .boot.is-booting { display: grid; pointer-events: none; }
 
 .boot.is-out {
   opacity: 0;
@@ -175,7 +175,7 @@ html.js .boot { display: grid; }
   width: 100%;
   background: linear-gradient(90deg, var(--violet), var(--cyan));
   transform-origin: left;
-  animation: bootbar 1.15s var(--ease) forwards;
+  animation: bootbar 0.42s var(--ease) forwards;
 }
 
 @keyframes bootbar {
@@ -324,8 +324,6 @@ html.has-cursor button { cursor: none; }
   border-bottom-color: var(--line);
 }
 
-.nav.is-hidden { transform: translateY(-105%); }
-
 .nav__brand {
   display: flex;
   align-items: baseline;
@@ -441,43 +439,10 @@ html.has-cursor button { cursor: none; }
 }
 .cap span { color: var(--violet); }
 
-.reveal {
-  opacity: 0;
-  translate: 0 34px;
-  transition: opacity 1s var(--ease), translate 1.1s var(--ease);
-  transition-delay: var(--d, 0ms);
-}
-.reveal.is-in { opacity: 1; translate: 0 0; }
-
-/* ---------- scroll fracture: every piece carries its own depth ---------- */
-[data-frag] {
-  perspective: 1200px;
-  perspective-origin: 50% 50%;
-}
-
-[data-frag] > * {
-  opacity: 0;
-  transform-origin: var(--fgo, 50% 50%);
-  translate: var(--fx, 0px) var(--fy, 0px) var(--fz, 0px);
-  rotate: var(--fr, 0deg);
-  scale: var(--fs, 1);
-  transition: opacity var(--fdu, 0.9s) var(--ease) var(--fd, 0ms);
-}
-
-[data-frag] > *.is-in { opacity: var(--fo, 1); }
-[data-frag] > *.is-lit { transition: none; }
-
-[data-split] .wd {
-  display: inline-block;
-  translate: 0 var(--wy, 0px) var(--wz2, 0px);
-  rotate: var(--wrz, 0deg);
-  will-change: translate, rotate;
-}
-
 /* ---------- hero ---------- */
 .hero {
   position: relative;
-  min-height: 118svh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   padding-top: clamp(76px, 10vh, 110px);
@@ -601,7 +566,7 @@ html.has-cursor button { cursor: none; }
 
 .wt::before,
 .wt::after {
-  content: attr(data-glitch);
+  content: attr(data-glitch) / "";
   position: absolute;
   left: 0;
   top: 0;
@@ -1567,16 +1532,7 @@ html.has-cursor button { cursor: none; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .reveal { opacity: 1; translate: none; transform: none; }
   .tilt { transform: none; }
-
-  [data-frag] > * {
-    opacity: 1 !important;
-    translate: none !important;
-    rotate: none !important;
-    scale: none !important;
-  }
-  [data-split] .wd { translate: none !important; rotate: none !important; }
 
   .zoom { height: auto; }
   .zoom__stage { position: relative; height: auto; padding: clamp(90px, 14vw, 160px) var(--pad); }
