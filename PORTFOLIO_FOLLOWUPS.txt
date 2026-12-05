@@ -34,12 +34,13 @@ path from attention to a qualified conversation.
 Hard rules:
   - Target production, not a stale local assumption. Re-check `origin/main`
     before starting. This plan was written against cb08fa7.
-  - The plan is committed on `codex/corridor-model-decay`, ahead of
-    origin/main. Read it from that branch with
-    `git show codex/corridor-model-decay:PORTFOLIO_FOLLOWUPS.txt`, or
-    cherry-pick the plan commit onto a new branch from origin/main. Do not
-    build directly on that branch. `.agents/` remains untracked. Do not
-    switch, reset, or discard unrelated branch state.
+  - The plan and Phase 0 evidence are committed on
+    `codex/corridor-model-decay`, ahead of origin/main. Bring both files into
+    a fresh branch with
+    `git restore --source=codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt`,
+    or cherry-pick the plan commits. Do not build directly on that branch.
+    `.agents/` remains untracked. Do not switch, reset, or discard unrelated
+    branch state.
   - Keep the site zero-build: no package manager, bundler, CDN, external
     fonts, framework, or runtime network dependency. Self-host all new media.
   - New pages must work without JavaScript and with reduced motion enabled.
@@ -110,9 +111,10 @@ Repository and release:
     the plan commits. `.agents/` remains untracked. The plan commits are not
     pushed. Local branch `main` is behind origin/main;
     do not use local main as the starting point.
-  - Plan access from a fresh worktree: use
-    `git show codex/corridor-model-decay:PORTFOLIO_FOLLOWUPS.txt`, or
-    cherry-pick the plan commit onto a branch created from origin/main.
+  - Plan and Phase 0 evidence access from a fresh worktree: run
+    `git restore --source=codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt`,
+    or cherry-pick the plan commits onto a branch created from origin/main.
+    The Phase 0 evidence file is PHASE0_EVIDENCE.txt on the same branch.
 
 Current product surface:
   - Three case studies on one page: SarinSwarm, greyOS, greyVISION.
@@ -582,8 +584,9 @@ or the press kit. Static HTML/CSS is sufficient.
 12. HANDOFF CHECKLIST
 ======================================================================
 
-  [ ] Read this file from codex/corridor-model-decay, or cherry-pick the
-    plan commit, and confirm the current origin/main hash.
+  [ ] Read this file and PHASE0_EVIDENCE.txt from
+    codex/corridor-model-decay, or cherry-pick the plan commits, and confirm
+    the current origin/main hash.
   [ ] Create a clean branch/worktree from origin/main; leave .agents/ alone.
   [ ] Complete Phase 0; no placeholders remain.
   [ ] Pick one workstream and its owner; avoid shared-file collisions.

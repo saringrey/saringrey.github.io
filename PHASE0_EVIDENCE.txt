@@ -1,0 +1,329 @@
+PHASE 0 - EVIDENCE AND DECISION INVENTORY
+Project: sarin grey portfolio
+Date: 2026-12-05
+Baseline: origin/main cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
+Plan: committed on codex/corridor-model-decay; not pushed
+Live root: https://saringrey.github.io/ - HTTP 200, checked 2026-12-05
+Scope: evidence only. No website edits, assets, deployment, or push.
+Access from another worktree:
+  git restore --source=codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt
+
+STATUS KEY
+  VERIFIED   Present in the repo, live site, or a public source.
+  CANDIDATE  Exists, but needs approval, rights, or redaction.
+  MISSING    No evidence in the repo, live site, or checked public source.
+  NEEDS SARIN  Only Sarin can confirm the fact, permission, or status.
+  PROPOSED   Safe default for an implementation choice; not approved.
+
+======================================================================
+1. PHASE 0 GATE
+======================================================================
+
+  [x] Baseline and plan committed.
+  [ ] No placeholders for links, claims, names, or permissions.
+  [ ] Every claim sourced or rewritten honestly.
+  [ ] Final titles, descriptions, and social-card copy approved.
+  [ ] All project public/private statuses and links known.
+  [ ] Usable motion footage confirmed or capture scheduled.
+  [ ] Bio, headshot, stills, availability, and profiles approved.
+
+Phase 0 is NOT complete. The blocking gaps are:
+
+  1. SarinSwarm and greyOS have no public link or private wording.
+     greyVISION has a public repo, but its app-distribution status is unknown.
+  2. greyOS 3x/100+/~1s/0 claims and greyVISION 10 Hz are unsourced.
+     The site also lists iPad while the greyVISION repo says iPhone-only.
+  3. All three projects need one-line outcomes, not just capabilities.
+  4. Screenshots need permission and redaction. SarinSwarm exposes a local
+     user path; greyOS has network/host labels; greyVISION shows a room.
+  5. No usable UI footage is present in the repo or checked public sources.
+     The only public video found in the checked sources is a 10.8 s splash
+     graphic, not product proof; Sarin may still have private captures.
+  6. The identity kit is absent: bio, headshot, press stills, CV, dated
+     availability, technical requirements, and non-GitHub profiles.
+  7. Final case/OG copy and media approvals are not signed off.
+
+======================================================================
+2. PROJECT EVIDENCE
+======================================================================
+
+2.1 SARINSWARM
+  Surface: index.html:338-385; index row index.html:312.
+  Role/year/stack: architecture, engine; 2026; swift/rust/ipc; multi-harness
+    (index.html:357-360). VERIFIED COPY.
+  Current promise: "Any model. Any agent. Any native program. One
+    coordinated swarm." (index.html:342-344). Capability, not outcome.
+  Public repo/demo: MISSING. No SarinSwarm repo appears in the public
+    @saringrey repository list checked 2026-12-05. NEEDS SARIN.
+  Private wording: MISSING. NEEDS SARIN.
+  Status: page says "2026 - live"; no external proof, link, TestFlight, or
+    walkthrough. NEEDS SARIN.
+  Outcome line: MISSING. NEEDS SARIN.
+  Screenshot: assets/07-swarm.webp, 1600x1051, 186 KB. CANDIDATE.
+  Media risk: the project field visibly contains
+    "/Users/grey/Documents/portfolio"; redact it before public use. The
+    image shows "4 x CLAUDE CODE" and does not prove the multi-harness claim
+    by itself. NEEDS REDACTION + PERMISSION.
+  Caption claim: "4 agents, claude harness" (index.html:352). No external
+    source. NEEDS SARIN if used as a result rather than illustrative UI.
+  Clip/permission/case copy: MISSING.
+
+2.2 GREYOS
+  Surface: index.html:386-437; index row index.html:319.
+  Role/year/base: distro maintainer; 2024-2025; Kali (index.html:405-407).
+    VERIFIED COPY. No live/private/archived status. NEEDS SARIN.
+  Current promise: "An offensive OS forked from Kali. It boots before the
+    thought finishes." (index.html:391-393).
+  Outcome line: current copy says a fresh shell is ready in about a second
+    instead of "the better part of a minute" (index.html:414-420). It is a
+    result claim with no source. NEEDS SOURCE OR REWRITE.
+  3x claim: "3x the stock vm" and "Three times faster ... measured on the
+    same hardware, in the same bad hotel wifi" (index.html:408, 419-420);
+    stat "3x faster boot & launch" (index.html:431).
+    MISSING: hardware, base image/version, test date, boot command, sample
+    count, and whether the method can be shared. NEEDS SARIN.
+  Other numbers: "100+ curated tools", "~1s shell ready, warm cache", and
+    "0 services on the boot path" (index.html:432-434). MISSING SOURCES.
+    NEEDS SARIN.
+  Metric conflict: figure caption says "boot 0s" (index.html:400), while the
+    stat says "~1s shell ready". Define boot time versus shell-ready time.
+  Public repo/demo: MISSING. NEEDS SARIN.
+  Private wording: MISSING. NEEDS SARIN.
+  Screenshot: assets/08-greyos.webp, 1600x940, 134 KB. CANDIDATE.
+  Media risk: review hostname and "10.0.2.15" labels for redaction.
+    NEEDS REVIEW + PERMISSION.
+  Clip/permission/case copy: MISSING.
+
+2.3 GREYVISION
+  Surface: index.html:439-499; index row index.html:326.
+  Role/year/stack: design, engineering; 2025-ongoing; swift/metal/arkit;
+    iphone/ipad (index.html:458-461). VERIFIED COPY, but platform conflict
+    below.
+  Public repo: VERIFIED, https://github.com/saringrey/greyVISION.
+    README: "A live visual-effects camera for iPhone"; public repo created
+    2026-11-21. Use as the project link unless Sarin says otherwise.
+  Public app/store URL: MISSING. Repo visibility does not prove TestFlight
+    or App Store distribution. NEEDS SARIN.
+  Private wording: MISSING if the app itself is private. NEEDS SARIN.
+  Status: page says 2025-ongoing; repo was created 2026-11-21. This may be
+    project-start versus public-repo date. NEEDS CONFIRMATION.
+  Platform conflict: site says iPhone and iPad (index.html:461); README and
+    docs/ARCHITECTURE.md say iPhone-only ("iPhone-only, local-first").
+    Either correct the site or confirm an iPad plan. NEEDS SARIN.
+  Outcome line: MISSING. NEEDS SARIN.
+  10 Hz claim: figure caption "5/14 lock, 10 hz" (index.html:453); "at
+    capture rate" (index.html:474). docs/DEVICE_TEST.md describes a
+    10-minute sustained test but does not source 10 Hz or 5/14. MISSING:
+    device, resolution, frame graph, measurement date, current status.
+    NEEDS SARIN.
+  Screenshot: assets/09-vision.webp, 900x1600, 66 KB. CANDIDATE.
+    Shows a personal room and possessions; review privacy. At 900 px wide it
+    is not print-grade. NEEDS REVIEW + PERMISSION.
+  Supporting art: assets/04-heart.webp and assets/05-real.webp. CANDIDATE,
+    not project-UI proof.
+  Public motion candidate: GreyVision/Resources/Splash.mp4 in the public
+    repo. 10.8 s, 1320x2868, 60 fps, HEVC, 16.3 MB. It is a torus/splash
+    motion graphic, not a UI capture; do not treat it as showreel evidence.
+    It is also too large for initial page load.
+  Clip/permission/case copy: MISSING.
+  Browser proof: Phantasm at #phantasm (index.html:501) is a datamosh pass,
+    not the full iOS app. Any case-page link must say that explicitly.
+
+======================================================================
+3. IDENTITY EVIDENCE
+======================================================================
+
+  Name/role/location: sarin grey, code dreamweaver, Chicago. VERIFIED.
+  Public email: hellosarin@pm.me (index.html:567, 572). VERIFIED; the only
+    outbound contact link.
+  GitHub profile: https://github.com/saringrey - VERIFIED public, name
+    "grey", location Chicago, 3 public repos. CANDIDATE for the press kit.
+    Its bio is a personal lyric and its avatar is a 460x460 cartoon, not a
+    professional headshot; approve before using either.
+  Other profiles: not found on the site, in the repo, or on the checked
+    public profile. MISSING for use; Sarin may have unlinked accounts. Only
+    add accounts that exist.
+  50/150-word bio: MISSING. The site has three positioning paragraphs
+    (index.html:160-177), not an approved bio.
+  Headshot: MISSING. No dedicated portrait asset; GitHub avatar is not one.
+  Three approved high-res stills: MISSING. Candidates are 07-swarm,
+    08-greyos, and 09-vision; rights, captions, and approval are absent.
+    09-vision is only 900 px wide.
+  CV/selected roles/credits: MISSING. Skill tags exist (index.html:192) but
+    no employment/project history with dates.
+  Dated availability: MISSING. "open channel" and the commissions line
+    (index.html:577-578) are not a dated availability window.
+  Technical requirements: MISSING.
+  Press kit: MISSING entirely:
+    press/index.html
+    assets/press/sarin-grey-press-kit.pdf
+    assets/press/headshot.webp (or jpg)
+    assets/press/still-sarinswarm.webp
+    assets/press/still-greyos.webp
+    assets/press/still-greyvision.webp
+  Recognition: none listed. Do not invent any.
+
+======================================================================
+4. ASSET REGISTER
+======================================================================
+
+  LOCAL CANDIDATES
+  assets/02-hands.webp     1125x936   53 KB  ink hands artwork
+  assets/04-heart.webp     1179x1150 292 KB  datamosh text artwork
+  assets/05-real.webp      1179x1124 124 KB  pixel-sort text artwork
+  assets/06-night.webp     1280x720   33 KB  night atmosphere (not a headshot)
+  assets/07-swarm.webp     1600x1051 186 KB  SarinSwarm UI (local path visible)
+  assets/08-greyos.webp    1600x940  134 KB  greyOS UI (host/IP labels)
+  assets/09-vision.webp     900x1600  66 KB  greyVISION UI (room visible)
+
+  PUBLIC MOTION CANDIDATE
+  greyVISION/GreyVision/Resources/Splash.mp4
+    10.8 s, 1320x2868, 60 fps, HEVC, 16.3 MB. Splash graphic, not UI proof.
+
+  MISSING
+  assets/og/              site card + three project cards
+  assets/showreel/        MP4, optional WebM, poster
+  assets/press/           PDF, headshot, three stills
+  assets/work/            case-page stills/clips
+  press/                  press-kit HTML source
+  work/                   three case-page directories
+
+  No video, audio, or PDF is tracked locally. The existing flyby assets are
+  production surface, not inputs for these follow-ups.
+
+======================================================================
+5. METADATA AND LINKS
+======================================================================
+
+  Title/meta description: present (index.html:6-7).
+  Canonical/Open Graph/Twitter/JSON-LD: MISSING.
+  1200x630 site card: MISSING. Three project cards: MISSING.
+  Outbound project/profile links: only https://github.com/saringrey and
+    https://github.com/saringrey/greyVISION are verified; no other profiles.
+  Contact: mailto:hellosarin@pm.me only.
+  Internal anchors: #top, #transmission, #artifacts, #phantasm, #doctrine,
+    #uplink, #sarinswarm, #greyos, #greyvision.
+  /press/, /work/sarinswarm/, /work/greyos/, /work/greyvision/: MISSING.
+
+======================================================================
+6. DECISIONS
+======================================================================
+
+  D1 SHOWREEL PLACEMENT - PROPOSED
+     Native <details> or inline poster/play block; poster-first,
+     preload="none", no autoplay, no-JS access. Not approved.
+
+  D2 CASE URL SHAPE - PROPOSED
+     /work/sarinswarm/, /work/greyos/, /work/greyvision/. Keep existing
+     anchors; add "Full case study" links only after pages exist. No
+     /work/ overview. Not approved.
+
+  D3 PRESS KIT - PROPOSED
+     One Letter/A4 page at press/index.html, print CSS, PDF exported to
+     assets/press/sarin-grey-press-kit.pdf. Not approved.
+
+  D4 PUBLIC/PRIVATE LINKS - NEEDS SARIN
+     SarinSwarm and greyOS need a URL, private walkthrough, or no link.
+     greyVISION needs confirmation that the public repo is the intended
+     project link and whether the app itself is public. Supply exact private
+     wording and contact path.
+
+  D5 FOOTAGE - NEEDS SARIN
+     No usable UI footage is present in the repo or checked public sources.
+     Confirm private captures or schedule the 2-4 day block. Splash.mp4 is
+     not a substitute. Blocks P2A/P3B.
+
+  D6 CLAIMS - NEEDS SARIN
+     greyOS: source or soften 3x, 100+, ~1s, and 0 services; resolve boot 0s
+     versus ~1s shell. Supply hardware, base image/version, date, boot
+     command, sample count, and sharing permission.
+     greyVISION: source or soften 10 Hz, 5/14 lock, and "at capture rate";
+     supply device, resolution, frame graph, date, and current status.
+
+  D7 PERMISSIONS/REDACTION - NEEDS SARIN
+     Approve each screenshot, clip, and name. Redact the SarinSwarm local
+     path, review greyOS host/IP labels, and review the greyVISION room.
+
+  D8 COPY - PROPOSED, NOT APPROVED
+     SarinSwarm: "SarinSwarm - multi-harness agent orchestration" /
+       "A budgeted orchestrator for hosted models, local weights, CLI
+       agents, and native macOS programs."
+     greyOS: "greyOS - a stripped-down offensive Linux" /
+       "A Kali-based offensive OS with a reduced boot path, a pre-tuned
+       toolchain, and a fast shell."
+     greyVISION: "greyVISION - a real-time iOS visual engine" /
+       "Datamosh, LiDAR depth, blob tracking, and GPU pixel sorting in one
+       layered frame graph."
+     These are synthesized from existing copy; they do not settle claims or
+     outcome lines.
+
+  D9 SOCIAL CARDS - NEEDS APPROVAL
+     Site-wide and three project cards, 1200x630, under 1 MB, approved
+     imagery and readable titles.
+
+  D10 IDENTITY KIT - NEEDS SARIN
+     Bio, headshot, stills, CV, dated availability, technical requirements,
+     and real profiles beyond GitHub.
+
+  D11 APPROVER - NEEDS SARIN
+     Sarin approves claims, imagery, permissions, links, and identity copy.
+
+======================================================================
+7. ONE-PASS INPUT REQUEST
+======================================================================
+
+  A. LINKS/STATUS
+     SarinSwarm: public repo/demo URL, private walkthrough, or no link.
+     greyOS: public repo/download URL, private, or archived/no link.
+     greyVISION: confirm the public repo is the project link; give
+     TestFlight/App Store/demo URL if one exists, or say private.
+     Exact private-build wording and contact path for each.
+
+  B. CLAIMS
+     greyOS 3x: hardware, base image/version, date, boot command, sample
+     count, sharing permission.
+     greyOS 100+ tools, ~1s shell, 0 services: source or remove.
+     Resolve boot metric: "boot 0s" versus "~1s shell ready".
+     greyVISION 10 Hz and 5/14: device, resolution, frame graph, date,
+     current status.
+     If any number cannot be sourced, approve softened wording.
+
+  C. OUTCOMES
+     One sentence per project describing what changed for a user, not what
+     the project is. Say "no verified outcome" rather than inventing one.
+
+  D. MEDIA
+     May the existing screenshots be published? Approve redaction of the
+     SarinSwarm local path, greyOS host/IP labels, and greyVISION personal
+     room/objects. Name any client/collaborator credits or restrictions.
+
+  E. FOOTAGE
+     Do usable captures exist for all three projects? If yes, where are the
+     sources and what may be shown? If no, approve the capture block.
+
+  F. IDENTITY KIT
+     50/150-word bio; headshot with rights; three high-res stills with
+     rights/captions; selected roles/CV; dated availability; technical
+     requirements; real profile URLs; any real recognition with source.
+
+  G. APPROVALS
+     Approve or edit D8 copy, D1-D3 defaults, and the site/project OG copy.
+
+======================================================================
+8. NEXT ACTIONS
+======================================================================
+
+  1. Mark each row VERIFIED, CANDIDATE, or MISSING as inputs arrive.
+  2. Re-run the section 1 gate.
+  3. Create the implementation branch from origin/main, not the current
+     docs-only checkout. Bring both files from codex/corridor-model-decay
+     with the access command at the top, or cherry-pick the plan commits.
+  4. Start P1 only after the site card, profile links, and availability are
+     approved. Start P2A/P2B/P2C in parallel only when their specific inputs
+     exist; capture must not block P2B/P2C.
+
+  The plan and this inventory are committed on codex/corridor-model-decay
+  and have not been pushed. No website edits, asset generation, deployment,
+  or push was performed for Phase 0.
+
+End of inventory.
