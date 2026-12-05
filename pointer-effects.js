@@ -24,7 +24,6 @@
   canvas.className = 'pointer-ink';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.hidden = true;
-  root.setAttribute('data-pointer-ink', '');
   document.body.append(canvas);
 
   function enabled() {

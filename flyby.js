@@ -685,7 +685,7 @@
     };
     try {
       canvas.setPointerCapture(event.pointerId);
-    } catch (error) {
+    } catch {
       /* synthetic or already-released pointers cannot be captured */
     }
     stage.classList.add('is-dragging');

@@ -1,8 +1,7 @@
 /* ============================================================
    fx/interact — the hands-on layer
-   ribbons + pixel trail cursor, click sparks, spotlight cards,
-   magnets, image trail, dot field, letter glitch, tag pop,
-   proximity rows, section hud on the rail.
+   spotlight cards, magnets, image trail, dot field, letter glitch,
+   tag pop, proximity rows, section hud on the rail.
    Vanilla ports of React Bits ideas. Never touches `transform`
    on anything main.js drives; magnets use the `translate` property.
    ============================================================ */
@@ -86,7 +85,7 @@
   };
 
   /* ---------------- pointer + scroll state ---------------- */
-  const P = { x: -9999, y: -9999, speed: 0, on: false, t: 0, moved: 0 };
+  const P = { x: -9999, y: -9999, speed: 0, on: false, t: 0 };
   const moveHooks = [];
   window.addEventListener('pointermove', (e) => {
     const now = performance.now();
@@ -100,7 +99,6 @@
     P.y = e.clientY;
     P.t = now;
     P.on = true;
-    P.moved = now;
     for (let i = 0; i < moveHooks.length; i++) moveHooks[i](e);
     wake();
   }, { passive: true });
@@ -127,222 +125,13 @@
   tasks.push((dt) => {
     ownSV *= Math.pow(0.9, dt / 16.7);
     if (Math.abs(ownSV) < 0.001) ownSV = 0;
-    return ownSV !== 0;
+    P.speed *= Math.pow(0.88, dt / 16.7);
+    if (P.speed < 0.001) P.speed = 0;
+    return ownSV !== 0 || P.speed !== 0;
   });
 
   /* ================================================================
-     1. RIBBONS + PIXEL TRAIL + CLICK SPARK — one fixed overlay canvas
-     ================================================================ */
-  if (live && !root.hasAttribute('data-pointer-ink')) {
-    const cv = doc.createElement('canvas');
-    cv.className = 'ix-fx';
-    cv.setAttribute('aria-hidden', 'true');
-    doc.body.appendChild(cv);
-    const ctx = cv.getContext('2d');
-    let W = 0;
-    let H = 0;
-    const size = () => {
-      const d = capDPR();
-      W = window.innerWidth;
-      H = window.innerHeight;
-      cv.width = Math.round(W * d);
-      cv.height = Math.round(H * d);
-      ctx.setTransform(d, 0, 0, d, 0, 0);
-    };
-    size();
-    window.addEventListener('resize', size, { passive: true });
-
-    const cursorEl = $('.cursor');
-    const N = 26;
-    const ribbons = fine ? [
-      { k: 0.2, d: 0.66, w: 7, a: C.violet, b: C.cyan },
-      { k: 0.13, d: 0.72, w: 4.5, a: [190, 170, 255], b: C.cyan },
-      { k: 0.085, d: 0.78, w: 2.6, a: C.cyan, b: C.violet }
-    ].map((r) => Object.assign(r, { x: -1, y: -1, vx: 0, vy: 0, pts: [] })) : [];
-
-    let energy = 0;
-    const pixels = [];
-    const sparks = [];
-    const rings = [];
-
-    if (fine) {
-      moveHooks.push(() => {
-        if (energy < 0.3 || pixels.length > 180) return;
-        const n = Math.random() < energy ? (energy > 0.7 ? 3 : 1) : 0;
-        for (let i = 0; i < n; i++) {
-          const g = 7;
-          const spread = 6 + energy * 26;
-          pixels.push({
-            x: Math.round((P.x + rand(-spread, spread)) / g) * g,
-            y: Math.round((P.y + rand(-spread, spread)) / g) * g,
-            s: Math.random() < 0.25 ? g * 2 - 1 : g - 1,
-            life: 1,
-            c: Math.random() < 0.06 ? C.blood : Math.random() < 0.5 ? C.violet : C.cyan
-          });
-        }
-      });
-    }
-
-    window.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !fine || !motionOn()) return;
-      const x = e.clientX;
-      const y = e.clientY;
-      const n = 14;
-      for (let i = 0; i < n; i++) {
-        const ang = (i / n) * Math.PI * 2 + rand(-0.18, 0.18);
-        const pick = Math.random();
-        sparks.push({
-          x,
-          y,
-          ang,
-          dist: rand(4, 10),
-          v: rand(3.2, 6.8),
-          len: rand(8, 22),
-          life: 1,
-          c: pick < 0.1 ? C.acid : pick < 0.2 ? C.blood : pick < 0.6 ? C.violet : pick < 0.85 ? C.cyan : C.bone,
-          tri: Math.random() < 0.3,
-          rot: rand(0, 6.28),
-          spin: rand(-0.3, 0.3)
-        });
-      }
-      rings.push({ x, y, r: 4, life: 1 });
-      wake();
-    }, { passive: true });
-
-    const drawRibbon = (r) => {
-      const p = r.pts;
-      if (p.length < 3) return;
-      for (let i = 1; i < p.length - 1; i++) {
-        const t = i / (p.length - 1);
-        const fade = 1 - t;
-        const a0x = (p[i - 1].x + p[i].x) / 2;
-        const a0y = (p[i - 1].y + p[i].y) / 2;
-        const a1x = (p[i].x + p[i + 1].x) / 2;
-        const a1y = (p[i].y + p[i + 1].y) / 2;
-        ctx.beginPath();
-        ctx.moveTo(a0x, a0y);
-        ctx.quadraticCurveTo(p[i].x, p[i].y, a1x, a1y);
-        ctx.strokeStyle = rgba(mix(r.a, r.b, t), fade * energy * 0.85);
-        ctx.lineWidth = Math.max(0.4, r.w * fade * (0.45 + energy * 0.9));
-        ctx.stroke();
-      }
-    };
-
-    tasks.push((dt) => {
-      const k = dt / 16.7;
-      if (!motionOn()) {
-        energy = 0;
-        pixels.length = 0;
-        sparks.length = 0;
-        rings.length = 0;
-      }
-      const target = fine && P.on && motionOn() && root.classList.contains('has-cursor')
-        ? clamp(0.1 + P.speed / 2.4, 0, 1) : 0;
-      energy = lerp(energy, target, target > energy ? 0.25 : 0.06);
-      P.speed *= Math.pow(0.88, k);
-      if (energy < 0.004) energy = 0;
-      if (cursorEl) cursorEl.style.setProperty('--ix-sp', energy.toFixed(3));
-
-      const busy = energy > 0 || pixels.length || sparks.length || rings.length;
-      ctx.clearRect(0, 0, W, H);
-      if (!busy) {
-        ribbons.forEach((r) => { r.pts.length = 0; r.x = -1; });
-        return false;
-      }
-
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-
-      /* ribbons: three springs chasing the pointer, each leaving a tail */
-      for (let j = 0; j < ribbons.length; j++) {
-        const r = ribbons[j];
-        if (r.x < 0) {
-          r.x = P.x;
-          r.y = P.y;
-        }
-        r.vx = (r.vx + (P.x - r.x) * r.k * k) * Math.pow(r.d, k);
-        r.vy = (r.vy + (P.y - r.y) * r.k * k) * Math.pow(r.d, k);
-        r.x += r.vx * k;
-        r.y += r.vy * k;
-        r.pts.unshift({ x: r.x, y: r.y });
-        if (r.pts.length > N) r.pts.length = N;
-        if (energy > 0) drawRibbon(r);
-      }
-
-      /* pixel trail */
-      for (let i = pixels.length - 1; i >= 0; i--) {
-        const px = pixels[i];
-        px.life -= dt / 520;
-        if (px.life <= 0) {
-          pixels.splice(i, 1);
-          continue;
-        }
-        ctx.fillStyle = rgba(px.c, px.life * 0.55);
-        ctx.fillRect(px.x - px.s / 2, px.y - px.s / 2, px.s, px.s);
-      }
-
-      /* click sparks */
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.life -= dt / 520;
-        if (s.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        const e = 1 - s.life;
-        s.dist += s.v * k * (1 - e * 0.7);
-        const cx = Math.cos(s.ang);
-        const cy = Math.sin(s.ang);
-        const x0 = s.x + cx * s.dist;
-        const y0 = s.y + cy * s.dist;
-        if (s.tri) {
-          s.rot += s.spin * k;
-          const sz = 5 * s.life + 1;
-          ctx.save();
-          ctx.translate(x0, y0 + e * e * 18);
-          ctx.rotate(s.rot);
-          ctx.beginPath();
-          ctx.moveTo(0, -sz);
-          ctx.lineTo(sz * 0.8, sz * 0.7);
-          ctx.lineTo(-sz * 0.6, sz * 0.4);
-          ctx.closePath();
-          ctx.fillStyle = rgba(s.c, s.life * 0.9);
-          ctx.fill();
-          ctx.restore();
-        } else {
-          const l = s.len * s.life;
-          ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          ctx.lineTo(x0 + cx * l, y0 + cy * l);
-          ctx.strokeStyle = rgba(s.c, s.life);
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        }
-      }
-      for (let i = rings.length - 1; i >= 0; i--) {
-        const g = rings[i];
-        g.life -= dt / 460;
-        if (g.life <= 0) {
-          rings.splice(i, 1);
-          continue;
-        }
-        g.r += (46 - g.r) * 0.16 * k;
-        ctx.strokeStyle = rgba(C.violet, g.life * 0.7);
-        ctx.lineWidth = 1;
-        ctx.strokeRect(g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);
-        ctx.beginPath();
-        ctx.arc(g.x, g.y, g.r * 0.7, 0, Math.PI * 2);
-        ctx.strokeStyle = rgba(C.cyan, g.life * 0.5);
-        ctx.stroke();
-      }
-
-      ctx.globalCompositeOperation = 'source-over';
-      return true;
-    });
-  }
-
-  /* ================================================================
-     2. SPOTLIGHT CARDS — doctrine cols + stats, glow bleeds to neighbours
+     1. SPOTLIGHT CARDS — doctrine cols + stats, glow bleeds to neighbours
      ================================================================ */
   if (fine && live) {
     const groups = [
@@ -389,7 +178,7 @@
   }
 
   /* ================================================================
-     3. MAGNETS — `translate` only, which composes with css transforms
+     2. MAGNETS — `translate` only, which composes with css transforms
      ================================================================ */
   if (fine && live) {
     const defs = [
@@ -467,7 +256,7 @@
   }
 
   /* ================================================================
-     4. IMAGE TRAIL over the artifact index + PROXIMITY rows
+     3. IMAGE TRAIL over the artifact index + PROXIMITY rows
      ================================================================ */
   const index = $('#work-index');
   const artifacts = $('#artifacts');
@@ -582,7 +371,7 @@
   }
 
   /* ================================================================
-     5. DOT FIELD — doctrine backdrop: dots flee, lines point at you
+     4. DOT FIELD — doctrine backdrop: dots flee, lines point at you
      ================================================================ */
   const doctrine = $('#doctrine');
   if (doctrine && doctrine.getBoundingClientRect) {
@@ -761,7 +550,7 @@
   }
 
   /* ================================================================
-     6. LETTER GLITCH — terminal rain behind the uplink
+     5. LETTER GLITCH — terminal rain behind the uplink
      ================================================================ */
   const uplink = $('#uplink');
   if (uplink) {
@@ -899,7 +688,7 @@
   }
 
   /* ================================================================
-     7. TAGS — elastic pop + pixel dissolve, neighbours flinch
+     6. TAGS — elastic pop + pixel dissolve, neighbours flinch
      ================================================================ */
   if (fine && live) {
     $$('.tags, .tx__tags').forEach((list) => {
@@ -929,7 +718,7 @@
   }
 
   /* ================================================================
-     8. SECTION HUD — tick marks + names on the existing rail
+     7. SECTION HUD — tick marks + names on the existing rail
      ================================================================ */
   const rail = $('.rail');
   const SECTIONS = [
@@ -1006,6 +795,5 @@
     layout();
   }
 
-  FX.interact = { wake };
   wake();
 })();

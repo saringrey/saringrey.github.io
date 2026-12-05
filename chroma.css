@@ -51,7 +51,7 @@
   }
 
   /* canvases draw their own colours: rotate them with the same hue */
-  html.has-chroma :is(.fx-ether, .fx-optic, .hero__shader, .hero__field, .zoom__shader, #mosh, .ix-fx, .ix-field, .ix-glyph, .pointer-ink) {
+  html.has-chroma :is(.fx-ether, .fx-optic, .hero__shader, .hero__field, .zoom__shader, #mosh, .ix-field, .ix-glyph, .pointer-ink) {
     filter: hue-rotate(calc(var(--chroma-shift) * 1deg));
   }
 

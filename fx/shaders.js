@@ -67,7 +67,7 @@
   const getGL = (c) => {
     try {
       return c.getContext('webgl', ctxOpts) || c.getContext('experimental-webgl', ctxOpts);
-    } catch (e) {
+    } catch {
       return null;
     }
   };
@@ -332,7 +332,6 @@ void main(){
      scroll state + sections
      ============================================================ */
   const sectionSel = ['.hero', '#transmission', '#interlude', '#artifacts', '#phantasm', '#doctrine', '#uplink'];
-  const sectionNames = ['hero', 'transmission', 'interlude', 'artifacts', 'phantasm', 'doctrine', 'uplink'];
   const sectionEls = sectionSel.map((s) => document.querySelector(s));
   let tops = sectionEls.map(() => 0);
   let interTop = 0;
@@ -378,7 +377,6 @@ void main(){
 
   const enterSection = (idx, dir) => {
     const el = sectionEls[idx];
-    FX.section = sectionNames[idx];
     if (!el || reduced()) return;
     if (el.classList.contains('sec')) {
       pulse = 1;
@@ -391,7 +389,6 @@ void main(){
       el.__fxT = window.setTimeout(() => el.classList.remove('fx-enter'), 1600);
     }
   };
-  FX.section = sectionNames[curSection];
 
   /* pointer */
   let pmx = 0.5;
@@ -513,7 +510,7 @@ void main(){
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         try {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-        } catch (e) {
+        } catch {
           /* cross-origin (e.g. file://) — no pixels for us; stay out of the way */
           gl.deleteTexture(tex);
           tainted = true;
