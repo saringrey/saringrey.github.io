@@ -60,10 +60,10 @@ Phase 0 is NOT complete. The blocking gaps are:
     walkthrough. NEEDS SARIN.
   Outcome line: MISSING. NEEDS SARIN.
   Screenshot: assets/07-swarm.webp, 1600x1051, 186 KB. CANDIDATE.
-  Media risk: the project field visibly contains
-    "/Users/grey/Documents/portfolio"; redact it before public use. The
-    image shows "4 x CLAUDE CODE" and does not prove the multi-harness claim
-    by itself. NEEDS REDACTION + PERMISSION.
+  Media risk: the project field visibly shows the macOS user-home file
+    path for this checkout; redact it before public use. The image shows
+    "4 x CLAUDE CODE" and does not prove the multi-harness claim by itself.
+    NEEDS REDACTION + PERMISSION.
   Caption claim: "4 agents, claude harness" (index.html:352). No external
     source. NEEDS SARIN if used as a result rather than illustrative UI.
   Clip/permission/case copy: MISSING.
