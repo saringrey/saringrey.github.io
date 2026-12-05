@@ -421,8 +421,22 @@ h2.block__label,
 }
 
 @media print {
+  html { color-scheme: light; }
+  :root {
+    --void: #fff;
+    --panel: #fff;
+    --bone: #111;
+    --dim: #444;
+    --faint: #ddd;
+    --line: #ccc;
+    --accent: #111;
+  }
   body { background: #fff; color: #111; }
   .topbar, .next, .draft { display: none; }
   a { color: #111; }
   .figure, .proof { border-color: #ccc; background: none; }
+  .figure figcaption, .media-note, .claims .state { color: #444; }
+  .kicker { color: #333; }
+  .ph { color: #7a4a00; border-bottom-color: #b07a2a; }
+  .case-head h1 .lt { color: #111; -webkit-text-stroke: 0; }
 }

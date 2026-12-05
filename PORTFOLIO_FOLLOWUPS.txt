@@ -1,6 +1,7 @@
 PORTFOLIO FOLLOW-UPS - PHASED AGENT PLAN
 Last updated: 2026-12-05
-Baseline verified: origin/main cb08fa7da37e92611bcfe09b656722971af7aec2
+Baseline this branch starts from: cb08fa7 (origin/main at planning time).
+  origin/main has since moved to 78439c2 - see BASELINE DRIFT below.
 Live site: https://saringrey.github.io/
 Status: Phase 0 is OPEN. The no-input parts of P1, P2A, P2C and P3A exist as
   an unmerged, pre-approval build on `codex/corridor-model-decay`. Nothing is
@@ -98,6 +99,37 @@ assets/work/ stills, the real reel cut and poster, the press-kit PDF, portrait,
 bios, CV, dated availability, technical requirements and non-GitHub profiles.
 
 ======================================================================
+BASELINE DRIFT - READ BEFORE MERGING
+======================================================================
+
+origin/main moved during this pass. It is now 78439c2, five commits past
+cb08fa7, and the live site already serves that newer build.
+
+  New on main: 26c1d13 transmission copy; 403c228 chapter palettes and
+  paragraph cipher; 5fddf08 screenshot galleries and 3D specimens; 98c3d24 the
+  signal descent, cyberdeath decay, GL surfaces and channels; 78439c2 the
+  merge. Main also adds a fourth artifact, SarinSpot, and 24
+  assets/shots/* stills.
+
+This branch was built on the cb08fa7 surface at the user's direction, so it is
+NOT mergeable as-is: applying its index.html to main would replace the newer
+page with the older one. The portable parts are:
+
+  - the head metadata block (canonical, OG, Twitter, JSON-LD) and the four
+    assets/og/*.jpg cards;
+  - evidence.css plus the #showreel <details> block, the case links and the
+    press links, re-applied to main's markup;
+  - the work/ and press/ files, with each case page's copy re-checked against
+    main's current case text.
+
+Missing here by scope: /work/sarinspot/ and any SarinSpot evidence. Do not
+invent it; the plan covers three projects.
+
+Before any merge: port onto 78439c2, decide whether SarinSpot gets a page, and
+reconcile the main page's unsourced figures (P2B) with the case pages that
+withhold them.
+
+======================================================================
 1. TOP THREE AND DEFINITION OF DONE
 ======================================================================
 
@@ -146,7 +178,8 @@ This section describes `origin/main` only. For the unmerged build branch, see
 PRE-APPROVAL BUILD above.
 
 Repository and release:
-  - origin/main: cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
+  - origin/main at planning time: cb08fa7 "Build cybernetic corridor with
+    decomposing cyberdeck". Now 78439c2; see BASELINE DRIFT above.
   - GitHub Pages: built cb08fa7 (legacy Pages, branch main, root)
   - Live root: 200; live flyby images: 200
   - Current checkout: codex/corridor-model-decay, ahead of origin/main and

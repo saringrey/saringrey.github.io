@@ -2,6 +2,8 @@ PHASE 0 - EVIDENCE AND DECISION INVENTORY
 Project: sarin grey portfolio
 Date: 2026-12-05
 Baseline: origin/main cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
+  (at planning time). origin/main is now 78439c2; see the drift note in
+  PORTFOLIO_FOLLOWUPS.txt and section 9.
 Plan: committed and pushed on origin/codex/corridor-model-decay
 Live root: https://saringrey.github.io/ - HTTP 200, checked 2026-12-05
 Scope: evidence only. Phase 0 made no website edits, assets, or deployment.
@@ -342,6 +344,12 @@ Phase 0 is NOT complete. The blocking gaps are:
   Built on codex/corridor-model-decay at the user's direction. Not merged to
   main, not deployed; the live site is unchanged.
 
+  Baseline drift: the branch starts from cb08fa7. origin/main has since advanced
+  to 78439c2 and now carries a fourth artifact (SarinSpot), screenshot
+  galleries, and 24 assets/shots/* stills. This build does not cover those and
+  its index.html edits are not mergeable as-is; see PORTFOLIO_FOLLOWUPS.txt,
+  "BASELINE DRIFT".
+
   Files added:
     evidence.css                     showreel, case-link and press-link styles
     assets/og/og-2026.jpg            site card, 1200x630, 80,715 bytes
@@ -372,7 +380,9 @@ Phase 0 is NOT complete. The blocking gaps are:
   Checked locally on 2026-12-05:
     /, /press/ and /work/<project>/ return 200; every referenced asset
     resolves; JSON-LD parses; cards are 1200x630 and under 1 MB; no horizontal
-    overflow at 390 px; no third-party subresources. Print preview, a real
-    card debugger, and device playback were NOT run.
+    overflow at 390 px; no third-party subresources. Print preview: press is
+    one page on Letter and one page on A4, with white margins; /work/greyos/
+    prints 3 pages with white margins. A real card debugger, device playback,
+    and Safari/Firefox were NOT run.
 
 End of inventory.
