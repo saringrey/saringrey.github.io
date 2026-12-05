@@ -2,11 +2,11 @@ PHASE 0 - EVIDENCE AND DECISION INVENTORY
 Project: sarin grey portfolio
 Date: 2026-12-05
 Baseline: origin/main cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
-Plan: committed on codex/corridor-model-decay; not pushed
+Plan: committed and pushed on origin/codex/corridor-model-decay
 Live root: https://saringrey.github.io/ - HTTP 200, checked 2026-12-05
-Scope: evidence only. No website edits, assets, deployment, or push.
+Scope: evidence only. No website edits, assets, or deployment.
 Access from another worktree:
-  git restore --source=codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt
+  git fetch origin && git restore --source=origin/codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt
 
 STATUS KEY
   VERIFIED   Present in the repo, live site, or a public source.
@@ -316,14 +316,15 @@ Phase 0 is NOT complete. The blocking gaps are:
   1. Mark each row VERIFIED, CANDIDATE, or MISSING as inputs arrive.
   2. Re-run the section 1 gate.
   3. Create the implementation branch from origin/main, not the current
-     docs-only checkout. Bring both files from codex/corridor-model-decay
+     docs-only checkout. Bring both files from origin/codex/corridor-model-decay
      with the access command at the top, or cherry-pick the plan commits.
   4. Start P1 only after the site card, profile links, and availability are
      approved. Start P2A/P2B/P2C in parallel only when their specific inputs
      exist; capture must not block P2B/P2C.
 
-  The plan and this inventory are committed on codex/corridor-model-decay
-  and have not been pushed. No website edits, asset generation, deployment,
-  or push was performed for Phase 0.
+  The plan and this inventory are committed and pushed on
+  origin/codex/corridor-model-decay. That push carried these two files and
+  nothing else. No website edits, asset generation, or deployment was
+  performed for Phase 0.
 
 End of inventory.

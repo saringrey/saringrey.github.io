@@ -34,10 +34,10 @@ path from attention to a qualified conversation.
 Hard rules:
   - Target production, not a stale local assumption. Re-check `origin/main`
     before starting. This plan was written against cb08fa7.
-  - The plan and Phase 0 evidence are committed on
-    `codex/corridor-model-decay`, ahead of origin/main. Bring both files into
-    a fresh branch with
-    `git restore --source=codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt`,
+  - The plan and Phase 0 evidence are committed and pushed on
+    `codex/corridor-model-decay`, four commits ahead of origin/main. Bring
+    both files into a fresh branch with
+    `git fetch origin && git restore --source=origin/codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt`,
     or cherry-pick the plan commits. Do not build directly on that branch.
     `.agents/` remains untracked. Do not switch, reset, or discard unrelated
     branch state.
@@ -107,12 +107,12 @@ Repository and release:
   - origin/main: cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
   - GitHub Pages: built cb08fa7 (legacy Pages, branch main, root)
   - Live root: 200; live flyby images: 200
-  - Current checkout: codex/corridor-model-decay, ahead of origin/main after
-    the plan commits. `.agents/` remains untracked. The plan commits are not
-    pushed. Local branch `main` is behind origin/main;
-    do not use local main as the starting point.
+  - Current checkout: codex/corridor-model-decay, four commits ahead of
+    origin/main and pushed to origin on 2026-12-05. `.agents/` remains
+    untracked. Local branch `main` is behind origin/main; do not use local
+    main as the starting point.
   - Plan and Phase 0 evidence access from a fresh worktree: run
-    `git restore --source=codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt`,
+    `git fetch origin && git restore --source=origin/codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt`,
     or cherry-pick the plan commits onto a branch created from origin/main.
     The Phase 0 evidence file is PHASE0_EVIDENCE.txt on the same branch.
 
@@ -584,9 +584,9 @@ or the press kit. Static HTML/CSS is sufficient.
 12. HANDOFF CHECKLIST
 ======================================================================
 
-  [ ] Read this file and PHASE0_EVIDENCE.txt from
-    codex/corridor-model-decay, or cherry-pick the plan commits, and confirm
-    the current origin/main hash.
+  [ ] Fetch origin, then read this file and PHASE0_EVIDENCE.txt from
+    origin/codex/corridor-model-decay (or cherry-pick the plan commits) and
+    confirm the current origin/main hash.
   [ ] Create a clean branch/worktree from origin/main; leave .agents/ alone.
   [ ] Complete Phase 0; no placeholders remain.
   [ ] Pick one workstream and its owner; avoid shared-file collisions.
