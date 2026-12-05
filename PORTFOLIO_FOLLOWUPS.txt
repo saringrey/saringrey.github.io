@@ -34,10 +34,12 @@ path from attention to a qualified conversation.
 Hard rules:
   - Target production, not a stale local assumption. Re-check `origin/main`
     before starting. This plan was written against cb08fa7.
-  - Current checkout is `codex/corridor-model-decay` and is currently equal
-    to origin/main, clean except untracked `.agents/` and this plan file. Do
-    not work directly on that branch. Create a new feature branch or worktree
-    from origin/main. Do not switch, reset, or discard unrelated branch state.
+  - The plan is committed on `codex/corridor-model-decay`, one commit ahead
+    of origin/main. Read it from that branch with
+    `git show codex/corridor-model-decay:PORTFOLIO_FOLLOWUPS.txt`, or
+    cherry-pick the plan commit onto a new branch from origin/main. Do not
+    build directly on that branch. `.agents/` remains untracked. Do not
+    switch, reset, or discard unrelated branch state.
   - Keep the site zero-build: no package manager, bundler, CDN, external
     fonts, framework, or runtime network dependency. Self-host all new media.
   - New pages must work without JavaScript and with reduced motion enabled.
@@ -104,9 +106,13 @@ Repository and release:
   - origin/main: cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
   - GitHub Pages: built cb08fa7 (legacy Pages, branch main, root)
   - Live root: 200; live flyby images: 200
-  - Current checkout: codex/corridor-model-decay at origin/main, clean except
-    untracked .agents/ and this plan file. Local branch `main` is behind
-    origin/main; do not use local main as the starting point.
+  - Current checkout: codex/corridor-model-decay, one commit ahead of
+    origin/main after the plan commit. `.agents/` remains untracked. The
+    plan commit is not pushed. Local branch `main` is behind origin/main;
+    do not use local main as the starting point.
+  - Plan access from a fresh worktree: use
+    `git show codex/corridor-model-decay:PORTFOLIO_FOLLOWUPS.txt`, or
+    cherry-pick the plan commit onto a branch created from origin/main.
 
 Current product surface:
   - Three case studies on one page: SarinSwarm, greyOS, greyVISION.
@@ -576,7 +582,8 @@ or the press kit. Static HTML/CSS is sufficient.
 12. HANDOFF CHECKLIST
 ======================================================================
 
-  [ ] Read this file and confirm the current origin/main hash.
+  [ ] Read this file from codex/corridor-model-decay, or cherry-pick the
+    plan commit, and confirm the current origin/main hash.
   [ ] Create a clean branch/worktree from origin/main; leave .agents/ alone.
   [ ] Complete Phase 0; no placeholders remain.
   [ ] Pick one workstream and its owner; avoid shared-file collisions.
