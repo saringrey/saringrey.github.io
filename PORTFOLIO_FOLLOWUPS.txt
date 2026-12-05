@@ -1,0 +1,589 @@
+PORTFOLIO FOLLOW-UPS - PHASED AGENT PLAN
+Last updated: 2026-12-05
+Baseline verified: origin/main cb08fa7da37e92611bcfe09b656722971af7aec2
+Live site: https://saringrey.github.io/
+Status: PLANNING ONLY. No follow-up work was started. No commit, push, or deploy is part of this plan without explicit approval.
+
+SECTION INDEX
+  0. Read this first
+  1. Top three and definition of done
+  2. Verified baseline
+  3. Phase map and effort
+  4. Phase 0 - evidence and decisions
+  5. Phase 1 - trust quick wins
+  6. Phase 2 - proof v1
+  7. Phase 3 - durable proof
+  8. Phase 4 - verification and handoff
+  9. Assets, tools, and decisions still needed
+  10. Workstream ownership and file map
+  11. Do not do
+  12. Handoff checklist
+
+======================================================================
+0. READ THIS FIRST
+======================================================================
+
+This file is the source of truth for the next three portfolio follow-ups:
+  A. Master showreel
+  B. Proof-first case studies
+  C. Press kit / CV + profile links
+
+The goal is not more atmosphere. The goal is evidence, sharing, and a faster
+path from attention to a qualified conversation.
+
+Hard rules:
+  - Target production, not a stale local assumption. Re-check `origin/main`
+    before starting. This plan was written against cb08fa7.
+  - Current checkout is `codex/corridor-model-decay` and is currently equal
+    to origin/main, clean except untracked `.agents/` and this plan file. Do
+    not work directly on that branch. Create a new feature branch or worktree
+    from origin/main. Do not switch, reset, or discard unrelated branch state.
+  - Keep the site zero-build: no package manager, bundler, CDN, external
+    fonts, framework, or runtime network dependency. Self-host all new media.
+  - New pages must work without JavaScript and with reduced motion enabled.
+  - No autoplay video or audio. Showreel media must be poster-first and
+    click-to-play. `preload="none"` is required.
+  - Do not invent project links, clients, testimonials, metrics, permissions,
+    or screenshots. Private work gets an explicit private-build note.
+  - Do not publish secrets, private repository URLs, client names, personal
+    data, notifications, or API keys in screenshots or video.
+  - Do not touch `fx/`, `flyby.js`, `flyby.css`, `vendor/`, `.agents/`, `dist/`,
+    `sites/`, or the tracked flyby assets for this plan. They are unrelated.
+  - No commit, push, or deploy until the user explicitly asks. If a release
+    is requested, verify GitHub Pages built the resulting commit first.
+  - One owner per shared file. The integration/QA owner is the sole editor of
+    `index.html`; workstreams supply exact snippets or copy. No parallel edits
+    to shared files.
+
+======================================================================
+1. TOP THREE AND DEFINITION OF DONE
+======================================================================
+
+A. MASTER SHOWREEL
+   15-20 second v1, then 30-60 second v2 if usable footage exists.
+   Real screen captures, no audio, poster-first, no autoplay, no JS-only
+   gate. It should prove motion in SarinSwarm, greyOS, and greyVISION and
+   can use the live Phantasm/corridor as visual connective tissue.
+   Done when: it plays in Chrome, Safari, and iOS; no video bytes load
+   before the user asks to play; poster is visible; reduced motion does
+   not start playback; it works without JS; no console errors.
+
+B. PROOF-FIRST CASE STUDIES
+   Phase 1: each existing case gets an outcome line, a real project link
+   or explicit private-build note, and a source/method note for claims.
+   Phase 2: standalone `/work/<project>/` pages with those assets, unique
+   metadata and social cards, and a link back to the main site.
+   Existing Phantasm is the immediate browser proof of the datamosh pass;
+   do not build a new playable demo.
+   Done when: every case has verifiable proof or an honest private note,
+   every claim is sourced or softened, each project page returns 200 with
+   unique title/description/canonical/OG, and the explorer links to pages
+   only after those pages exist.
+
+C. PRESS KIT / CV + PROFILE LINKS
+   A downloadable one-page press kit/CV plus real profile links.
+   Include bio, headshot, three project one-liners, selected roles or project
+   credits, skills, high-res stills, availability, technical requirements,
+   contact, and links. Keep the CV section factual; no invented history. Use
+   only existing approved facts; do not turn the kit into a testimonial or
+   logo program.
+   Done when: the HTML press kit prints correctly, the PDF is exported
+   from that source, every link resolves, no placeholder links remain,
+   and the kit is reachable from the Uplink and footer.
+
+Out of scope for this plan: fast lane/brief builder, external validation,
+site-as-case-study, performance program, external-constraint case study,
+open-source engine, signal log, analytics, project filters, fourth artifact,
+new ambient effects, and new playable demos. Do not fold those in silently.
+
+======================================================================
+2. VERIFIED BASELINE
+======================================================================
+
+Repository and release:
+  - origin/main: cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
+  - GitHub Pages: built cb08fa7 (legacy Pages, branch main, root)
+  - Live root: 200; live flyby images: 200
+  - Current checkout: codex/corridor-model-decay at origin/main, clean except
+    untracked .agents/ and this plan file. Local branch `main` is behind
+    origin/main; do not use local main as the starting point.
+
+Current product surface:
+  - Three case studies on one page: SarinSwarm, greyOS, greyVISION.
+  - Six-object flyby corridor with seven tracked assets under assets/flyby/.
+  - Live Phantasm: browser datamosh with pass, intensity, and freeze controls.
+  - 20 stylesheets and 20 scripts in index.html.
+  - No outbound project links and no social/profile links beyond mailto.
+  - No Open Graph, Twitter card, canonical, or JSON-LD metadata.
+  - Known one-line copy issue: interaction.js says the flyby chapter has
+    "Five objects" while production now has six. It is not part of this plan;
+    address it separately when an authorized change touches interaction.js.
+
+Performance guardrail:
+  - The tracked flyby asset set is about 610 KB (625,315 bytes across seven
+    files). Do not add showreel bytes to initial page load. Video is
+    poster-first, `preload="none"`, and loaded only when the user opens/plays
+    it.
+  - The site is intentionally heavy on effects; this plan adds evidence, not
+    another always-on canvas.
+
+======================================================================
+3. PHASE MAP AND EFFORT
+======================================================================
+
+Effort: S = 0.5 day or less, M = 1-3 days, L = 3-7 days.
+Assumes usable footage and assets exist. Capture/creation adds time.
+
+Phase | Workstream                    | Effort | Depends on              | Gate
+------+-------------------------------+--------+-------------------------+----------------------------
+P0    | Evidence and decisions        | 0.5-1d | none                    | links/sources/assets known
+P1    | Trust quick wins              | 0.5d   | P0 URLs and copy        | tags/image + links local
+P2A   | Showreel v1                   | 1-2d   | P0 footage/poster; +2-4d if capture | no-JS, no-autoplay proof
+P2B   | Case evidence v1              | 1-2d   | P0 links/sources        | every case has proof
+P2C   | Press kit v1                  | 1d     | P0 bio/headshot/profiles| HTML + PDF ready
+P3A   | Case pages                    | 3-5d   | P2B + P2C approved stills | each page 200 + metadata
+P3B   | Showreel v2 (optional)        | 1-3d   | P2A + new footage       | master cut approved
+P3C   | Press kit final               | 0.5-1d | P3A URLs                | final PDF updated
+P4    | Verification and handoff      | 0.5-1d | P1, P2A-C, P3A, P3C (P3B optional) | QA matrix passes
+
+Typical total without P3B: 8-14 working days with P2A/P2B/P2C in parallel;
+9-17 days if optional P3B is included. Add 2-4 days if a capture block is
+required. Critical path: P0 -> P2A/P2B -> P3A -> P3C -> P4.
+P2A and P2B can run in parallel after P0. P2C can run in parallel after the
+bio, headshot, and profile URLs are available. P3B is optional and must not
+block P3A or P3C.
+
+======================================================================
+4. PHASE 0 - EVIDENCE AND DECISIONS (0.5-1 day)
+======================================================================
+
+No website edits. Produce a short evidence inventory and make the decisions
+that would otherwise cause rework.
+
+Collect for each project:
+  [ ] Public repo/demo/TestFlight/App Store URL, or explicit private status.
+  [ ] One-line outcome: what changed for a user, not just what it is.
+  [ ] Role, year, stack, status (live/private/archived).
+  [ ] Claim source for greyOS 3x: hardware, base image, date, boot command,
+      sample count, and whether the method can be shared.
+  [ ] Claim source for greyVISION 10 Hz: device, resolution, frame graph,
+      and whether that number is still current.
+  [ ] SarinSwarm status: live, private, or walkthrough-on-request.
+  [ ] Permission to show each screenshot/video and any client/team names.
+  [ ] Whether clips can show real UI or need demo data/redaction.
+  [ ] Final case-page titles, meta descriptions, and OG/Twitter copy.
+
+Collect for identity:
+  [ ] 50-word and 150-word bio.
+  [ ] Headshot and three high-res project stills with rights.
+  [ ] Availability statement with a month/quarter, not an indefinite "open".
+  [ ] Contact email and any preferred booking/contact path.
+  [ ] Technical requirements for commissions/collaborations.
+  [ ] Real profile URLs: GitHub, Instagram, LinkedIn, Vimeo/YouTube, Are.na,
+      Bluesky, or others. Only add accounts that actually exist.
+
+Decide:
+  [ ] Showreel placement: inline section or poster/play disclosure. Default:
+      native <details> or inline video, because it works without JS. Do not
+      use a JS-only dialog without a no-JS fallback.
+  [ ] Case URL shape: `/work/sarinswarm/` etc. Default: directory index pages
+      are acceptable; keep root-relative or carefully tested relative paths.
+  [ ] Press kit length: one or two pages. Default: one page, HTML source plus
+      exported PDF.
+  [ ] Public vs private project links and the exact private-build wording.
+  [ ] Whether the user has usable motion footage; if not, schedule capture.
+
+Gate:
+  - No placeholders remain for links, claims, names, or permissions.
+  - Every claim is either sourced or rewritten honestly.
+  - Final page titles/descriptions and social-card copy are approved.
+  - The chosen baseline commit is recorded in the work branch or handoff note.
+
+======================================================================
+5. PHASE 1 - TRUST QUICK WINS (S, about 0.5 day)
+======================================================================
+
+These are the highest-value one-hour slices of the larger bets. They do not
+replace the later phases.
+
+5.1 Main-page share card and canonical
+  Owner: identity workstream.
+  Files: index.html, assets/og/og-2026.jpg (or .png)
+  Add:
+    <link rel="canonical" href="https://saringrey.github.io/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="...">
+    <meta property="og:description" content="...">
+    <meta property="og:url" content="https://saringrey.github.io/">
+    <meta property="og:image" content="https://saringrey.github.io/assets/og/og-2026.jpg">
+    <meta property="og:image:alt" content="...">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="...">
+    <meta name="twitter:description" content="...">
+    <meta name="twitter:image" content="https://saringrey.github.io/assets/og/og-2026.jpg">
+  Requirements:
+    - 1200x630 image, under 1 MB, JPG or PNG for broad card support.
+    - Large readable title; no tiny UI text; self-hosted.
+    - Use existing approved site art or an approved press still; no new
+      unapproved imagery and no text that is unreadable at small sizes.
+    - Absolute URLs; local tag/image check only. Card-debugger verification
+      is P4, after release.
+  Done when: index.html contains the tags, the image exists at 1200x630 and
+  under 1 MB, and the canonical matches production. Card-debugger verification
+  happens in P4 after release, not as a P1 deployment gate.
+
+5.2 Profile links
+  Owner: identity workstream; integration owner applies.
+  Files: index.html (footer and/or Uplink), styles.css.
+  Add real links with rel="me" and visible labels. Use text or inline SVG;
+  no icon font, no external asset. Do not add placeholders or dead URLs.
+  Done when: every link resolves and is keyboard-accessible.
+
+5.3 Promote the existing Phantasm
+  Owner: case-proof workstream; integration owner applies.
+  Files: index.html (greyVISION case or artifacts area).
+  Add a direct link to `#phantasm` with honest wording:
+    "Try the browser datamosh pass"
+  Add a nearby clarification:
+    "Phantasm is the datamosh pass; greyVISION adds LiDAR, blob tracking,
+    and the GPU pixel sorter."
+  Do not build a new demo. Do not imply it is the full iOS app.
+  Done when: the link jumps to the live controls and the scope is accurate.
+
+5.4 Availability line (if known)
+  Owner: identity workstream; integration owner applies.
+  Files: index.html (Uplink), press kit.
+  Use a dated statement such as "Available for commissions from Q2 2027"
+  and a review date. Remove it rather than leave a stale "available now."
+
+======================================================================
+6. PHASE 2 - PROOF V1 (M, 1-2 days; parallel tracks)
+======================================================================
+
+6A. MASTER SHOWREEL V1
+  Owner: showreel workstream. Integration touch: index.html.
+  If P0 finds no usable footage, add a 2-4 day capture task before this phase.
+  Capture blocks P2A and P3B, but not P2B or P2C.
+  If no usable footage exists and capture cannot happen, P2A is blocked: do not
+  ship a master reel. Record the blocker and continue P2B/P2C.
+  Assets:
+    assets/showreel/showreel-v1.mp4
+    assets/showreel/showreel-v1.webm (optional but preferred)
+    assets/showreel/showreel-v1-poster.jpg
+  Content:
+    - 15-20 seconds, 3-5 shots, real captures.
+    - SarinSwarm: orchestration/agent cards/budget/replay if available.
+    - greyOS: boot or terminal moment.
+    - greyVISION: device or effect-chain footage; use Phantasm only as the
+      browser-visible datamosh proof, clearly labeled.
+    - Corridor/Phantasm can be connective tissue, not fake product UI.
+    - No audio. No tiny text. No autoplay.
+  Integration:
+    - Place a poster/play control in the hero foot and/or artifacts area.
+    - Prefer native <details> or inline <video controls muted playsinline
+      preload="none" poster="..."> so it works without JS.
+    - Set a width/height or aspect-ratio so opening it does not shift layout.
+    - Add an accessible label and a short text description.
+    - Add a short text summary/transcript of the on-screen labels so the reel
+      is not motion-only information.
+  Encoding:
+    - H.264 MP4 with faststart; optional VP9 WebM.
+    - 1080p, 24/30 fps, no audio, target under 10 MB.
+    - Poster under 250 KB.
+    - Keep source capture and project files out of the published asset folder.
+  Done:
+    - Network panel shows no video request before user action.
+    - Playback works in Chrome, Safari, and iOS; controls are keyboard usable.
+    - Reduced motion does not autoplay; no-JS still exposes the video.
+    - No console errors; no layout shift; page remains within budget.
+
+6B. CASE EVIDENCE V1
+  Owner: case-proof workstream.
+  Files: index.html case sections; no case-page routes yet.
+  For each of the three cases add:
+    [ ] One outcome line near the top.
+    [ ] One real link (repo/demo/TestFlight/store) OR the exact private-build
+        note with contact path.
+    [ ] One claim/source note where a number appears.
+    [ ] One "what broke" or tradeoff note, one or two sentences.
+    [ ] Optional: a poster image or short project clip distinct from the
+        master reel. Do not duplicate the same cut.
+  Specifics:
+    - SarinSwarm: show what the orchestrator does; budget/replay evidence;
+      link if public, otherwise private walkthrough.
+    - greyOS: source the 3x claim; if no method, soften the claim rather than
+      publishing an unsupported number.
+    - greyVISION: link to Phantasm with the datamosh-only caveat; add the
+      real device/effect proof if it exists.
+  Done:
+    - A reader can verify or request access to every project.
+    - No dead links, invented metrics, or unlabeled mockups.
+    - The existing case layout still works at 1440 and 390 px.
+
+6C. PRESS KIT V1
+  Owner: identity workstream.
+  New files:
+    press/index.html
+    assets/press/sarin-grey-press-kit.pdf
+    assets/press/headshot.webp (or jpg)
+    assets/press/still-sarinswarm.webp
+    assets/press/still-greyos.webp
+    assets/press/still-greyvision.webp
+  These approved stills are the source for the three project OG cards in P3A.
+  Content:
+    - Name, role, Chicago, contact email, site URL.
+    - 50-word bio and 150-word bio.
+    - Selected roles/project credits and skills for the CV portion.
+    - Three project one-liners with year/status.
+    - Three high-res stills with captions.
+    - Availability and technical requirements.
+    - Real profile links, last-updated date.
+    - Recognition only from existing approved facts; do not create a
+      testimonial or logo program.
+  Format:
+    - Standalone HTML with print CSS; no external fonts or runtime.
+    - PDF exported from the HTML source; do not hand-edit the PDF.
+    - One or two pages, under 5 MB, links preserved, text selectable.
+    - Identity owner supplies the Uplink/footer press-kit link; the
+      integration/QA owner applies it to index.html.
+  Done:
+    - HTML prints correctly at Letter/A4.
+    - PDF opens, links work, images are sharp, no clipped text.
+    - No private or stale contact details.
+
+======================================================================
+7. PHASE 3 - DURABLE PROOF (L, 3-7 days)
+======================================================================
+
+7A. STANDALONE CASE PAGES
+  Owner: case-proof workstream. OG cards: identity owner; the three project
+  cards are produced in this phase from approved P2C stills. Integration:
+  artifact-explorer.js and index.html links by the integration/QA owner.
+  New files:
+    work/sarinswarm/index.html
+    work/greyos/index.html
+    work/greyvision/index.html
+    work/case.css (shared minimal case styling, if needed)
+    assets/work/<project>/<stills, clips, diagrams>
+    assets/og/og-sarinswarm.jpg (identity owner)
+    assets/og/og-greyos.jpg (identity owner)
+    assets/og/og-greyvision.jpg (identity owner)
+  Each page:
+    [ ] Unique <title> and meta description.
+    [ ] Canonical absolute URL.
+    [ ] Open Graph and Twitter card with the matching project-specific
+        assets/og/og-<project>.jpg at 1200x630.
+    [ ] JSON-LD CreativeWork or SoftwareApplication; no fake ratings.
+    [ ] One-line outcome, role, year, stack, status.
+    [ ] Public proof link or exact private-build note.
+    [ ] 1-2 project clips or stills with captions; no master-reel reuse.
+    [ ] Text summary for any clip; do not make the proof motion-only.
+    [ ] Claim/source block for numbers.
+    [ ] "What broke" / tradeoff note.
+    [ ] Link back to https://saringrey.github.io/ and to the next project.
+    [ ] Works without JS, reduced motion, 390 px and 1440 px.
+  Integration:
+    - Keep the existing on-page case sections as the experience layer.
+    - After pages exist, point artifact explorer rows at the new pages and add
+      a visible "Full case study" link; do not break existing anchors.
+    - Test root-relative and nested relative asset paths on GitHub Pages.
+  Done:
+    - All three URLs return 200; no 404 assets; no console errors.
+    - Each OG preview shows the right project, not the site-wide card.
+    - Links in the explorer and case sections resolve.
+
+7B. SHOWREEL V2 (optional)
+  Owner: showreel workstream.
+  Only if real new footage exists:
+    - 30-60 second master cut.
+    - Optional 9:16 and 1:1 social cuts.
+    - Reuse the v1 player; do not add a second always-on embed.
+  Do not block P3A or P3C on this. If capture is missing, keep v1 and label it
+  "selected work, 20 seconds" rather than pretending it is a full reel.
+
+7C. PRESS KIT FINAL
+  Owner: identity workstream.
+  - Add the three case-page URLs and final project one-liners.
+  - Refresh availability and last-updated date.
+  - Re-export the PDF from the final HTML source.
+  - Confirm high-res images and permissions.
+  Done: the downloadable kit and the live case pages agree.
+
+======================================================================
+8. PHASE 4 - VERIFICATION AND HANDOFF (S, 0.5-1 day)
+======================================================================
+
+Run this matrix before calling any phase complete. Record results in the
+handoff note; do not silently skip unavailable devices.
+
+Pages and links:
+  [ ] /, /press/, /work/sarinswarm/, /work/greyos/, /work/greyvision/ return 200.
+  [ ] No 404s in network panel or link checker.
+  [ ] Explorer rows and case links reach the intended pages.
+  [ ] Profile links and mailto links work; no placeholder hrefs.
+
+Share cards:
+  [ ] Main OG image loads at 1200x630 and under 1 MB.
+  [ ] Each case page has its own title/description/image/canonical.
+  [ ] Test with a card debugger after deployment; allow for cache.
+  [ ] No relative OG URLs.
+
+Video/showreel:
+  [ ] Poster is visible before play; no video bytes requested initially.
+  [ ] `preload="none"`, muted, playsinline, controls present.
+  [ ] Keyboard can play/pause; focus is visible.
+  [ ] Chrome, Safari, and iOS playback verified.
+  [ ] Works with JS disabled; reduced motion does not autoplay.
+  [ ] No audio starts unexpectedly; no console errors; no layout shift.
+
+Press kit:
+  [ ] HTML print preview at Letter and A4 has no clipped content.
+  [ ] PDF opens, links work, text is selectable, file under 5 MB.
+  [ ] Headshot/stills are sharp and properly credited.
+  [ ] Last-updated and availability are current.
+
+Accessibility and layout:
+  [ ] 1440x900 and 390x844; no horizontal overflow.
+  [ ] Keyboard-only pass through new controls and links.
+  [ ] Alt text, captions/transcript where relevant, and visible focus.
+  [ ] Showreel/clip text summary is present; no motion-only information.
+  [ ] HTML press kit is the accessible source; note if PDF is not tagged.
+  [ ] No color-only status; no autoplay.
+
+Performance and hygiene:
+  [ ] Network panel shows no external fonts/CDNs/analytics added.
+  [ ] Showreel does not load before interaction.
+  [ ] `git diff --check`; `node --check` for any changed JS.
+  [ ] No changes to fx/, flyby*, vendor/, .agents/, dist/, sites/.
+  [ ] No secrets, private URLs, client names, or personal data in media.
+
+Release:
+  [ ] User approves commit/push/deploy.
+  [ ] Inspect GitHub Pages build for the exact commit.
+  [ ] Verify the live URLs and share cards after the build, not just locally.
+
+======================================================================
+9. ASSETS, TOOLS, AND DECISIONS STILL NEEDED
+======================================================================
+
+Assets/content:
+  - Usable motion captures for SarinSwarm, greyOS, and greyVISION; otherwise
+    schedule capture. A master reel without real footage should not ship.
+  - Poster frames for the reel and case pages.
+  - 1200x630 site card and one per project.
+  - Headshot; 50/150-word bio; selected experience/CV copy; three high-res
+    stills; captions; rights.
+  - Showreel text summary/transcript; clip summaries for case pages.
+  - Project links or private-build wording; claim sources; permissions.
+  - Real profile URLs; availability date; contact; technical requirements.
+  - Press kit PDF source and final export.
+
+Media asset table:
+  Path                              | Spec                                   | Owner     | Used by
+  ----------------------------------+----------------------------------------+-----------+--------
+  assets/og/og-2026.jpg             | 1200x630, <1 MB, large title            | identity  | P1
+  assets/og/og-<project>.jpg         | 1200x630, project-specific, <1 MB       | identity  | P3A
+  assets/showreel/showreel-v1.mp4    | H.264, 1080p, no audio, <10 MB          | showreel  | P2A
+  assets/showreel/showreel-v1.webm   | VP9 optional, same cut, no audio        | showreel  | P2A
+  assets/showreel/showreel-v1-poster.jpg | poster frame, <250 KB              | showreel  | P2A
+  assets/press/sarin-grey-press-kit.pdf | 1-2 pages, <5 MB, links preserved    | identity  | P2C/P3C
+  assets/press/headshot.webp         | high-res, approved                       | identity  | P2C
+  assets/press/still-<project>.webp  | high-res, approved, captioned           | identity  | P2C
+  assets/work/<project>/*            | 1600w stills or short clips, no audio   | case      | P3A
+
+Tools:
+  - Screen recorder (QuickTime/OBS) and ffmpeg/ffprobe for MP4/WebM/posters.
+  - Image optimizer such as sips or cwebp.
+  - Browser print-to-PDF for the press kit.
+  - A local server: python3 -m http.server 4173 --bind 127.0.0.1.
+  - OG/card debugger; optional Lighthouse/WebPageTest for a baseline.
+  - No new package dependency is required.
+
+Decisions:
+  - Showreel inline vs <details>/disclosure; default is no-JS disclosure.
+  - Case URL shape and whether to add a `/work/` overview.
+  - Whether any project links are public; exact private-build wording.
+  - Press kit one vs two pages; PDF filename and link placement.
+  - Whether new greyVISION footage is available; if not, v1 stays short.
+  - Who approves claims, imagery, and permissions.
+
+======================================================================
+10. WORKSTREAM OWNERSHIP AND FILE MAP
+======================================================================
+
+Use separate branches/worktrees from origin/main. Rebase or merge only with
+the user's approval. Suggested ownership:
+
+Showreel owner:
+  assets/showreel/*
+  showreel.css (only if needed)
+  Supplies the exact index.html showreel snippet; does not edit index.html.
+  No changes to fx/ or flyby*.
+
+Case-proof owner:
+  work/**/index.html
+  work/case.css
+  assets/work/*
+  Supplies the exact index.html case copy and explorer href changes; does not
+  edit index.html or artifact-explorer.js.
+
+Identity owner:
+  press/index.html
+  assets/press/*
+  assets/og/og-2026.jpg
+  assets/og/og-sarinswarm.jpg
+  assets/og/og-greyos.jpg
+  assets/og/og-greyvision.jpg
+  Supplies index.html head/meta, profile, availability, and press-kit-link
+  snippets; does not edit index.html. Owns all four OG cards.
+
+Integration/QA owner:
+  Sole editor of index.html and artifact-explorer.js; applies workstream
+  snippets in phase order. Owns styles.css for shared link/print styles, link
+  checks, OG/video/PDF/print matrix, and Pages verification. This owner
+  resolves shared-file conflicts.
+
+Integration slots, one at a time:
+  P1: identity snippet (meta/profile/availability) + Phantasm link
+  P2A: showreel snippet
+  P2B: case-evidence snippet
+  P2C: press-kit link in Uplink/footer
+  P3A: full-case-study links and explorer hrefs
+  P3C: final press-link update
+No workstream edits index.html directly. If two snippets land together, the
+integration owner applies them in the order above and re-runs the relevant gate.
+
+Do not create a build pipeline. Do not add a framework to generate case pages
+or the press kit. Static HTML/CSS is sufficient.
+
+======================================================================
+11. DO NOT DO
+======================================================================
+
+  - Do not add another ambient effect, hero canvas, or always-on simulation.
+  - Do not build a second playable demo; Phantasm already exists.
+  - Do not add a project filter or fourth artifact before the evidence.
+  - Do not use a JS-only modal for the showreel; provide no-JS access.
+  - Do not autoplay video or audio, or download video on initial load.
+  - Do not publish fake links, metrics, testimonials, clients, or logos.
+  - Do not expose private repos, keys, notifications, client data, or email
+    threads in captures.
+  - Do not modify the corridor/flyby implementation for this plan; it is
+    production surface, not part of these three bets.
+  - Do not commit, push, or deploy without explicit user approval.
+
+======================================================================
+12. HANDOFF CHECKLIST
+======================================================================
+
+  [ ] Read this file and confirm the current origin/main hash.
+  [ ] Create a clean branch/worktree from origin/main; leave .agents/ alone.
+  [ ] Complete Phase 0; no placeholders remain.
+  [ ] Pick one workstream and its owner; avoid shared-file collisions.
+  [ ] Implement the smallest slice that satisfies its gate.
+  [ ] Run the Phase 4 checks for that slice.
+  [ ] Record changed files, asset sizes, and any skipped test.
+  [ ] Ask for commit/push/deploy approval; do not assume it.
+  [ ] If released, verify the exact Pages commit and live URLs.
+
+End of plan.
