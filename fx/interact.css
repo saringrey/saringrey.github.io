@@ -4,26 +4,9 @@
    on elements main.js drives.
    ============================================================ */
 
-/* ---------- cursor: ribbon + pixel + spark overlay ---------- */
-.ix-fx {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 295;
-  mix-blend-mode: screen;
-}
-
-/* the ring warms with speed (--ix-sp set from the trail energy) */
-html.ix-fine .cursor__ring {
-  box-shadow:
-    0 0 calc(var(--ix-sp, 0) * 26px) color-mix(in oklab, var(--cyan) calc(calc(var(--ix-sp, 0) * 0.55) * 100%), transparent),
-    inset 0 0 calc(var(--ix-sp, 0) * 12px) color-mix(in oklab, var(--violet) calc(calc(var(--ix-sp, 0) * 0.5) * 100%), transparent);
-  border-color: rgba(236, 231, 221, calc(0.5 + var(--ix-sp, 0) * 0.5));
-}
+/* ---------- cursor accents ---------- */
 html.ix-fine .cursor.is-hover .cursor__ring { border-color: var(--violet); }
-html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) var(--cyan); }
+html.ix-fine .cursor__dot { box-shadow: 0 0 4px var(--cyan); }
 
 /* ---------- spotlight cards (doctrine + stats) ---------- */
 .stat.ix-spotted { position: relative; overflow: hidden; }
@@ -351,12 +334,10 @@ html.has-cursor .ix-hud__mark { cursor: none; }
 }
 
 /* ---------- motion off: the page toggle or the system preference ---------- */
-html[data-motion="reduced"] .ix-fx,
 html[data-motion="reduced"] .ix-itrail { display: none; }
 html[data-motion="reduced"] .ix-tag { translate: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ix-fx,
   .ix-itrail { display: none; }
   .ix-tag.ix-pop,
   .ix-tag.ix-pop::after,
@@ -364,7 +345,6 @@ html[data-motion="reduced"] .ix-tag { translate: none !important; }
 }
 
 @media (hover: none), (pointer: coarse) {
-  .ix-fx,
   .ix-itrail,
   .ix-spot { display: none; }
 }

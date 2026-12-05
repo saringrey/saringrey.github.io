@@ -647,4 +647,19 @@
   text-align: right;
 }
 
-.spot__live { margin: 0; }
+.spot__live {
+  margin: 10px 0 14px;
+  font: 400 9px / 1.5 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: rgba(236, 231, 221, 0.62);
+}
+
+.spot__hint {
+  align-self: center;
+  max-width: 34ch;
+  font: 400 8.5px / 1.5 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: rgba(236, 231, 221, 0.45);
+}

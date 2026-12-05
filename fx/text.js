@@ -31,7 +31,6 @@
   };
 
   root.classList.add('tx-on');
-  const FX = (window.FX = window.FX || {});
 
   /* ------------------------------------------------------------------
      Scroll velocity — px per 60fps frame, signed (+ = scrolling down),
@@ -202,9 +201,6 @@
       hostUnits.get(hover).push(...list);
     }));
   };
-
-  FX.text = FX.text || {};
-  FX.text.decrypt = (node) => (hostUnits.get(node) || []).forEach((u) => decrypt(u, durFor(u)));
 
   /* ==================================================================
      2. GlitchText — hero .wt (enhances the existing data-glitch pseudos)
@@ -589,6 +585,5 @@
   mqReduce.addEventListener('change', settleAll);
   window.addEventListener('portfolio:motion', settleAll);
 
-  FX.text.velocity = () => scroll.v;
   startLoop();
 })();

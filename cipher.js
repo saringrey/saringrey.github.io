@@ -7,6 +7,7 @@
       section crossing the viewport centre, with a short typing transition.
    4. Hex readout: bottom-left scroll position in hex + a glyph sequence,
       updated in one rAF per scroll burst and stopped when idle.
+   5. Paragraph cipher: brief symbol substitutions over the original glyphs.
    All motion is off under the site motion contract (portfolio:motion +
    prefers-reduced-motion). Everything this module adds is aria-hidden. */
 (() => {
@@ -296,7 +297,7 @@
 
     const paint = () => {
       const y = Math.max(0, Math.round(window.scrollY));
-      num.textContent = '0x' + y.toString(16).toUpperCase().padStart(5, '0');
+      num.textContent = '0x' + y.toString(16).padStart(5, '0');
       seq.textContent = '\u25C8 ' + [3, 6, 9]
         .map((shift) => GLYPHS[(y >> shift) % GLYPHS.length])
         .join('');
@@ -321,10 +322,127 @@
     };
   };
 
+  /* ================= 5. paragraph cipher ================= */
+  function buildParagraphCipher() {
+    if (!('IntersectionObserver' in window)) return null;
+    const paragraphs = doc.querySelectorAll(
+      '.hero__lede, .tx__lede, .tx__cols p, .case__kicker, .case__text p, .ph__line, .doc__col p, .uplink__row p:not(.uplink__clock)'
+    );
+    const visible = new Set();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+    });
+    paragraphs.forEach((paragraph) => observer.observe(paragraph));
+
+    const layer = doc.createElement('div');
+    layer.className = 'cipher-paragraph-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    doc.body.append(layer);
+    const slots = Array.from({ length: 3 }, () => {
+      const slot = doc.createElement('span');
+      slot.className = 'cipher-letter';
+      slot.hidden = true;
+      layer.append(slot);
+      return slot;
+    });
+    const range = doc.createRange();
+    let timer = 0;
+    let cycle = null;
+    let lastMove = 0;
+
+    function clear() {
+      if (cycle) jobs.delete(cycle);
+      cycle = null;
+      slots.forEach((slot) => { slot.hidden = true; });
+    }
+
+    function pickLetters(paragraph) {
+      const letters = [];
+      const walker = doc.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement.closest('a, button, [aria-hidden="true"]')) continue;
+        for (const match of node.data.matchAll(/[\p{L}\p{N}]/gu)) {
+          letters.push({ node, start: match.index, end: match.index + match[0].length });
+        }
+      }
+      const boxes = [];
+      for (let attempts = 0; attempts < 24 && letters.length && boxes.length < slots.length; attempts++) {
+        const [letter] = letters.splice(Math.floor(Math.random() * letters.length), 1);
+        range.setStart(letter.node, letter.start);
+        range.setEnd(letter.node, letter.end);
+        const box = range.getBoundingClientRect();
+        if (box.width > 2 && box.left >= 0 && box.right <= innerWidth
+            && box.top > 84 && box.bottom < innerHeight - 24) boxes.push(box);
+      }
+      return boxes;
+    }
+
+    function tick() {
+      timer = 0;
+      if (isReduced() || doc.hidden) return;
+      queue();
+      if (!visible.size || performance.now() - lastMove < 160 || !doc.getSelection()?.isCollapsed
+          || doc.querySelector('dialog[open], .boot.is-booting:not(.is-out)')) return;
+      const candidates = [...visible];
+      const boxes = pickLetters(candidates[Math.floor(Math.random() * candidates.length)]);
+      if (!boxes.length) return;
+      clear();
+      boxes.forEach((box, index) => {
+        const slot = slots[index];
+        slot.style.left = `${box.left}px`;
+        slot.style.top = `${box.top}px`;
+        slot.style.width = `${box.width}px`;
+        slot.style.height = `${box.height}px`;
+        slot.style.fontSize = `${Math.min(20, box.height * 0.82)}px`;
+        slot.textContent = glyph();
+        slot.hidden = false;
+      });
+      const start = performance.now();
+      let previous = 0;
+      cycle = (now) => {
+        const step = Math.floor((now - start) / 84);
+        if (step >= 6) { clear(); return false; }
+        if (step !== previous) {
+          previous = step;
+          boxes.forEach((_, index) => {
+            if (step >= 4 + (index % 2)) slots[index].hidden = true;
+            else slots[index].textContent = glyph();
+          });
+        }
+        return true;
+      };
+      schedule(cycle);
+    }
+
+    function queue() {
+      if (!timer && !isReduced() && !doc.hidden) timer = setTimeout(tick, 900 + Math.random() * 620);
+    }
+
+    function sync() {
+      clearTimeout(timer);
+      timer = 0;
+      clear();
+      queue();
+    }
+
+    const moved = () => { lastMove = performance.now(); if (cycle) clear(); };
+    window.addEventListener('scroll', moved, { passive: true });
+    window.addEventListener('resize', moved, { passive: true });
+    doc.addEventListener('selectionchange', clear);
+    doc.addEventListener('visibilitychange', sync);
+    queue();
+    return sync;
+  }
+
   const margin = buildMargin();
   const hex = buildHex();
+  const syncParagraphs = buildParagraphCipher();
 
   const applyMotion = () => {
+    syncParagraphs?.();
     if (!isReduced()) return;
     finish();
     clearJobs();

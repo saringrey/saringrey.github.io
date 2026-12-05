@@ -406,6 +406,7 @@
         if (ch.id === '01') swarmUniforms(surface, time, true);
         if (ch.id === '02') bootUniforms(surface, time, true);
         if (ch.id === '03') opticMiniUniforms(surface);
+        if (ch.id === '04') spotMiniUniforms(surface, time);
       }
     });
   }
@@ -874,6 +875,22 @@
     if (out) out.textContent = `frame graph: ${chain}`;
   }
 
+  function spotMiniUniforms(surface, time) {
+    const phase = (time * 1.9) % (Math.PI * 2);
+    const pulse = Math.max(0, Math.sin(phase)) * Math.exp(-phase * 0.32);
+    const signal = window.portfolioAudioSignal;
+    const live = Boolean(signal?.active);
+    const bass = live ? signal.bass : 0.10 + pulse * 0.5;
+    const mid = live ? signal.mid : 0.08 + Math.max(0, Math.sin(time * 2.3 + 1.2)) * 0.3;
+    const treble = live ? signal.treble : 0.05 + Math.max(0, Math.sin(time * 7.7)) * 0.22;
+    const level = live ? signal.level : 0.08 + pulse * 0.4;
+    surface.set({
+      a: [0, 0.45, pulse * 0.35, 1],
+      b: [0, live ? 1 : 0, clamp(level, 0, 1), 0],
+      c: [clamp(bass, 0, 1), clamp(mid, 0, 1), clamp(treble, 0, 1), clamp(level, 0, 1)]
+    });
+  }
+
   function buildSpotRoom() {
     const dialog = roomShell('04', '04 / spot', 'SarinSpot — visual instrument',
       'A reactive field: live audio (muted graph) or a synthetic pulse drives presets. Room title follows the source state.');
@@ -884,14 +901,15 @@
           <button class="spot__preset signal-button" type="button" data-preset="0" aria-pressed="true">afterhours</button>
           <button class="spot__preset signal-button" type="button" data-preset="1">cathedral</button>
           <button class="spot__preset signal-button" type="button" data-preset="2">bloom</button>
-          <button class="spot__audio signal-button" type="button" aria-pressed="false">demo audio</button>
+          <button class="spot__audio signal-button" type="button" aria-pressed="false">demo pulse on</button>
+          <span class="spot__hint">off = quiet synthetic field; on = stronger muted pulse. Audio-reactor sources still drive it when live.</span>
         </div>
         <div class="spot__response">
           <label class="spot__label">response</label>
           <input class="spot__slider" type="range" min="0" max="1" step="0.01" value="0.4">
           <output class="spot__out">0.4</output>
         </div>
-        <p class="spot__live visually-hidden" role="status" aria-live="polite">audio source: off</p>
+        <p class="spot__live" aria-live="polite">audio source: off</p>
         <button class="spot__strike signal-button" type="button">strike</button>
       </div>`;
     const presetEls = panel.querySelectorAll('.spot__preset');
@@ -912,7 +930,10 @@
     };
 
     function syncReadout() {
-      rooms['04'].status.textContent = `preset: ${preset + 1}/3 · response: ${response.toFixed(2)} · source: ${audioEnabled ? 'muted demo pulse' : 'synthetic pulse'}`;
+      const line = `preset: ${preset + 1}/3 · response: ${response.toFixed(2)} · source: ${audioEnabled ? 'demo pulse on' : 'synthetic pulse'}`;
+      rooms['04'].status.textContent = line;
+      const liveLine = panel.querySelector('.spot__live');
+      if (liveLine) liveLine.textContent = line;
     }
 
     for (const el of presetEls) {
@@ -948,6 +969,7 @@
       }, 220);
     });
 
+    syncReadout();
     rooms['04'].surface = G.mount(dialog.querySelector('.room__gl'), 'ch-spot', {
       rate: 2, dpr: 1.75, maxPx: 1.2e6,
       before: (surface, time) => {
