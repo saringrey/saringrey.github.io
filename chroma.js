@@ -32,6 +32,7 @@
     ['sarinswarm', '#sarinswarm', 304],
     ['greyos', '#greyos', 218],
     ['greyvision', '#greyvision', 138],
+    ['sarinspot', '#sarinspot', 170],
     ['phantasm', '#phantasm', 61],
     ['doctrine', '#doctrine', 72],
     ['uplink', '#uplink', 326],

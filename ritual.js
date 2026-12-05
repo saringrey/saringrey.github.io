@@ -437,7 +437,7 @@
           'manifesto   secrets   sections/',
           'ghosts/     operator  terminal',
           '',
-          'sections/: top transmission interlude artifacts sarinswarm greyos greyvision phantasm doctrine uplink'
+          'sections/: top transmission interlude artifacts sarinswarm greyos greyvision sarinspot phantasm doctrine uplink'
         ]);
         break;
 

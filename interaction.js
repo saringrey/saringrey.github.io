@@ -8,9 +8,10 @@ const chapters = [
   ['interlude', 'Interlude', 'Night drive'],
   ['flyby', 'Signal corridor', 'Five objects'],
   ['artifacts', 'Artifacts', 'Work index'],
-  ['sarinswarm', 'SarinSwarm', 'Agentic swarm engine'],
-  ['greyos', 'greyOS', 'Operating system'],
-  ['greyvision', 'greyVISION', 'iOS visual engine'],
+  ['sarinswarm', 'SarinSwarm', 'Agent cockpit for macOS'],
+  ['greyos', 'greyOS', 'Kali desktop on Hyprland'],
+  ['greyvision', 'greyVISION', 'Live effects camera'],
+  ['sarinspot', 'SarinSpot', 'Spotify theme + visualizer'],
   ['phantasm', 'Phantasm', 'Interactive datamosh'],
   ['doctrine', 'Doctrine', 'Process'],
   ['uplink', 'Uplink', 'Contact']

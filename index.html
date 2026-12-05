@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="scroll-cinema.css" />
 <link rel="stylesheet" href="flyby.css" />
 <link rel="stylesheet" href="artifact-explorer.css" />
+<link rel="stylesheet" href="artifact-shots.css" />
 <link rel="stylesheet" href="interaction.css" />
 <link rel="stylesheet" href="toys.css" />
 <link rel="stylesheet" href="fx/shaders.css" />
@@ -301,29 +302,36 @@
     <div class="sec-head" data-frag>
       <span class="idx">/02</span>
       <span class="label" id="artifacts-label">artifacts</span>
-      <span class="label label--right">three, all still warm</span>
+      <span class="label label--right">four, all still warm</span>
     </div>
 
     <div class="index" id="work-index" data-frag>
       <a class="index__row tilt" data-tilt="0.4" href="#sarinswarm" data-preview="assets/07-swarm.webp" data-label="SarinSwarm">
         <span class="index__num">01</span>
         <span class="index__title">Sarin<span class="lt">Swarm</span></span>
-        <span class="index__desc">agentic swarm engine</span>
+        <span class="index__desc">agent cockpit for macOS</span>
         <span class="index__year">2026</span>
         <span class="index__go" aria-hidden="true">↗</span>
       </a>
       <a class="index__row tilt" data-tilt="0.4" href="#greyos" data-preview="assets/08-greyos.webp" data-label="greyOS">
         <span class="index__num">02</span>
         <span class="index__title">grey<span class="lt">OS</span></span>
-        <span class="index__desc">offensive operating system</span>
+        <span class="index__desc">kali desktop on hyprland</span>
         <span class="index__year">2024</span>
         <span class="index__go" aria-hidden="true">↗</span>
       </a>
       <a class="index__row tilt" data-tilt="0.4" href="#greyvision" data-preview="assets/09-vision.webp" data-label="greyVISION">
         <span class="index__num">03</span>
         <span class="index__title">grey<span class="lt">VISION</span></span>
-        <span class="index__desc">iOS visual engine</span>
+        <span class="index__desc">live effects camera</span>
         <span class="index__year">2025</span>
+        <span class="index__go" aria-hidden="true">↗</span>
+      </a>
+      <a class="index__row tilt" data-tilt="0.4" href="#sarinspot" data-preview="assets/shots/spot-milkdrop.webp" data-label="SarinSpot">
+        <span class="index__num">04</span>
+        <span class="index__title">Sarin<span class="lt">Spot</span></span>
+        <span class="index__desc">spotify theme + visualizer</span>
+        <span class="index__year">2026</span>
         <span class="index__go" aria-hidden="true">↗</span>
       </a>
     </div>
@@ -336,14 +344,14 @@
         <span class="case__no">artifact_01 / orbiter</span>
         <h2 class="case__title" id="sarinswarm-title" data-split>Sarin<span class="lt">Swarm</span></h2>
         <p class="case__kicker">
-          Any model. Any agent. Any native program. One coordinated swarm.
+          A macOS cockpit for coding agents. One request, split across a grid of them.
         </p>
       </div>
 
       <div class="case__grid" data-frag>
         <figure class="case__media tilt">
           <img src="assets/07-swarm.webp" width="1600" height="1051" loading="lazy"
-               alt="Dark swarm orchestration screen: repeated serif wordmarks of sarinswarm over a moonlit mountain, with a glass control panel for agents and harness." />
+               alt="SarinSwarm splash: the sarinswarm wordmark repeated in a serif over a moonlit mountain valley, with the new swarm panel on the right." />
           <span class="panel__scan" aria-hidden="true"></span>
           <figcaption class="cap"><span>fig.07</span> swarm ignition — 4 agents, claude harness</figcaption>
         </figure>
@@ -351,30 +359,70 @@
         <div class="case__body" data-frag>
           <dl class="meta">
             <div><dt>year</dt><dd>2026 — live</dd></div>
-            <div><dt>role</dt><dd>architecture, engine</dd></div>
-            <div><dt>stack</dt><dd>swift · rust · ipc</dd></div>
-            <div><dt>harness</dt><dd>multi, local + remote</dd></div>
+            <div><dt>role</dt><dd>design, engineering</dd></div>
+            <div><dt>stack</dt><dd>electron · react · node-pty · swift</dd></div>
+            <div><dt>agents</dt><dd>up to 24 per workspace</dd></div>
           </dl>
           <div class="case__text">
             <p>
-              Most agent tooling assumes every worker speaks the same protocol.
-              SarinSwarm does not. A hosted frontier model, local weights, a CLI
-              agent, a native macOS program with no idea it is participating —
-              each gets a capability card, a budget and a seat at the table.
+              Pick a folder and a headcount and SarinSwarm opens a grid of real
+              terminals, one agent in each. It finds the agent CLIs already on
+              your PATH (Claude Code, Codex, Gemini, OpenCode, Aider and twelve
+              more) and never installs one. Each agent can get its own git
+              worktree, so parallel changes stay apart and reviewable.
             </p>
             <p>
-              Above them sits the orchestrator: decompose, assign, watch the
-              clock and the spend, kill what stalls, replay what worked.
-              Multi-harness by design, so one task can cross three runtimes
-              without a line of glue. The swarm does not need to agree. It needs
-              to finish.
+              Type one request into the composer and the orchestrator plans it,
+              hands the pieces to the agents with dependencies, a concurrency cap
+              and retries, then checks the work. Native Mac windows can be
+              mirrored into a pane and driven from the grid, and a usage panel
+              counts every token in, out and cached.
             </p>
             <ul class="tags">
-              <li>orchestrator</li><li>multi-harness</li><li>agent runtime</li>
-              <li>native ipc</li><li>budget ceilings</li><li>replay</li>
+              <li>agent cockpit</li><li>orchestrator</li><li>git worktrees</li>
+              <li>17 harnesses</li><li>native mirroring</li><li>token usage</li>
             </ul>
           </div>
         </div>
+      </div>
+
+      <div class="shots" data-frag>
+        <figure class="specimen" data-specimen="swarm">
+          <img class="specimen__poster" src="assets/specimen/swarm.webp" width="480" height="360" loading="lazy"
+               alt="3D model: a small drone with a dark body, two side pods and mint status lights." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.01</span> swarm drone ×5 — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/swarm-run.webp" width="1600" height="1027" loading="lazy"
+               alt="SarinSwarm mid-run on the request: add a dark mode toggle and remember the choice. Four task cards: Map the settings screen (scout, completed), Add the dark mode toggle and Remember the choice (builders, running), and Review the change (reviewer, queued until both builders finish)." />
+          <figcaption class="cap"><span>fig.07a</span> delegated run — scout done, two builders running, reviewer queued</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/swarm-brief.webp" width="1600" height="1027" loading="lazy"
+               alt="The SarinSwarm composer holding a one-line request above four idle Claude Code panes." />
+          <figcaption class="cap"><span>fig.07b</span> the brief — one sentence in</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/swarm-review.webp" width="1600" height="1027" loading="lazy"
+               alt="Later in the same run, three of four tasks done: the builders report the files they changed and their evidence, and the reviewer is reading them back." />
+          <figcaption class="cap"><span>fig.07c</span> review — 3/4 done, reviewer reading the files</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/swarm-compose.webp" width="1600" height="1086" loading="lazy"
+               alt="New swarm panel expanded: a harness and brief for each of four agents, a separate git branch toggle, and a line reading 12 agent CLIs detected." />
+          <figcaption class="cap"><span>fig.07d</span> compose — harness + brief per agent</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/swarm-themes.webp" width="1600" height="1027" loading="lazy"
+               alt="SarinSwarm appearance settings: seven theme presets including Forest, Record Red and Moonlight, colour tokens and agent status colours." />
+          <figcaption class="cap"><span>fig.07e</span> settings — moonlight preset</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/swarm-cockpit.webp" width="1600" height="1027" loading="lazy"
+               alt="SarinSwarm cockpit: four live terminal panes showing a git log, file line counts, a directory listing and orchestrator source, with the task activity panel open on the right." />
+          <figcaption class="cap"><span>fig.07f</span> cockpit — four live panes, task activity open</figcaption>
+        </figure>
       </div>
     </article>
 
@@ -384,7 +432,7 @@
         <span class="case__no">artifact_02 / boot sector</span>
         <h2 class="case__title" id="greyos-title" data-split>grey<span class="lt">OS</span></h2>
         <p class="case__kicker">
-          An offensive OS forked from Kali. It boots before the thought finishes.
+          Kali on ARM64 with everything you look at rebuilt, from the boot splash up.
         </p>
       </div>
 
@@ -393,41 +441,97 @@
           <img src="assets/08-greyos.webp" width="1600" height="940" loading="lazy"
                alt="greyOS desktop: a dithered human figure made of halftone dots on black, the greyOS wordmark, a status bar and a clock widget." />
           <span class="panel__scan" aria-hidden="true"></span>
-          <figcaption class="cap"><span>fig.08</span> greyOS · hyprland — cpu 24%, boot 0s</figcaption>
+          <figcaption class="cap"><span>fig.08</span> greyOS · hyprland — first light</figcaption>
         </figure>
 
         <div class="case__body" data-frag>
           <dl class="meta">
-            <div><dt>year</dt><dd>2024 — 2025</dd></div>
-            <div><dt>role</dt><dd>distro maintainer</dd></div>
-            <div><dt>base</dt><dd>kali linux</dd></div>
-            <div><dt>verdict</dt><dd>3× the stock vm</dd></div>
+            <div><dt>year</dt><dd>2024 — 2026</dd></div>
+            <div><dt>role</dt><dd>distro + desktop</dd></div>
+            <div><dt>base</dt><dd>kali linux, arm64</dd></div>
+            <div><dt>desktop</dt><dd>hyprland · gtk · waybar</dd></div>
           </dl>
           <div class="case__text">
             <p>
-              An operating system that stops wasting the operator's time. The
-              boot path is stripped to what a red team actually reaches for, the
-              toolchain ships pre-tuned, and every heavyweight service is pushed
-              off the critical path — so a fresh shell is ready in about a
-              second instead of the better part of a minute.
+              greyOS keeps Kali's toolchain and replaces the rest: GRUB and
+              Plymouth themes, a login greeter written in C, and a Hyprland
+              session configured in Lua with five named workspaces for
+              terminal, web, files, music and a spare.
             </p>
             <p>
-              Three times faster than the stock VM it replaced, measured on the
-              same hardware, in the same bad hotel wifi.
+              On top sits a Quick Settings hub in Python and GTK: audio output,
+              three lighting scenes, a focus timer that holds notifications,
+              clipboard history, a screenshot library and workspace presets.
+              It runs as a VM on a Mac, where a small Core Audio bridge taps
+              Spotify and feeds the guest's spectrum and listening room.
             </p>
             <ul class="tags">
-              <li>kernel tuning</li><li>boot surgery</li><li>toolchain</li>
-              <li>headless</li><li>live usb</li><li>persistence</li>
+              <li>hyprland</li><li>custom greeter</li><li>boot theme</li>
+              <li>quick settings hub</li><li>scenes</li><li>mac audio bridge</li>
             </ul>
           </div>
         </div>
       </div>
 
       <div class="stats reveal tilt" data-tilt="0.6" data-frag>
-        <div class="stat"><span class="stat__n" data-count="3" data-suffix="×">3×</span><span class="stat__l">faster boot &amp; launch</span></div>
-        <div class="stat"><span class="stat__n" data-count="100" data-suffix="+">100+</span><span class="stat__l">curated tools</span></div>
-        <div class="stat"><span class="stat__n" data-count="1" data-prefix="~" data-suffix="s">~1s</span><span class="stat__l">shell ready, warm cache</span></div>
-        <div class="stat"><span class="stat__n">0</span><span class="stat__l">services on the boot path</span></div>
+        <div class="stat"><span class="stat__n" data-count="5">5</span><span class="stat__l">named workspaces</span></div>
+        <div class="stat"><span class="stat__n" data-count="3">3</span><span class="stat__l">lighting scenes</span></div>
+        <div class="stat"><span class="stat__n" data-count="80">80</span><span class="stat__l">spectrum bands from the mac</span></div>
+        <div class="stat"><span class="stat__n">C</span><span class="stat__l">greeter, written from scratch</span></div>
+      </div>
+
+      <div class="shots" data-frag>
+        <figure class="specimen" data-specimen="cyberdeck">
+          <img class="specimen__poster" src="assets/specimen/cyberdeck.webp" width="480" height="360" loading="lazy"
+               alt="3D model: an open cyberpunk laptop with a chunky keyboard deck." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.02</span> cyberdeck — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-vm-desktop.webp" width="1380" height="862" loading="lazy"
+               alt="The live greyOS desktop in UTM: a dithered band of light sweeping across a statue of Athena behind the greyOS wordmark, a violet top bar with workspaces, CPU, RAM, disk, IP, volume and clock, a dock of five named workspaces and a clock widget." />
+          <figcaption class="cap"><span>fig.08a</span> the desktop, live — moonlight wave + clock widget</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-vm-terminal.webp" width="1380" height="862" loading="lazy"
+               alt="A kitty terminal on the Terminal workspace running fastfetch: Kali Linux 7.2.15 arm64, Hyprland 0.57 on Wayland, JetBrains Mono, a QEMU virtual machine on Apple Silicon at 1280 by 800, 120 Hz." />
+          <figcaption class="cap"><span>fig.08b</span> terminal space — fastfetch in kitty</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-vm-overview.webp" width="1380" height="862" loading="lazy"
+               alt="Workspace overview window with live thumbnails of five spaces: Terminal with the fastfetch window, Web, Files, Music, and Spare with the Settings window." />
+          <figcaption class="cap"><span>fig.08c</span> workspace overview — live thumbnails</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-vm-settings.webp" width="1380" height="862" loading="lazy"
+               alt="greyOS Settings on its System page: this virtual machine, Kali Linux under Hyprland in UTM, memory and storage use, and Open buttons for resource usage, disk manager, session, notifications and desktop recovery." />
+          <figcaption class="cap"><span>fig.08d</span> settings — plain-language system page</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-hub.webp" width="820" height="753" loading="lazy"
+               alt="Quick Settings hub: volume and output, display size, focus timer, workspaces, three scenes named Automatic, Marble Day and Neon Night, and desktop tools." />
+          <figcaption class="cap"><span>fig.08e</span> quick settings hub — scenes + tools</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-listening.webp" width="1480" height="925" loading="lazy"
+               alt="Desktop with a neon line-art statue of Athena on violet, a system-audio spectrum panel and a status bar with CPU, RAM, disk, volume and clock." />
+          <figcaption class="cap"><span>fig.08f</span> listening room — spectrum from the mac</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-grub.webp" width="1440" height="900" loading="lazy"
+               alt="The greyOS GRUB menu: greyOS wordmark at the top, a dithered grey moonlight backdrop, greyOS GNU/Linux selected in a pale bar, and Booting in 4 seconds at the bottom." />
+          <figcaption class="cap"><span>fig.08g</span> boot menu — grub theme</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-ply.webp" width="1440" height="900" loading="lazy"
+               alt="The greyOS Plymouth boot splash: the greyOS wordmark alone in the centre of a black screen." />
+          <figcaption class="cap"><span>fig.08h</span> boot splash — plymouth</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/greyos-greeter.webp" width="1440" height="900" loading="lazy"
+               alt="The greyOS sign-in screen: a dithered band of light passing over a statue of Athena, the greyOS wordmark, and a small dark login card for the user grey." />
+          <figcaption class="cap"><span>fig.08i</span> sign-in — moonlight wave, frame 160 of 256</figcaption>
+        </figure>
       </div>
     </article>
 
@@ -437,7 +541,7 @@
         <span class="case__no">artifact_03 / optic nerve</span>
         <h2 class="case__title" id="greyvision-title" data-split>grey<span class="lt">VISION</span></h2>
         <p class="case__kicker">
-          An iOS visual engine for destroying and reconstructing images in real time.
+          A live effects camera for iPhone. A Metal render graph under a quiet SwiftUI workspace.
         </p>
       </div>
 
@@ -446,36 +550,60 @@
           <img src="assets/09-vision.webp" width="900" height="1600" loading="lazy"
                alt="A dim desk at night with computer-vision bounding boxes drawn over the room: VEXIL-81, WELL-SPECTER-69, SIGNAL-ATRIUM-51 and related tracking labels." />
           <span class="panel__scan" aria-hidden="true"></span>
-          <figcaption class="cap"><span>fig.09</span> live tracking — 5/14 lock, 10 hz</figcaption>
+          <figcaption class="cap"><span>fig.09</span> object tracking — 5/14 lock, 10 hz</figcaption>
         </figure>
 
         <div class="case__body" data-frag>
           <dl class="meta">
             <div><dt>year</dt><dd>2025 — ongoing</dd></div>
             <div><dt>role</dt><dd>design, engineering</dd></div>
-            <div><dt>stack</dt><dd>swift · metal · arkit</dd></div>
-            <div><dt>platform</dt><dd>iphone · ipad</dd></div>
+            <div><dt>stack</dt><dd>swift 6 · metal · arkit</dd></div>
+            <div><dt>platform</dt><dd>iphone, ios 18 + mac link</dd></div>
           </dl>
           <div class="case__text">
             <p>
-              A pocket visual engine built on the idea that an image is only a
-              temporary agreement between bytes. Feed it a frame and it tears the
-              motion vectors apart, scatters the pixels into sorted rivers of
-              colour, then rebuilds the whole thing around whatever the camera
-              can actually see.
+              Point the phone at anything and stack effects on the live feed.
+              136 effects share one render graph: 92 single-pass styles, 39
+              temporal effects that read frame history, an RGB split and a full
+              fluid simulation. Every effect sits in a slot you can reorder,
+              duplicate, solo or switch off.
             </p>
             <p>
-              Four effect families share one frame graph: cluster datamosh,
-              ARKit mesh-to-point LiDAR, contour blob tracking for gestural
-              input, and a GPU pixel sorter at capture rate. Nondestructive and
-              layered — a sort on a mosh on a depth pass, still scrubbable.
+              The camera, LiDAR depth and ARKit object tracking all feed the
+              same stack. When the GPU runs over budget a frame governor drops
+              the most expensive effect and says so on screen. The finished
+              picture records on the phone or streams to a paired Mac.
             </p>
             <ul class="tags">
-              <li>datamosh</li><li>real lidar</li><li>blob tracking</li>
-              <li>pixel sorting</li><li>metal shaders</li><li>depth compositing</li>
+              <li>metal render graph</li><li>136 effects</li><li>lidar depth</li>
+              <li>arkit objects</li><li>temporal fx</li><li>mac link</li>
             </ul>
           </div>
         </div>
+      </div>
+
+      <div class="shots shots--tall" data-frag>
+        <figure class="specimen" data-specimen="eye">
+          <img class="specimen__poster" src="assets/specimen/eye.webp" width="480" height="360" loading="lazy"
+               alt="3D model: a mechanical eye, an iris of steel and blue segments inside a ring." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.03</span> optic — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/vision-fx-cybergrid.webp" width="720" height="1280" loading="lazy"
+               alt="The fig.09 desk frame run through the CYBER GRID effect: magenta and white laser lines converge on a horizon across the room, with audio bars rising behind them." />
+          <figcaption class="cap"><span>fig.09a</span> cyber grid — laser floor, audio bars</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/vision-fx-horizon.webp" width="720" height="1280" loading="lazy"
+               alt="The same desk frame through EVENT HORIZON: a thick orange and pale blue ring warps the room into a dark centre." />
+          <figcaption class="cap"><span>fig.09b</span> event horizon — recursive warp</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/vision-fx-contour.webp" width="720" height="1280" loading="lazy"
+               alt="The same desk frame through CONTOUR LINES: the room flattened into pale violet with dark ink edges, tracking boxes still on top." />
+          <figcaption class="cap"><span>fig.09c</span> contour lines — ink edges</figcaption>
+        </figure>
       </div>
 
       <div class="pair reveal" data-frag>
@@ -488,6 +616,79 @@
           <img src="assets/05-real.webp" width="1179" height="1124" loading="lazy"
                alt="Glitched white line-work reading AND SEE THAT I AM REAL, with contour lines and heavy scan distortion." />
           <figcaption class="cap"><span>fig.05</span> and see that i am real — pixel sort</figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <!-- artifact 04 -->
+    <article class="case case--flip" id="sarinspot" tabindex="-1" aria-labelledby="sarinspot-title">
+      <div class="case__head" data-frag>
+        <span class="case__no">artifact_04 / audio skin</span>
+        <h2 class="case__title" id="sarinspot-title" data-split>Sarin<span class="lt">Spot</span></h2>
+        <p class="case__kicker">
+          A Spotify theme and MilkDrop visualizer. The desktop app, rebuilt as a terminal instrument.
+        </p>
+      </div>
+
+      <div class="case__grid" data-frag>
+        <figure class="case__media tilt">
+          <img src="assets/shots/spot-milkdrop.webp" width="1600" height="1005" loading="lazy"
+               alt="sarinspotify in full-window mode: a pink, teal and brown MilkDrop preset fills the window behind a liked-songs pane on the left, a preset inspector on the right and a transport bar." />
+          <span class="panel__scan" aria-hidden="true"></span>
+          <figcaption class="cap"><span>fig.10</span> sarinspotify — full window, 395 presets</figcaption>
+        </figure>
+
+        <div class="case__body" data-frag>
+          <dl class="meta">
+            <div><dt>year</dt><dd>2026</dd></div>
+            <div><dt>role</dt><dd>design, engineering</dd></div>
+            <div><dt>stack</dt><dd>spicetify · webgl · butterchurn</dd></div>
+            <div><dt>parts</dt><dd>theme, custom app, audio bridge</dd></div>
+          </dl>
+          <div class="case__text">
+            <p>
+              SarinSpot turns Spotify into three floating panes and a console
+              player over a background that follows the album cover, with the
+              accent colour pulled from the art. Six looks, background FX, WebGL
+              shaders, progress-bar styles and pane layout all live in one
+              searchable config panel.
+            </p>
+            <p>
+              sarinspotify is the custom app inside it: MilkDrop visuals through
+              butterchurn, a liked-songs library and an inspector for presets,
+              colour and audio. Spotify won't let a page hear its own sound, so
+              a local bridge taps the Mac's output with Core Audio and streams
+              it to the visuals over a websocket.
+            </p>
+            <ul class="tags">
+              <li>spicetify theme</li><li>milkdrop</li><li>webgl shaders</li>
+              <li>cover-art palette</li><li>core audio tap</li><li>ambient mode</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="shots" data-frag>
+        <figure class="specimen" data-specimen="prism">
+          <img class="specimen__poster" src="assets/specimen/prism.webp" width="480" height="360" loading="lazy"
+               alt="3D model: three stacked glass panels in a copper-pinned frame, magenta and violet faces." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.04</span> three panes — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/spot-theme.webp" width="1600" height="1005" loading="lazy"
+               alt="SarinSpot theme in yellow: a library rail, the murky gloomy playlist with BPM and key columns in the centre pane, a cover pane on the right and the console player." />
+          <figcaption class="cap"><span>fig.10a</span> theme — accent pulled from the cover</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/spot-config.webp" width="1600" height="1005" loading="lazy"
+               alt="SarinSpot system config: looks named Terminal, Phosphor, Cyberdeath, Digital Decay, Velvet and Obsidian, with notched corners and notch size controls." />
+          <figcaption class="cap"><span>fig.10b</span> system config — six looks</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <img src="assets/shots/spot-pane-viz.webp" width="1600" height="1005" loading="lazy"
+               alt="The visualizer embedded in the centre pane: blue sparks rising past gothic arches over dark waves." />
+          <figcaption class="cap"><span>fig.10c</span> visualize — milkdrop in the centre pane</figcaption>
         </figure>
       </div>
     </article>
@@ -612,6 +813,7 @@
 <script src="decay-scroll.js" defer></script>
 <script src="scroll-cinema.js" defer></script>
 <script src="flyby.js" defer></script>
+<script src="artifact-shots.js" defer></script>
 <script src="chroma.js" defer></script>
 <script src="micro.js" defer></script>
 <script src="ritual.js" defer></script>

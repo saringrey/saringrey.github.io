@@ -35,6 +35,7 @@
   html[data-chroma-zone="sarinswarm"] { --chroma-ground: #101d36; --chroma-tint: #8abdfc; }
   html[data-chroma-zone="greyos"] { --chroma-ground: #0b261c; --chroma-tint: #83f0af; }
   html[data-chroma-zone="greyvision"] { --chroma-ground: #2b1d0c; --chroma-tint: #ffce88; }
+  html[data-chroma-zone="sarinspot"] { --chroma-ground: #0a2420; --chroma-tint: #6fe8c8; }
   html[data-chroma-zone="phantasm"] { --chroma-ground: #2a1021; --chroma-tint: #ff87c0; }
   html[data-chroma-zone="doctrine"] { --chroma-ground: #281410; --chroma-tint: #ffa781; }
   html[data-chroma-zone="uplink"] { --chroma-ground: #171536; --chroma-tint: #b0b2ff; }
