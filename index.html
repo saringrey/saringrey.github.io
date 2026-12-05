@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="hero-shader.css" />
 <link rel="stylesheet" href="scroll-experience.css" />
+<link rel="stylesheet" href="smooth-scroll.css" />
+<link rel="stylesheet" href="scroll-cinema.css" />
+<link rel="stylesheet" href="flyby.css" />
 <link rel="stylesheet" href="artifact-explorer.css" />
 <link rel="stylesheet" href="interaction.css" />
 <link rel="stylesheet" href="fx/shaders.css" />
@@ -215,6 +218,48 @@
       </div>
 
       <p class="zoom__foot">fig.06 — chicago, headed nowhere in particular</p>
+    </div>
+  </section>
+
+  <!-- ══════════ FLYBY — five objects in the signal corridor ══════════ -->
+  <section class="flyby" id="flyby" aria-labelledby="flyby-title">
+    <h2 class="visually-hidden" id="flyby-title">Five objects in the signal corridor</h2>
+
+    <div class="flyby__stage">
+      <canvas class="flyby__canvas" id="flyby-canvas" aria-hidden="true"></canvas>
+
+      <div class="flyby__head" aria-hidden="true">
+        <span class="flyby__eyebrow">interlude_02 — signal corridor</span>
+        <span class="flyby__count" id="flyby-count">01 / 05</span>
+      </div>
+
+      <div class="flyby__hud" aria-hidden="true">
+        <p class="flyby__name" id="flyby-name">monolith</p>
+        <p class="flyby__note" id="flyby-note">a slab that remembers the signal</p>
+        <p class="flyby__hint">drag to rotate · click to pulse · scroll to travel</p>
+      </div>
+
+      <nav class="flyby__index" aria-label="Objects in the signal corridor">
+        <button type="button" data-model="0" aria-label="01 monolith — a slab that remembers the signal"><span>01</span>monolith</button>
+        <button type="button" data-model="1" aria-label="02 gate — a ring with no other side"><span>02</span>gate</button>
+        <button type="button" data-model="2" aria-label="03 prism — geometry after compression"><span>03</span>prism</button>
+        <button type="button" data-model="3" aria-label="04 swarm — forty nodes, one intent"><span>04</span>swarm</button>
+        <button type="button" data-model="4" aria-label="05 eye — an optic nerve in wireframe"><span>05</span>eye</button>
+      </nav>
+
+      <div class="flyby__bar" aria-hidden="true"><i></i></div>
+    </div>
+
+    <div class="flyby__fallback">
+      <p class="flyby__eyebrow">interlude_02 — signal corridor</p>
+      <p class="flyby__fallback-title">five objects in the signal</p>
+      <ol>
+        <li><span class="flyby__no">01</span><h3>monolith</h3><p>a slab that remembers the signal</p></li>
+        <li><span class="flyby__no">02</span><h3>gate</h3><p>a ring with no other side</p></li>
+        <li><span class="flyby__no">03</span><h3>prism</h3><p>geometry after compression</p></li>
+        <li><span class="flyby__no">04</span><h3>swarm</h3><p>forty nodes, one intent</p></li>
+        <li><span class="flyby__no">05</span><h3>eye</h3><p>an optic nerve in wireframe</p></li>
+      </ol>
     </div>
   </section>
 
@@ -518,6 +563,7 @@
 </footer>
 
 <script src="main.js" defer></script>
+<script src="smooth-scroll.js" defer></script>
 <script src="scroll-experience.js" defer></script>
 <script src="hero-shader.js" defer></script>
 <script type="module" src="artifact-explorer.js"></script>
@@ -529,5 +575,7 @@
 <script src="fx/interact.js" defer></script>
 <script src="velocity-fx.js" defer></script>
 <script src="decay-scroll.js" defer></script>
+<script src="scroll-cinema.js" defer></script>
+<script src="flyby.js" defer></script>
 </body>
 </html>

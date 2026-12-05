@@ -1,0 +1,21 @@
+/* Smooth scroll — the engine writes native scroll positions, so only the
+   visuals that would fight it (scroll-behavior, the native gutter) are touched. */
+
+html.has-smooth-scroll {
+  scroll-behavior: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-smooth-scroll {
+    scrollbar-width: none;
+  }
+
+  html.has-smooth-scroll::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+}
+
+html.has-smooth-scroll [data-scroll-prevent] {
+  overscroll-behavior: contain;
+}

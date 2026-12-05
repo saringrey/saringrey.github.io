@@ -6,6 +6,7 @@ const chapters = [
   ['top', 'Sarin Grey', 'Home'],
   ['transmission', 'Transmission', 'About'],
   ['interlude', 'Interlude', 'Night drive'],
+  ['flyby', 'Signal corridor', 'Five objects'],
   ['artifacts', 'Artifacts', 'Work index'],
   ['sarinswarm', 'SarinSwarm', 'Agentic swarm engine'],
   ['greyos', 'greyOS', 'Operating system'],
@@ -69,7 +70,10 @@ function NavigationTools() {
     dialog.current.close();
     if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
     target.focus({ preventScroll: true });
-    requestAnimationFrame(() => target.scrollIntoView());
+    requestAnimationFrame(() => {
+      if (window.sarinScrollTo) window.sarinScrollTo(target);
+      else target.scrollIntoView();
+    });
   }
 
   return h(Fragment, null,
