@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>press kit — sarin grey</title>
+<meta name="description" content="Press kit shell for sarin grey: bio, selected work, skills, stills, and contact. Pre-approval draft." />
+<link rel="canonical" href="https://saringrey.github.io/press/" />
+<meta name="theme-color" content="#07070a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="sarin grey" />
+<meta property="og:title" content="press kit — sarin grey" />
+<meta property="og:description" content="Bio, selected work, skills, stills, and contact. Pre-approval draft." />
+<meta property="og:url" content="https://saringrey.github.io/press/" />
+<meta property="og:image" content="https://saringrey.github.io/assets/og/og-2026.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="sarin grey — code dreamweaver. Card in bone serif type on near-black, with an ink sigil." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="press kit — sarin grey" />
+<meta name="twitter:description" content="Bio, selected work, skills, stills, and contact. Pre-approval draft." />
+<meta name="twitter:image" content="https://saringrey.github.io/assets/og/og-2026.jpg" />
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "url": "https://saringrey.github.io/press/",
+  "mainEntity": {
+    "@type": "Person",
+    "name": "sarin grey",
+    "jobTitle": "code dreamweaver",
+    "email": "mailto:hellosarin@pm.me",
+    "url": "https://saringrey.github.io/",
+    "sameAs": ["https://github.com/saringrey"],
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Chicago",
+      "addressRegion": "IL",
+      "addressCountry": "US"
+    }
+  }
+}
+</script>
+
+<style>
+  /* ============================================================
+     press kit — standalone, no external font, no runtime.
+     Screen: site palette. Print: light, one page, Letter or A4.
+     ============================================================ */
+  :root {
+    --void: #07070a;
+    --panel: #0b0b11;
+    --bone: #ece7dd;
+    --dim: rgba(236, 231, 221, 0.58);
+    --line: rgba(236, 231, 221, 0.18);
+    --violet: #a99cff;
+    --todo: #ffc46b;
+    --serif: "Times New Roman", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--void); color-scheme: dark; }
+  body {
+    margin: 0;
+    padding: clamp(18px, 4vw, 56px) clamp(16px, 4vw, 40px);
+    background: var(--void);
+    color: var(--bone);
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; }
+  p { margin: 0 0 0.7em; }
+  h1, h2, h3 { margin: 0; font-weight: 400; }
+  a:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+
+  .mono,
+  .eyebrow,
+  h2,
+  .work__meta,
+  .file,
+  .foot,
+  .draftbar {
+    font-family: var(--mono);
+    text-transform: lowercase;
+    letter-spacing: 0.1em;
+  }
+
+  .sheet {
+    max-width: 190mm;
+    margin: 0 auto;
+    padding: clamp(22px, 4vw, 38px);
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 28px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    margin: 0 0 8px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--dim);
+  }
+
+  h1 {
+    font-size: clamp(40px, 7vw, 62px);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+  h1 .lt { color: transparent; -webkit-text-stroke: 1px var(--bone); }
+  @supports not (-webkit-text-stroke: 1px black) { h1 .lt { color: var(--dim); } }
+
+  .role {
+    margin: 8px 0 0;
+    font-style: italic;
+    color: rgba(236, 231, 221, 0.82);
+  }
+
+  .contact { font-size: 12px; text-align: right; }
+  .contact p { margin: 0 0 3px; }
+  .contact a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .contact a:hover { border-bottom-color: var(--violet); }
+
+  .draftbar {
+    margin: 14px 0 0;
+    padding: 8px 12px;
+    border: 1px dashed rgba(255, 196, 107, 0.55);
+    background: rgba(255, 196, 107, 0.05);
+    font-size: 9.5px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: rgba(255, 196, 107, 0.92);
+  }
+
+  section { padding: 14px 0 0; }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    color: var(--violet);
+  }
+
+  .bios {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 10px 26px;
+  }
+
+  .work { margin: 0; padding: 0; list-style: none; }
+  .work li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 7px 0;
+    border-top: 1px solid var(--line);
+  }
+  .work li:last-child { border-bottom: 1px solid var(--line); }
+  .work__n { font-family: var(--mono); font-size: 10px; color: var(--dim); padding-top: 3px; }
+  .work h3 { font-size: 17px; letter-spacing: -0.01em; }
+  .work h3 .lt { color: var(--dim); }
+  .work__meta { margin: 1px 0 0; font-size: 9.5px; letter-spacing: 0.06em; color: var(--dim); }
+
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 26px;
+  }
+
+  .ph {
+    font-family: var(--mono);
+    font-size: 0.78em;
+    letter-spacing: 0.03em;
+    text-transform: lowercase;
+    color: var(--todo);
+    border-bottom: 1px dashed rgba(255, 196, 107, 0.45);
+  }
+
+  .stills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stills figure { margin: 0; }
+  .stills img { width: 100%; height: 74px; object-fit: cover; display: block; border: 1px solid var(--line); }
+  .stills figcaption {
+    margin-top: 4px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+    color: var(--dim);
+  }
+
+  .foot {
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: var(--dim);
+  }
+  .foot a { text-decoration: none; border-bottom: 1px solid var(--line); }
+
+  @media (max-width: 620px) {
+    .bios, .cols { grid-template-columns: 1fr; }
+    .contact { text-align: left; }
+    .stills img { height: 96px; }
+  }
+
+  @media print {
+    @page { margin: 12mm; }
+
+    html, body { background: #fff; color: #111; }
+    body { padding: 0; font-size: 9.6pt; line-height: 1.4; }
+    .sheet { max-width: none; margin: 0; padding: 0; background: none; border: 0; }
+
+    h1 { font-size: 30pt; }
+    h1 .lt { color: #111; -webkit-text-stroke: 0; }
+    .role { color: #333; }
+    .contact { font-size: 8.6pt; }
+    .contact a, .foot a { border-bottom: 0; color: #111; text-decoration: underline; }
+
+    h2 { color: #111; font-size: 8pt; }
+    .eyebrow, .work__meta, .stills figcaption, .foot { color: #444; }
+
+    .draftbar {
+      color: #7a4a00;
+      border-color: #b07a2a;
+      background: #fff6e6;
+      font-size: 7.6pt;
+    }
+
+    .ph { color: #7a4a00; border-bottom-color: #b07a2a; }
+
+    .sheet, section, .work li, .work li:last-child, header, .foot { break-inside: avoid; }
+    .stills img { height: 20mm; border-color: #bbb; }
+    .mono, .eyebrow, h2, .work__meta, .file, .foot, .draftbar { letter-spacing: 0.08em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <header>
+    <div class="id">
+      <p class="eyebrow">press kit · sarin grey</p>
+      <h1>sarin <span class="lt">grey</span></h1>
+      <p class="role">code dreamweaver — chicago, il</p>
+    </div>
+    <div class="contact">
+      <p><a href="mailto:hellosarin@pm.me">hellosarin@pm.me</a></p>
+      <p><a href="https://saringrey.github.io/">saringrey.github.io</a></p>
+      <p><a href="https://github.com/saringrey" rel="me noopener">github.com/saringrey</a></p>
+    </div>
+  </header>
+
+  <p class="draftbar">
+    <b>pre-approval shell</b> — bio, credits, dated availability, technical
+    requirements, project one-liners, headshot, stills and permissions still
+    need grey. Not for distribution. Print this page to Letter or A4 for the one-page PDF.
+  </p>
+
+  <section>
+    <div class="bios">
+      <div>
+        <h2>bio · 50 words</h2>
+        <p><span class="ph">fifty-word bio — awaiting grey</span></p>
+      </div>
+      <div>
+        <h2>bio · 150 words</h2>
+        <p><span class="ph">one-hundred-and-fifty-word bio — awaiting grey</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>selected work · proposed one-liners</h2>
+    <ol class="work">
+      <li>
+        <span class="work__n">01</span>
+        <div>
+          <h3>Sarin<span class="lt">Swarm</span></h3>
+          <p>A budgeted orchestrator for hosted models, local weights, CLI agents, and native macOS programs.</p>
+          <p class="work__meta">2026 · agentic swarm engine · <span class="ph">release status</span></p>
+        </div>
+      </li>
+      <li>
+        <span class="work__n">02</span>
+        <div>
+          <h3>grey<span class="lt">OS</span></h3>
+          <p>A Kali-based offensive OS with a reduced boot path, a pre-tuned toolchain, and a fast shell.</p>
+          <p class="work__meta">2024–2025 · offensive operating system · <span class="ph">release status</span></p>
+        </div>
+      </li>
+      <li>
+        <span class="work__n">03</span>
+        <div>
+          <h3>grey<span class="lt">VISION</span></h3>
+          <p>Datamosh, LiDAR depth, blob tracking, and GPU pixel sorting in one layered frame graph.</p>
+          <p class="work__meta">2025–ongoing · iOS visual engine · <span class="ph">release status</span></p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="cols">
+      <div>
+        <h2>skills</h2>
+        <p>swift · rust · metal · glsl · shell<br />agent runtimes · real-time graphics · kernel &amp; boot</p>
+      </div>
+      <div>
+        <h2>availability</h2>
+        <p><span class="ph">dated availability window — awaiting grey</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>selected roles &amp; credits</h2>
+    <p><span class="ph">roles, dates and credits — awaiting grey</span></p>
+  </section>
+
+  <section>
+    <h2>technical requirements</h2>
+    <p><span class="ph">requirements for commissions and collaborations — awaiting grey</span></p>
+  </section>
+
+  <section>
+    <h2>stills</h2>
+    <div class="stills">
+      <figure>
+        <img src="../assets/07-swarm.webp" width="1600" height="1051" loading="lazy" decoding="async"
+             alt="SarinSwarm orchestration screen." />
+        <figcaption>fig.07 — SarinSwarm · <span class="ph">permission</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/08-greyos.webp" width="1600" height="940" loading="lazy" decoding="async"
+             alt="greyOS desktop with a dithered figure and clock widget." />
+        <figcaption>fig.08 — greyOS · <span class="ph">permission</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../assets/09-vision.webp" width="900" height="1600" loading="lazy" decoding="async"
+             alt="greyVISION tracking labels over a dim room." />
+        <figcaption>fig.09 — greyVISION · <span class="ph">permission</span></figcaption>
+      </figure>
+    </div>
+    <p class="work__meta" style="margin-top:8px;">
+      headshot: <span class="ph">no approved portrait — awaiting grey</span> ·
+      high-res originals: <span class="ph">supply before PDF export</span>
+    </p>
+  </section>
+
+  <footer class="foot">
+    <span>last updated 2026-12-05 · draft</span>
+    <span><a href="../">saringrey.github.io</a> · <a href="../work/sarinswarm/">case studies</a></span>
+  </footer>
+
+</div>
+
+</body>
+</html>
