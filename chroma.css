@@ -1,0 +1,66 @@
+/* ============================================================
+   chroma — live palette (see chroma.js)
+   Rebuilds the accent tokens in OKLCH from --chroma-shift (hue
+   degrees), --chroma-split (aberration spread) and --chroma-boost
+   (saturation). Base values are the original #a99cff / #6fe9ff /
+   #ff2e63 / #c9ff5e, so with everything at 0 the site looks
+   exactly as before. Without OKLCH support nothing changes.
+   ============================================================ */
+
+@supports (color: oklch(0.5 0.1 120)) {
+  html.has-chroma {
+    --chroma-shift: 0;
+    --chroma-split: 0;
+    --chroma-boost: 1;
+    --violet: oklch(0.7438 calc(0.1407 * var(--chroma-boost)) calc(288.51 + var(--chroma-shift) - var(--chroma-split)));
+    --cyan: oklch(0.8722 calc(0.1128 * var(--chroma-boost)) calc(211.02 + var(--chroma-shift) * 0.85 + var(--chroma-split)));
+    --blood: oklch(0.6528 calc(0.2381 * min(var(--chroma-boost), 1.15)) calc(13.77 + var(--chroma-shift) * 0.5 - var(--chroma-split) * 0.5));
+    --acid: oklch(0.9327 0.1946 calc(125.81 + var(--chroma-shift) * 0.6));
+  }
+
+  /* a coloured light that follows the cursor, with a lagging second tint */
+  .chroma-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: screen;
+    transition: opacity 0.8s var(--ease);
+    background:
+      radial-gradient(circle at var(--chroma-x, 50%) var(--chroma-y, 50%),
+        color-mix(in oklab, var(--violet) 15%, transparent), transparent min(34vmax, 520px)),
+      radial-gradient(circle at var(--chroma-tx, 50%) var(--chroma-ty, 50%),
+        color-mix(in oklab, var(--cyan) 9%, transparent), transparent min(24vmax, 380px));
+  }
+
+  html.chroma-motion.chroma-live .chroma-veil {
+    opacity: 1;
+  }
+
+  /* a click on empty space: one stepped flash of misregistered colour */
+  html.chroma-motion.chroma-slip .chroma-veil {
+    animation: chroma-slip 0.5s steps(4) both;
+  }
+
+  @keyframes chroma-slip {
+    0% { opacity: 1; filter: hue-rotate(160deg) saturate(2.4); }
+    25% { opacity: 1; filter: hue-rotate(-90deg) saturate(1.8); }
+    50% { opacity: 0.6; filter: none; }
+    100% { opacity: 1; }
+  }
+
+  /* canvases draw their own colours: rotate them with the same hue */
+  html.has-chroma :is(.fx-ether, .fx-optic, .hero__shader, .hero__field, .zoom__shader, #mosh, .ix-fx, .ix-field, .ix-glyph, .pointer-ink) {
+    filter: hue-rotate(calc(var(--chroma-shift) * 1deg));
+  }
+
+  /* text selection follows the palette too */
+  html.has-chroma ::selection {
+    background: var(--violet);
+  }
+}
+
+html[data-motion="reduced"] .chroma-veil {
+  display: none;
+}

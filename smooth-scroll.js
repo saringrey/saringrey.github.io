@@ -110,8 +110,12 @@
 
   function scrollToElement(element, { immediate = false } = {}) {
     if (!element) return;
+    // Respect the target's own scroll-margin-top when it declares one; the
+    // nav height is only the fallback. Keeps anchors aligned with CSS.
+    const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+    const offset = margin > 0 ? margin : navOffset();
     const top = clamp(
-      Math.round(element.getBoundingClientRect().top + window.scrollY - navOffset()),
+      Math.round(element.getBoundingClientRect().top + window.scrollY - offset),
       0,
       maxScroll()
     );
@@ -199,11 +203,10 @@
     const element = typeof input === 'string' ? document.querySelector(input) : input;
     if (element?.nodeType === 1) scrollToElement(element, options);
   };
-  window.sarinScroll = { refresh: () => { target = clamp(target, 0, maxScroll()); }, enabled: () => enabled };
 
   window.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', window.sarinScroll.refresh, { passive: true });
+  window.addEventListener('resize', () => { target = clamp(target, 0, maxScroll()); }, { passive: true });
   window.addEventListener('pageshow', onScroll);
   document.addEventListener('click', onClick);
   window.addEventListener('portfolio:motion', configure);

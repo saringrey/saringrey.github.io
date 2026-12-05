@@ -140,6 +140,18 @@ html.has-cursor dialog button, html.has-cursor dialog a { cursor: pointer; }
 .site-index__links a span:first-child { font: 400 clamp(1.2rem, 4.6vw, 1.55rem) / 1.15 var(--serif); }
 .site-index__links a span + span { color: var(--dim); font: .74rem / 1.3 var(--mono); text-align: right; }
 .site-index__empty { margin: 20px 0 5px; color: var(--dim); font: .85rem / 1.4 var(--mono); }
+.site-index__hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  color: var(--dim);
+  font: 8.5px / 1.4 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.site-index__hint span { display: inline-flex; align-items: center; gap: 5px; }
+.site-index__hint span::before { content: '◈'; color: var(--violet); font-size: 7px; }
 
 .hero__type { animation: type-lock .95s .2s var(--ease) both; }
 @keyframes type-lock {

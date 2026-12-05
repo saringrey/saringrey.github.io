@@ -85,9 +85,18 @@ function NavigationTools() {
     h('dialog', {
       className: 'site-index', id: 'site-index', 'aria-labelledby': 'site-index-title', ref: dialog,
       onKeyDownCapture: (event) => {
-        if (event.key !== 'Escape') return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          dialog.current.close();
+          return;
+        }
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const items = [...dialog.current.querySelectorAll('input, a[href], button:not([disabled])')];
+        if (!items.length) return;
         event.preventDefault();
-        dialog.current.close();
+        const at = items.indexOf(document.activeElement);
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        items[(at + step + items.length) % items.length].focus();
       },
       onClick: (event) => { if (event.target === dialog.current) dialog.current.close(); }
     },
@@ -103,6 +112,10 @@ function NavigationTools() {
             placeholder: 'Find a chapter…', autoComplete: 'off', onChange: (event) => setQuery(event.target.value)
           }),
           h('button', { className: 'signal-button', type: 'submit', disabled: !matches.length }, 'Jump')
+        ),
+        h('p', { className: 'site-index__hint', 'aria-hidden': 'true' },
+          h('span', null, '↑↓ move'), h('span', null, '↵ jump'),
+          h('span', null, 'esc close'), h('span', null, '⌘K toggle')
         ),
         matches.length ? h('nav', { className: 'site-index__links', 'aria-label': 'Chapters' },
           matches.map(([id, title, note]) => h('a', {

@@ -1,0 +1,211 @@
+/* Chroma — the palette is alive.
+   The four accent tokens (--violet, --cyan, --blood, --acid) are rebuilt in
+   OKLCH from a few numbers this module writes on <html>:
+     --chroma-shift  hue rotation in degrees
+     --chroma-split  extra hue spread between violet and cyan (aberration)
+     --chroma-boost  chroma multiplier (saturation)
+   Inputs, blended every frame while anything is moving:
+     chapter   each section has its own hue, eased as you scroll into it
+     cursor    horizontal position leans the hue ±20°, a light follows it
+     scroll    speed saturates and splits the palette, direction leans it
+     click     a click on empty space slips the whole palette ~150°
+     decay     rare one-frame palette corruption, a slow idle drift
+   Reduced motion: chapter hues only, applied without easing; no cursor
+   light, no spikes. No OKLCH support: the module does nothing.
+   Other modules can read window.sarinChroma = { shift, split, boost }. */
+(() => {
+  const root = document.documentElement;
+  if (!window.CSS?.supports?.('color', 'oklch(0.5 0.1 120)')) return;
+
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const isReduced = () => system.matches || root.dataset.motion === 'reduced';
+
+  // [selector, hue offset in degrees]; later entries win when nested
+  const zones = [
+    ['main', 0],
+    ['#transmission', -32],
+    ['#interlude', 46],
+    ['#signal-descent', -48],
+    ['#artifacts', 18],
+    ['#sarinswarm', -8],
+    ['#greyos', 148],
+    ['#greyvision', -72],
+    ['#phantasm', 104],
+    ['#doctrine', 196],
+    ['#uplink', 0]
+  ].map(([sel, hue], order) => ({ el: document.querySelector(sel), hue, order })).filter((z) => z.el);
+
+  const veil = document.createElement('div');
+  veil.className = 'chroma-veil';
+  veil.setAttribute('aria-hidden', 'true');
+  document.body.append(veil);
+
+  const state = {
+    base: 0, baseTarget: 0,
+    lean: 0, leanTarget: 0,
+    vel: 0, velTarget: 0,
+    slip: 0, snap: 0, drift: 0,
+    px: innerWidth / 2, py: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2
+  };
+  const written = { shift: NaN, split: NaN, boost: NaN };
+  window.sarinChroma = { shift: 0, split: 0, boost: 1 };
+
+  let reduced = isReduced();
+  let frame = 0;
+  let last = performance.now();
+  let lastY = scrollY;
+  let lastScrollT = last;
+  let pointerDirty = false;
+
+  /* chapter: whichever zone holds the viewport's centre line */
+  const inside = new Set();
+  const centre = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const zone = zones.find((z) => z.el === entry.target);
+      if (entry.isIntersecting) inside.add(zone); else inside.delete(zone);
+    }
+    let pick = null;
+    for (const zone of inside) if (!pick || zone.order > pick.order) pick = zone;
+    state.baseTarget = pick ? pick.hue : 0;
+    if (reduced) state.base = state.baseTarget;
+    kick();
+  }, { rootMargin: '-50% 0px -50% 0px' });
+  zones.forEach((z) => centre.observe(z.el));
+
+  function write() {
+    const shift = Math.round(state.base + state.lean + state.vel * 18 + state.slip + state.snap + state.drift);
+    const split = Math.round(Math.min(40, Math.abs(state.vel) * 46 + state.slip * 0.12));
+    const boost = Math.round((1 + Math.min(0.55, Math.abs(state.vel) * 0.7) + state.slip / 500) * 50) / 50;
+    if (shift !== written.shift) root.style.setProperty('--chroma-shift', String((written.shift = shift)));
+    if (split !== written.split) root.style.setProperty('--chroma-split', String((written.split = split)));
+    if (boost !== written.boost) root.style.setProperty('--chroma-boost', String((written.boost = boost)));
+    window.sarinChroma.shift = shift;
+    window.sarinChroma.split = split;
+    window.sarinChroma.boost = boost;
+  }
+
+  function step(now) {
+    frame = 0;
+    const dt = Math.min(48, now - last || 16.7) / 16.7;
+    last = now;
+    const k = (rate) => 1 - Math.pow(1 - rate, dt);
+
+    // shortest way round the wheel for chapter changes
+    let d = state.baseTarget - state.base;
+    d = ((d + 540) % 360) - 180;
+    state.base += d * k(reduced ? 1 : 0.045);
+    if (Math.abs(d) < 0.2) state.base = state.baseTarget;
+
+    if (!reduced) {
+      state.lean += (state.leanTarget - state.lean) * k(0.06);
+      state.velTarget *= Math.pow(0.86, dt);
+      state.vel += (state.velTarget - state.vel) * k(0.2);
+      state.slip *= Math.pow(0.93, dt);
+      if (Math.abs(state.slip) < 0.5) state.slip = 0;
+      state.tx += (state.px - state.tx) * k(0.08);
+      state.ty += (state.py - state.ty) * k(0.08);
+      if (pointerDirty || Math.abs(state.px - state.tx) > 0.5 || Math.abs(state.py - state.ty) > 0.5) {
+        pointerDirty = false;
+        veil.style.setProperty('--chroma-x', `${state.px.toFixed(0)}px`);
+        veil.style.setProperty('--chroma-y', `${state.py.toFixed(0)}px`);
+        veil.style.setProperty('--chroma-tx', `${state.tx.toFixed(0)}px`);
+        veil.style.setProperty('--chroma-ty', `${state.ty.toFixed(0)}px`);
+      }
+    } else {
+      state.lean = state.vel = state.velTarget = state.slip = state.snap = state.drift = 0;
+    }
+
+    write();
+
+    const moving = Math.abs(state.baseTarget - state.base) > 0.2
+      || Math.abs(state.leanTarget - state.lean) > 0.3
+      || Math.abs(state.vel) > 0.01 || state.slip !== 0
+      || Math.abs(state.px - state.tx) > 0.5 || Math.abs(state.py - state.ty) > 0.5;
+    if (moving && !document.hidden) frame = requestAnimationFrame(step);
+  }
+
+  function kick() {
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+
+  /* inputs */
+  addEventListener('pointermove', (event) => {
+    if (reduced || event.pointerType !== 'mouse') return;
+    state.px = event.clientX;
+    state.py = event.clientY;
+    state.leanTarget = (event.clientX / innerWidth - 0.5) * 40;
+    pointerDirty = true;
+    root.classList.add('chroma-live');
+    kick();
+  }, { passive: true });
+
+  document.addEventListener('pointerleave', () => root.classList.remove('chroma-live'));
+
+  addEventListener('scroll', () => {
+    const now = performance.now();
+    const v = (scrollY - lastY) / Math.max(8, now - lastScrollT);
+    lastY = scrollY;
+    lastScrollT = now;
+    if (!reduced) state.velTarget = Math.max(-1.4, Math.min(1.4, state.velTarget * 0.5 + v * 0.35));
+    kick();
+  }, { passive: true });
+
+  const ignore = 'a, button, input, select, textarea, label, summary, [role="slider"], [role="button"], canvas, dialog, [contenteditable]';
+  addEventListener('pointerdown', (event) => {
+    if (reduced || event.button !== 0 || event.target.closest?.(ignore)) return;
+    state.slip += (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 60);
+    root.classList.remove('chroma-slip');
+    void root.offsetWidth;
+    root.classList.add('chroma-slip');
+    setTimeout(() => root.classList.remove('chroma-slip'), 520);
+    kick();
+  });
+
+  /* decay: rare palette corruption + slow idle drift (timers, not frames) */
+  let snapTimer = 0;
+  let driftTimer = 0;
+  function scheduleSnap() {
+    clearTimeout(snapTimer);
+    if (reduced) return;
+    snapTimer = setTimeout(() => {
+      if (!document.hidden) {
+        state.snap = 90 + Math.random() * 120;
+        write();
+        setTimeout(() => { state.snap = 0; write(); }, 60 + Math.random() * 90);
+      }
+      scheduleSnap();
+    }, 7000 + Math.random() * 9000);
+  }
+  function scheduleDrift() {
+    clearTimeout(driftTimer);
+    if (reduced) return;
+    driftTimer = setTimeout(() => {
+      state.drift = Math.round(Math.sin(performance.now() / 9000) * 10);
+      kick();
+      scheduleDrift();
+    }, 1200);
+  }
+
+  function apply() {
+    reduced = isReduced();
+    root.classList.add('has-chroma');
+    root.classList.toggle('chroma-motion', !reduced && fine.matches);
+    if (reduced) {
+      clearTimeout(snapTimer);
+      clearTimeout(driftTimer);
+      root.classList.remove('chroma-live');
+      state.base = state.baseTarget;
+    } else {
+      scheduleSnap();
+      scheduleDrift();
+    }
+    kick();
+  }
+
+  document.addEventListener('visibilitychange', kick);
+  addEventListener('portfolio:motion', apply);
+  system.addEventListener('change', apply);
+  fine.addEventListener?.('change', apply);
+  apply();
+})();

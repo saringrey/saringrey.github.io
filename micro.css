@@ -1,0 +1,331 @@
+/* ============================================================
+   micro — universal micro-interactions (see micro.js)
+   Press, activation ink, focus markers, hover decals, cursor
+   labels and nav/footer polish. Everything is micro-* or
+   --micro-*; nothing here changes layout, copy or semantics.
+   ============================================================ */
+
+/* ---------- 1. press ---------- */
+.micro-press {
+  translate: 0 1px;
+  scale: .985;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--violet) 50%, transparent),
+    1px 0 0 color-mix(in oklab, var(--cyan) 30%, transparent),
+    -1px 0 0 color-mix(in oklab, var(--blood) 20%, transparent);
+  text-shadow: 1px 0 color-mix(in oklab, var(--cyan) 45%, transparent), -1px 0 color-mix(in oklab, var(--violet) 35%, transparent);
+  transition: translate 90ms ease-out, scale 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+/* ---------- 2. activation ink ---------- */
+.micro-ink {
+  position: relative;
+  isolation: isolate;
+}
+
+.micro-ink.micro-ink::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+  left: var(--micro-x, 50%);
+  top: var(--micro-y, 50%);
+  width: var(--micro-r, 240px);
+  height: auto;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transform: none;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid color-mix(in oklab, var(--violet) 60%, transparent);
+  background: radial-gradient(circle,
+    color-mix(in oklab, var(--violet) 55%, transparent) 0%,
+    color-mix(in oklab, var(--cyan) 22%, transparent) 45%,
+    transparent 68%);
+  box-shadow: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0;
+  animation: micro-ink-wipe 460ms var(--ease) forwards;
+}
+
+@keyframes micro-ink-wipe {
+  from { opacity: .85; scale: .06; }
+  to { opacity: 0; scale: 1; }
+}
+
+/* ---------- 3. focus marker ---------- */
+:where(a, button, [role="button"], summary, label[for]):focus-visible::before {
+  content: "◈";
+  position: absolute;
+  inset: auto;
+  top: -8px;
+  left: -8px;
+  z-index: 4;
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  opacity: 1;
+  font: 9px/1 var(--mono);
+  color: var(--violet);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--violet) 70%, transparent);
+  pointer-events: none;
+}
+
+/* only static controls need an anchor; never override an existing position */
+.micro-focus-static { position: relative; }
+
+/* ---------- 4. hover decals ---------- */
+:is(.case__media, .pair figure, .panel, .stat) { position: relative; }
+
+:is(.case__media, .pair figure, .panel, .stat)::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  scale: .985;
+  background:
+    linear-gradient(var(--violet), var(--violet)) left top / 14px 1px no-repeat,
+    linear-gradient(var(--violet), var(--violet)) left top / 1px 14px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) right bottom / 14px 1px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) right bottom / 1px 14px no-repeat;
+  transition: opacity .35s var(--ease), scale .5s var(--ease);
+}
+
+:is(.case__media, .pair figure, .panel, .stat):hover::before {
+  opacity: .75;
+  scale: 1;
+}
+
+:is(.case__media, .pair figure, .panel, .stat)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  translate: -100% 0;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), transparent);
+  transition: opacity .25s var(--ease);
+}
+
+:is(.case__media, .pair figure, .panel, .stat):hover::after {
+  opacity: .65;
+  animation: micro-decal-sweep 1.8s var(--ease) infinite;
+}
+
+@keyframes micro-decal-sweep {
+  from { translate: -100% 0; }
+  to { translate: 100% 0; }
+}
+
+/* index rows: brackets ride the arrow, a tick under the number */
+.index__row .index__go,
+.index__row .index__num { position: relative; }
+
+.index__row .index__go::before {
+  content: "";
+  position: absolute;
+  inset: -5px -4px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(var(--violet), var(--violet)) left top / 6px 1px no-repeat,
+    linear-gradient(var(--violet), var(--violet)) left top / 1px 6px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) right bottom / 6px 1px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) right bottom / 1px 6px no-repeat;
+  transition: opacity .3s var(--ease);
+}
+
+.index__row:is(:hover, :focus-visible) .index__go::before { opacity: .8; }
+
+.index__row .index__num::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--violet), transparent);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale .45s var(--ease);
+}
+
+.index__row:is(:hover, :focus-visible) .index__num::after { scale: 1 1; }
+
+/* doctrine columns: bracket the number, sweep under the heading */
+.doc__col .doc__n { position: relative; }
+
+.doc__col .doc__n::after {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(var(--cyan), var(--cyan)) left top / 5px 1px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) left top / 1px 5px no-repeat,
+    linear-gradient(var(--violet), var(--violet)) right bottom / 5px 1px no-repeat,
+    linear-gradient(var(--violet), var(--violet)) right bottom / 1px 5px no-repeat;
+  transition: opacity .35s var(--ease);
+}
+
+.doc__col:hover .doc__n::after { opacity: .8; }
+
+.doc__col h3 { position: relative; }
+
+.doc__col h3::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cyan), transparent 70%);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale .6s var(--ease);
+}
+
+.doc__col:hover h3::before { scale: 1 1; }
+
+/* ---------- 5. nav, footer, ticker ---------- */
+.nav__links a i {
+  transition: color .3s var(--ease), translate .35s var(--ease);
+}
+
+.nav__links a:is(:hover, :focus-visible) i {
+  color: var(--cyan);
+  translate: 0 -1px;
+}
+
+.nav__links a:is(:hover, :focus-visible)::after {
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--cyan) 35%, transparent);
+}
+
+.foot__row a[href="#top"] { display: inline-block; }
+
+.foot__row a[href="#top"]:is(:hover, :focus-visible) {
+  color: var(--violet);
+  animation: micro-reenter .8s var(--ease);
+}
+
+@keyframes micro-reenter {
+  0% { translate: 0 0; opacity: 1; }
+  32% { translate: 0 -7px; opacity: 0; }
+  33% { translate: 0 7px; opacity: 0; }
+  100% { translate: 0 0; opacity: 1; }
+}
+
+/* ticker hover/drag is owned by toys.js */
+
+/* ---------- 6. cursor labels ---------- */
+.cursor[data-micro-label] .cursor__label {
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 7px;
+  letter-spacing: .12em;
+  opacity: 1;
+}
+
+.cursor[data-micro-label] .cursor__ring {
+  width: 66px;
+  height: 66px;
+  background: var(--violet);
+  border-color: var(--violet);
+}
+
+.cursor[data-micro-label="press"] .cursor__ring {
+  width: 54px;
+  height: 54px;
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.cursor[data-micro-label="view"] .cursor__ring,
+.cursor[data-micro-label="inspect"] .cursor__ring {
+  width: 74px;
+  height: 74px;
+}
+
+.cursor[data-micro-label="inspect"] .cursor__ring {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.cursor[data-micro-label="tag"] .cursor__ring {
+  width: 56px;
+  height: 56px;
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.cursor[data-micro-label="mail"] .cursor__ring,
+.cursor[data-micro-label="data"] .cursor__ring {
+  width: 62px;
+  height: 62px;
+}
+
+/* ---------- 7. reduced motion: keep color, drop motion ---------- */
+html[data-motion="reduced"] .micro-press {
+  translate: none;
+  scale: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+html[data-motion="reduced"] .micro-ink.micro-ink::after {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-motion="reduced"] :is(.case__media, .pair figure, .panel, .stat)::before,
+html[data-motion="reduced"] :is(.case__media, .pair figure, .panel, .stat)::after,
+html[data-motion="reduced"] .index__row .index__go::before,
+html[data-motion="reduced"] .index__row .index__num::after,
+html[data-motion="reduced"] .doc__col .doc__n::after,
+html[data-motion="reduced"] .doc__col h3::before {
+  opacity: 0 !important;
+  animation: none !important;
+  scale: none;
+}
+
+html[data-motion="reduced"] .foot__row a[href="#top"]:is(:hover, :focus-visible) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .micro-press {
+    translate: none;
+    scale: none;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  .micro-ink.micro-ink::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  :is(.case__media, .pair figure, .panel, .stat)::before,
+  :is(.case__media, .pair figure, .panel, .stat)::after,
+  .index__row .index__go::before,
+  .index__row .index__num::after,
+  .doc__col .doc__n::after,
+  .doc__col h3::before {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+
+  .foot__row a[href="#top"]:is(:hover, :focus-visible) { animation: none; }
+}
