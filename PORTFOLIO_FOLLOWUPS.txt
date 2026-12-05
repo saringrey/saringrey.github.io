@@ -34,8 +34,8 @@ path from attention to a qualified conversation.
 Hard rules:
   - Target production, not a stale local assumption. Re-check `origin/main`
     before starting. This plan was written against cb08fa7.
-  - The plan is committed on `codex/corridor-model-decay`, one commit ahead
-    of origin/main. Read it from that branch with
+  - The plan is committed on `codex/corridor-model-decay`, ahead of
+    origin/main. Read it from that branch with
     `git show codex/corridor-model-decay:PORTFOLIO_FOLLOWUPS.txt`, or
     cherry-pick the plan commit onto a new branch from origin/main. Do not
     build directly on that branch. `.agents/` remains untracked. Do not
@@ -106,9 +106,9 @@ Repository and release:
   - origin/main: cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
   - GitHub Pages: built cb08fa7 (legacy Pages, branch main, root)
   - Live root: 200; live flyby images: 200
-  - Current checkout: codex/corridor-model-decay, one commit ahead of
-    origin/main after the plan commit. `.agents/` remains untracked. The
-    plan commit is not pushed. Local branch `main` is behind origin/main;
+  - Current checkout: codex/corridor-model-decay, ahead of origin/main after
+    the plan commits. `.agents/` remains untracked. The plan commits are not
+    pushed. Local branch `main` is behind origin/main;
     do not use local main as the starting point.
   - Plan access from a fresh worktree: use
     `git show codex/corridor-model-decay:PORTFOLIO_FOLLOWUPS.txt`, or
