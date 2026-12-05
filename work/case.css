@@ -288,6 +288,18 @@ summary:focus-visible {
   color: var(--accent);
 }
 
+/* section labels are h2 for the document outline; keep them label-sized */
+h2.block__label,
+.prose h2.block__label {
+  margin: 0 0 16px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
