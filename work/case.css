@@ -422,6 +422,10 @@ h2.block__label,
 
 @media print {
   html { color-scheme: light; }
+  /* body-level project classes otherwise win over the :root override */
+  body.case--swarm,
+  body.case--os,
+  body.case--vision { --accent: #333; }
   :root {
     --void: #fff;
     --panel: #fff;

@@ -346,7 +346,7 @@ Phase 0 is NOT complete. The blocking gaps are:
 
   Baseline drift: the branch starts from cb08fa7. origin/main has since advanced
   to 78439c2 and now carries a fourth artifact (SarinSpot), screenshot
-  galleries, and 24 assets/shots/* stills. This build does not cover those and
+  galleries, and 22 assets/shots/* stills. This build does not cover those and
   its index.html edits are not mergeable as-is; see PORTFOLIO_FOLLOWUPS.txt,
   "BASELINE DRIFT".
 

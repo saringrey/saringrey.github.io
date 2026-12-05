@@ -108,7 +108,7 @@ cb08fa7, and the live site already serves that newer build.
   New on main: 26c1d13 transmission copy; 403c228 chapter palettes and
   paragraph cipher; 5fddf08 screenshot galleries and 3D specimens; 98c3d24 the
   signal descent, cyberdeath decay, GL surfaces and channels; 78439c2 the
-  merge. Main also adds a fourth artifact, SarinSpot, and 24
+  merge. Main also adds a fourth artifact, SarinSpot, and 22
   assets/shots/* stills.
 
 This branch was built on the cb08fa7 surface at the user's direction, so it is
