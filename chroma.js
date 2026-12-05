@@ -1,4 +1,5 @@
 /* Chroma — the palette is alive.
+   data-chroma-zone selects the site's surfaces, ink and texture.
    The four accent tokens (--violet, --cyan, --blood, --acid) are rebuilt in
    OKLCH from a few numbers this module writes on <html>:
      --chroma-shift  hue rotation in degrees
@@ -21,20 +22,21 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const isReduced = () => system.matches || root.dataset.motion === 'reduced';
 
-  // [selector, hue offset in degrees]; later entries win when nested
+  // Ordered by their start positions, including the articles inside Artifacts.
   const zones = [
-    ['main', 0],
-    ['#transmission', -32],
-    ['#interlude', 46],
-    ['#signal-descent', -48],
-    ['#artifacts', 18],
-    ['#sarinswarm', -8],
-    ['#greyos', 148],
-    ['#greyvision', -72],
-    ['#phantasm', 104],
-    ['#doctrine', 196],
-    ['#uplink', 0]
-  ].map(([sel, hue], order) => ({ el: document.querySelector(sel), hue, order })).filter((z) => z.el);
+    ['hero', '.hero', 0],
+    ['transmission', '#transmission', 97],
+    ['interlude', '#interlude', 265],
+    ['flyby', '#flyby', 185],
+    ['artifacts', '#artifacts', 34],
+    ['sarinswarm', '#sarinswarm', 304],
+    ['greyos', '#greyos', 218],
+    ['greyvision', '#greyvision', 138],
+    ['phantasm', '#phantasm', 61],
+    ['doctrine', '#doctrine', 72],
+    ['uplink', '#uplink', 326],
+    ['footer', '.foot', 23]
+  ].map(([name, selector, hue]) => ({ name, el: document.querySelector(selector), hue })).filter((zone) => zone.el);
 
   const veil = document.createElement('div');
   veil.className = 'chroma-veil';
@@ -58,20 +60,29 @@
   let lastScrollT = last;
   let pointerDirty = false;
 
-  /* chapter: whichever zone holds the viewport's centre line */
-  const inside = new Set();
-  const centre = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const zone = zones.find((z) => z.el === entry.target);
-      if (entry.isIntersecting) inside.add(zone); else inside.delete(zone);
+  let zoneDirty = true;
+  function updateZone() {
+    zoneDirty = false;
+    const line = innerHeight * 0.49;
+    const atEnd = scrollY > 0 && root.scrollHeight - innerHeight - scrollY <= 2;
+    let pick = zones[0];
+    for (const zone of zones) {
+      if (zone.el.getBoundingClientRect().top <= line || (atEnd && zone.name === 'footer')) pick = zone;
     }
-    let pick = null;
-    for (const zone of inside) if (!pick || zone.order > pick.order) pick = zone;
-    state.baseTarget = pick ? pick.hue : 0;
+    if (!pick || root.dataset.chromaZone === pick.name) return;
+    root.dataset.chromaZone = pick.name;
+    state.baseTarget = pick.hue;
     if (reduced) state.base = state.baseTarget;
+  }
+
+  function refreshZone() {
+    zoneDirty = true;
     kick();
-  }, { rootMargin: '-50% 0px -50% 0px' });
-  zones.forEach((z) => centre.observe(z.el));
+  }
+
+  if ('ResizeObserver' in window) new ResizeObserver(refreshZone).observe(document.body);
+  addEventListener('resize', refreshZone, { passive: true });
+  addEventListener('pageshow', refreshZone);
 
   function write() {
     const shift = Math.round(state.base + state.lean + state.vel * 18 + state.slip + state.snap + state.drift);
@@ -87,6 +98,8 @@
 
   function step(now) {
     frame = 0;
+    if (document.hidden) return;
+    if (zoneDirty) updateZone();
     const dt = Math.min(48, now - last || 16.7) / 16.7;
     last = now;
     const k = (rate) => 1 - Math.pow(1 - rate, dt);
@@ -94,7 +107,7 @@
     // shortest way round the wheel for chapter changes
     let d = state.baseTarget - state.base;
     d = ((d + 540) % 360) - 180;
-    state.base += d * k(reduced ? 1 : 0.045);
+    state.base += d * k(reduced ? 1 : 0.13);
     if (Math.abs(d) < 0.2) state.base = state.baseTarget;
 
     if (!reduced) {
@@ -118,10 +131,10 @@
 
     write();
 
-    const moving = Math.abs(state.baseTarget - state.base) > 0.2
+    const moving = !reduced && (Math.abs(d) > 0.2
       || Math.abs(state.leanTarget - state.lean) > 0.3
       || Math.abs(state.vel) > 0.01 || state.slip !== 0
-      || Math.abs(state.px - state.tx) > 0.5 || Math.abs(state.py - state.ty) > 0.5;
+      || Math.abs(state.px - state.tx) > 0.5 || Math.abs(state.py - state.ty) > 0.5);
     if (moving && !document.hidden) frame = requestAnimationFrame(step);
   }
 
@@ -148,7 +161,7 @@
     lastY = scrollY;
     lastScrollT = now;
     if (!reduced) state.velTarget = Math.max(-1.4, Math.min(1.4, state.velTarget * 0.5 + v * 0.35));
-    kick();
+    refreshZone();
   }, { passive: true });
 
   const ignore = 'a, button, input, select, textarea, label, summary, [role="slider"], [role="button"], canvas, dialog, [contenteditable]';

@@ -21,6 +21,11 @@
 
 * { box-sizing: border-box; }
 
+/* This casing also applies to controls and text added by the effects. */
+:where(body, body *, body *::before, body *::after) {
+  text-transform: lowercase !important;
+}
+
 html {
   background: var(--void);
   color-scheme: dark;

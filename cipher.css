@@ -191,5 +191,27 @@ html[data-motion="reduced"] .cipher-hex__cursor { animation: none; opacity: 0.72
 
 @media print {
   .cipher-margin,
-  .cipher-hex { display: none !important; }
+  .cipher-hex,
+  .cipher-paragraph-layer { display: none !important; }
 }
+
+.cipher-paragraph-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cipher-letter:not([hidden]) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: var(--cyan);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--cyan) 36%, transparent);
+  font-family: var(--mono);
+  line-height: 1;
+}
+
+html[data-motion="reduced"] .cipher-paragraph-layer { display: none; }
