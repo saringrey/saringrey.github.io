@@ -2,7 +2,9 @@ PORTFOLIO FOLLOW-UPS - PHASED AGENT PLAN
 Last updated: 2026-12-05
 Baseline verified: origin/main cb08fa7da37e92611bcfe09b656722971af7aec2
 Live site: https://saringrey.github.io/
-Status: PLANNING ONLY. No follow-up work was started. No commit, push, or deploy is part of this plan without explicit approval.
+Status: Phase 0 is OPEN. The no-input parts of P1, P2A, P2C and P3A exist as
+  an unmerged, pre-approval build on `codex/corridor-model-decay`. Nothing is
+  merged to main, deployed, or approved. See PRE-APPROVAL BUILD below.
 
 SECTION INDEX
   0. Read this first
@@ -59,6 +61,43 @@ Hard rules:
     to shared files.
 
 ======================================================================
+PRE-APPROVAL BUILD - 2026-12-05
+======================================================================
+
+Built on `codex/corridor-model-decay` at the user's direction; this pass
+deliberately ran on that branch instead of a fresh branch from origin/main.
+Not merged, not deployed. `origin/main` is still cb08fa7 and the live site is
+unchanged.
+
+  P1 metadata     index.html carries canonical, Open Graph, Twitter card and
+                  JSON-LD (Person, WebSite, ItemList). Site card is
+                  assets/og/og-2026.jpg plus one card per project, all
+                  1200x630 and 71-90 KB.
+  P3A case pages  work/sarinswarm/, work/greyos/, work/greyvision/ plus
+                  work/case.css. Each has a unique title, description,
+                  canonical, OG/Twitter tags, JSON-LD CreativeWork, the
+                  verified role/year/stack, and marked placeholders for the
+                  rest. greyVISION links its verified public repo; the other
+                  two have no link.
+  P2A showreel    index.html has a native <details> disclosure (#showreel) with
+                  a poster-frame placeholder. No <video> yet, so no video
+                  bytes exist to load; it opens with JS off.
+  P2C press kit   press/index.html, one page, inline print CSS.
+
+Placeholder convention:
+  - A fact only grey can supply renders as amber mono text (`.ph`), never as
+    invented copy, a fake link, or a speculative number.
+  - The exact claim, number, permission or wording needed sits in an HTML
+    comment beginning `PLACEHOLDER(grey)`. One grep lists every gap:
+    `grep -rn 'PLACEHOLDER(grey)' --include=*.html .`
+  - The new pages publish no unsourced figures. The main page still carries
+    them; rewriting it is P2B and needs grey's approval of the softened copy.
+
+Still blocking, unchanged: everything in PHASE0_EVIDENCE.txt section 1, plus
+assets/work/ stills, the real reel cut and poster, the press-kit PDF, portrait,
+bios, CV, dated availability, technical requirements and non-GitHub profiles.
+
+======================================================================
 1. TOP THREE AND DEFINITION OF DONE
 ======================================================================
 
@@ -102,6 +141,9 @@ new ambient effects, and new playable demos. Do not fold those in silently.
 ======================================================================
 2. VERIFIED BASELINE
 ======================================================================
+
+This section describes `origin/main` only. For the unmerged build branch, see
+PRE-APPROVAL BUILD above.
 
 Repository and release:
   - origin/main: cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"

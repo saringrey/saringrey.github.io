@@ -4,7 +4,9 @@ Date: 2026-12-05
 Baseline: origin/main cb08fa7 "Build cybernetic corridor with decomposing cyberdeck"
 Plan: committed and pushed on origin/codex/corridor-model-decay
 Live root: https://saringrey.github.io/ - HTTP 200, checked 2026-12-05
-Scope: evidence only. No website edits, assets, or deployment.
+Scope: evidence only. Phase 0 made no website edits, assets, or deployment.
+  A later pre-approval build on the same branch did add site files; see
+  section 9. Nothing is merged to main or deployed.
 Access from another worktree:
   git fetch origin && git restore --source=origin/codex/corridor-model-decay -- PORTFOLIO_FOLLOWUPS.txt PHASE0_EVIDENCE.txt
 
@@ -14,6 +16,8 @@ STATUS KEY
   MISSING    No evidence in the repo, live site, or checked public source.
   NEEDS SARIN  Only Sarin can confirm the fact, permission, or status.
   PROPOSED   Safe default for an implementation choice; not approved.
+  BUILT-SHELL Structure exists in the pre-approval build (section 9); the
+              content still needs approval and nothing is deployed.
 
 ======================================================================
 1. PHASE 0 GATE
@@ -180,13 +184,15 @@ Phase 0 is NOT complete. The blocking gaps are:
   greyVISION/GreyVision/Resources/Splash.mp4
     10.8 s, 1320x2868, 60 fps, HEVC, 16.3 MB. Splash graphic, not UI proof.
 
+  BUILT (pre-approval, not deployed)
+  assets/og/              site card + three project cards, 1200x630
+  press/                  press-kit HTML shell (PDF not exported)
+  work/                   three case pages + work/case.css
+
   MISSING
-  assets/og/              site card + three project cards
   assets/showreel/        MP4, optional WebM, poster
   assets/press/           PDF, headshot, three stills
   assets/work/            case-page stills/clips
-  press/                  press-kit HTML source
-  work/                   three case-page directories
 
   No video, audio, or PDF is tracked locally. The existing flyby assets are
   production surface, not inputs for these follow-ups.
@@ -195,15 +201,17 @@ Phase 0 is NOT complete. The blocking gaps are:
 5. METADATA AND LINKS
 ======================================================================
 
-  Title/meta description: present (index.html:6-7).
-  Canonical/Open Graph/Twitter/JSON-LD: MISSING.
-  1200x630 site card: MISSING. Three project cards: MISSING.
+  Title/meta description: present.
+  Canonical/Open Graph/Twitter/JSON-LD: BUILT-SHELL on index.html and all
+    three case pages.
+  1200x630 site card: BUILT (assets/og/og-2026.jpg). Three project cards: BUILT.
   Outbound project/profile links: only https://github.com/saringrey and
     https://github.com/saringrey/greyVISION are verified; no other profiles.
   Contact: mailto:hellosarin@pm.me only.
   Internal anchors: #top, #transmission, #artifacts, #phantasm, #doctrine,
     #uplink, #sarinswarm, #greyos, #greyvision.
-  /press/, /work/sarinswarm/, /work/greyos/, /work/greyvision/: MISSING.
+  /press/, /work/sarinswarm/, /work/greyos/, /work/greyvision/: BUILT-SHELL on
+    the pre-approval branch; not deployed.
 
 ======================================================================
 6. DECISIONS
@@ -315,16 +323,56 @@ Phase 0 is NOT complete. The blocking gaps are:
 
   1. Mark each row VERIFIED, CANDIDATE, or MISSING as inputs arrive.
   2. Re-run the section 1 gate.
-  3. Create the implementation branch from origin/main, not the current
-     docs-only checkout. Bring both files from origin/codex/corridor-model-decay
-     with the access command at the top, or cherry-pick the plan commits.
+  3. The 2026-12-05 build pass ran on codex/corridor-model-decay itself, at the
+     user's direction, instead of a branch from origin/main. It is unmerged and
+     undeployed; origin/main is still cb08fa7. A later release branch should
+     start from origin/main and bring only the site files, not these two docs.
   4. Start P1 only after the site card, profile links, and availability are
      approved. Start P2A/P2B/P2C in parallel only when their specific inputs
      exist; capture must not block P2B/P2C.
 
-  The plan and this inventory are committed and pushed on
-  origin/codex/corridor-model-decay. That push carried these two files and
-  nothing else. No website edits, asset generation, or deployment was
-  performed for Phase 0.
+  The Phase 0 push carried these two files and nothing else: no website edits,
+  asset generation, or deployment. The later pre-approval build on the same
+  branch (section 9) did add site files, and still deployed nothing.
+
+======================================================================
+9. PRE-APPROVAL BUILD LEDGER (2026-12-05)
+======================================================================
+
+  Built on codex/corridor-model-decay at the user's direction. Not merged to
+  main, not deployed; the live site is unchanged.
+
+  Files added:
+    evidence.css                     showreel, case-link and press-link styles
+    assets/og/og-2026.jpg            site card, 1200x630, 80,715 bytes
+    assets/og/og-sarinswarm.jpg      project card, 1200x630, 88,049 bytes
+    assets/og/og-greyos.jpg          project card, 1200x630, 81,906 bytes
+    assets/og/og-greyvision.jpg      project card, 1200x630, 91,222 bytes
+    work/case.css                    shared case-page style
+    work/sarinswarm/index.html        case page
+    work/greyos/index.html            case page
+    work/greyvision/index.html        case page
+    press/index.html                 one-page press shell, inline print CSS
+
+  Files changed:
+    index.html                       canonical, OG/Twitter, JSON-LD, showreel
+                                     disclosure, case links, press links
+
+  Still missing, and marked in the pages: outcome lines; release status;
+  public/private proof wording; media permissions and redactions; claim
+  sources; "what broke" notes; bio; portrait; stills rights; CV/credits; dated
+  availability; technical requirements; non-GitHub profiles; showreel footage
+  and poster; press-kit PDF.
+
+  Conventions:
+    Rendered gaps carry class="ph" (amber mono). Source gaps are HTML comments
+    beginning PLACEHOLDER(grey). The new pages publish no unsourced figures;
+    the main page still carries them (P2B, needs grey).
+
+  Checked locally on 2026-12-05:
+    /, /press/ and /work/<project>/ return 200; every referenced asset
+    resolves; JSON-LD parses; cards are 1200x630 and under 1 MB; no horizontal
+    overflow at 390 px; no third-party subresources. Print preview, a real
+    card debugger, and device playback were NOT run.
 
 End of inventory.
