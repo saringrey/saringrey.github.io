@@ -4,7 +4,6 @@
   const rail = document.querySelector('.rail');
   const chapters = [
     { id: 'transmission', label: 'transmission' },
-    { id: 'flyby', label: 'flyby' },
     { id: 'artifacts', label: 'artifacts' },
     { id: 'phantasm', label: 'phantasm' },
     { id: 'doctrine', label: 'doctrine' },

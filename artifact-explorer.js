@@ -229,7 +229,7 @@ const index = document.querySelector('#work-index');
 
 if (index && typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function') {
   const section = index.closest('#artifacts');
-  const gallery = Array.from(section.querySelectorAll('.case__media, .pair figure'), (figure) => {
+  const gallery = Array.from(section.querySelectorAll('.case__media, .shots__shot, .pair figure'), (figure) => {
     const image = figure.querySelector('img');
 
     return {

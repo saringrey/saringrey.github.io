@@ -36,7 +36,7 @@
   pointer-events: none;
   color: var(--cyan);
   opacity: 0.82;
-  text-shadow: 1px 0 var(--violet), 0 0 7px rgba(111, 233, 255, 0.45);
+  text-shadow: 1px 0 var(--violet), 0 0 7px color-mix(in oklab, var(--cyan) 45%, transparent);
   -webkit-text-stroke: 0;
   white-space: inherit;
 }
@@ -52,9 +52,9 @@
   pointer-events: none;
   background: linear-gradient(180deg,
     transparent 10%,
-    rgba(111, 233, 255, 0.12) 42%,
-    rgba(169, 156, 255, 0.26) 50%,
-    rgba(255, 46, 99, 0.12) 58%,
+    color-mix(in oklab, var(--cyan) 12%, transparent) 42%,
+    color-mix(in oklab, var(--violet) 26%, transparent) 50%,
+    color-mix(in oklab, var(--blood) 12%, transparent) 58%,
     transparent 90%);
   mix-blend-mode: screen;
   opacity: 0;
@@ -107,7 +107,7 @@
 @media (min-width: 1100px) { .cipher-margin { display: flex; } }
 
 .cipher-margin__tag {
-  color: rgba(169, 156, 255, 0.32);
+  color: color-mix(in oklab, var(--violet) 32%, transparent);
   letter-spacing: 0.22em;
   margin-bottom: 2px;
 }
@@ -119,9 +119,9 @@
   white-space: nowrap;
   opacity: 0.8;
 }
-.cipher-margin__ln:nth-child(2) { color: rgba(169, 156, 255, 0.26); }
-.cipher-margin__ln:nth-child(3) { color: rgba(111, 233, 255, 0.18); }
-.cipher-margin__ln.cipher-typing { color: rgba(111, 233, 255, 0.42); }
+.cipher-margin__ln:nth-child(2) { color: color-mix(in oklab, var(--violet) 26%, transparent); }
+.cipher-margin__ln:nth-child(3) { color: color-mix(in oklab, var(--cyan) 18%, transparent); }
+.cipher-margin__ln.cipher-typing { color: color-mix(in oklab, var(--cyan) 42%, transparent); }
 
 @keyframes cipher-drop {
   0%, 90%, 96%, 100% { opacity: 0.8; }
@@ -159,8 +159,8 @@
 
 @media (min-width: 900px) { .cipher-hex { display: inline-flex; } }
 
-.cipher-hex__num { color: rgba(169, 156, 255, 0.45); }
-.cipher-hex__glyph { color: rgba(111, 233, 255, 0.32); }
+.cipher-hex__num { color: color-mix(in oklab, var(--violet) 45%, transparent); }
+.cipher-hex__glyph { color: color-mix(in oklab, var(--cyan) 32%, transparent); }
 
 .cipher-hex__cursor {
   width: 0.5em;

@@ -1,0 +1,311 @@
+/* ============================================================
+   signal descent — pinned WebGL valley of live code, models rush
+   the lens and detonate. Only shown once signal-descent.js has a
+   WebGL2 context (html.has-descent). Decorative: aria-hidden.
+   ============================================================ */
+
+.descent {
+  display: none;
+}
+
+html.has-descent .descent {
+  display: block;
+  position: relative;
+  height: 340svh;
+  --descent-p: 0;
+  --descent-kick: 0;
+  --descent-loss: 0;
+}
+
+html.has-descent .descent.is-still {
+  height: 86svh;
+}
+
+.descent__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--void);
+  border-block: 1px solid var(--line);
+}
+
+.descent.is-still .descent__stage {
+  position: relative;
+  height: 86svh;
+}
+
+.descent__gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: auto;
+}
+
+/* ---------- HUD ---------- */
+.descent__hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: lowercase;
+  color: rgba(236, 231, 221, 0.62);
+}
+
+.descent__kicker {
+  position: absolute;
+  left: var(--pad);
+  margin: 0;
+}
+
+.descent__kicker {
+  top: clamp(78px, 12vh, 120px);
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+}
+
+.descent__kicker span {
+  color: var(--violet);
+}
+
+
+.descent__cap {
+  position: absolute;
+  left: var(--pad);
+  bottom: clamp(70px, 12vh, 120px);
+  display: grid;
+  gap: 0.6em;
+  max-width: min(84vw, 760px);
+}
+
+.descent__cap-id {
+  color: var(--cyan);
+  font-size: 0.62rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.descent__cap-text {
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 4.4vw, 4.4rem);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  text-transform: none;
+  color: var(--bone);
+  text-shadow:
+    calc(var(--descent-kick) * 6px + 1px) 0 color-mix(in oklab, var(--blood) 55%, transparent),
+    calc(var(--descent-kick) * -6px - 1px) 0 color-mix(in oklab, var(--cyan) 55%, transparent);
+}
+
+.descent__hud.is-swap .descent__cap {
+  animation: descent-swap 0.52s steps(6) both;
+}
+
+.descent__term {
+  position: absolute;
+  right: var(--pad);
+  top: clamp(78px, 12vh, 120px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: min(36ch, 40vw);
+  display: grid;
+  gap: 0.35em;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.descent__term li {
+  opacity: 0;
+  translate: 8px 0;
+  transition: opacity 0.2s linear, translate 0.3s var(--ease);
+  color: rgba(236, 231, 221, 0.55);
+}
+
+.descent__term li.is-on {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.descent__term li:is([data-src^="[fail]"], [data-src^="--"]) {
+  color: var(--blood);
+}
+
+.descent__term li[data-src^="[warn]"] {
+  color: var(--acid);
+}
+
+.descent__meter {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: clamp(18px, 3.4vh, 36px);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.descent__bar {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: rgba(236, 231, 221, 0.16);
+  overflow: hidden;
+}
+
+.descent__bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--violet);
+  box-shadow: 0 0 9px color-mix(in oklab, var(--violet) 60%, transparent);
+  transform: scaleX(var(--descent-p));
+  transform-origin: left;
+}
+
+/* corrosion near the playhead */
+.descent__bar::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: calc(var(--descent-p) * 100% - 60px);
+  width: 60px;
+  background: repeating-linear-gradient(90deg, var(--void) 0 3px, transparent 3px 7px, var(--void) 7px 8px, transparent 8px 13px);
+  animation: descent-corrode 0.6s steps(3) infinite;
+}
+
+.descent__count,
+.descent__depth {
+  min-width: 10ch;
+  color: rgba(236, 231, 221, 0.5);
+}
+
+.descent__reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(80px, 11vw, 160px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid color-mix(in oklab, var(--violet) 25%, transparent);
+  border-radius: 50%;
+  scale: calc(1 + var(--descent-kick) * 1.8);
+  opacity: calc(0.5 - var(--descent-kick) * 0.4);
+  animation: descent-reticle 5.9s var(--ease) infinite;
+}
+
+.descent__reticle::before,
+.descent__reticle::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in oklab, var(--violet) 50%, transparent);
+}
+
+.descent__reticle::before {
+  left: 50%;
+  top: -14px;
+  bottom: -14px;
+  width: 1px;
+  clip-path: polygon(0 0, 100% 0, 100% 12%, 0 12%, 0 88%, 100% 88%, 100% 100%, 0 100%);
+}
+
+.descent__reticle::after {
+  top: 50%;
+  left: -14px;
+  right: -14px;
+  height: 1px;
+  clip-path: polygon(0 0, 12% 0, 12% 100%, 0 100%, 0 0, 88% 0, 100% 0, 100% 100%, 88% 100%);
+}
+
+/* ---------- SIGNAL LOST ---------- */
+.descent__loss {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: clamp(2.6rem, 11vw, 11rem);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--bone);
+  opacity: var(--descent-loss);
+  mix-blend-mode: difference;
+  clip-path: inset(calc(50% - var(--descent-loss) * 50%) 0);
+}
+
+.descent__loss::before,
+.descent__loss::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.descent__loss::before {
+  color: var(--blood);
+  clip-path: inset(18% 0 58% 0);
+  animation: descent-loss-a 0.9s steps(2) infinite;
+}
+
+.descent__loss::after {
+  color: var(--cyan);
+  clip-path: inset(62% 0 12% 0);
+  animation: descent-loss-b 1.3s steps(2) infinite;
+}
+
+.descent.is-still .descent__loss,
+.descent.is-still .descent__reticle {
+  display: none;
+}
+
+@keyframes descent-swap {
+  0% { clip-path: inset(0 100% 0 0); translate: 12px 0; filter: blur(2px); }
+  40% { clip-path: inset(0 30% 0 0); translate: -6px 0; }
+  60% { clip-path: inset(40% 0 20% 0); translate: 4px 0; }
+  100% { clip-path: inset(0); translate: 0 0; filter: none; }
+}
+
+
+@keyframes descent-corrode {
+  0% { translate: 0 0; }
+  50% { translate: 6px 0; }
+  100% { translate: -4px 0; }
+}
+
+@keyframes descent-reticle {
+  0%, 100% { rotate: 0deg; }
+  50% { rotate: 90deg; }
+}
+
+@keyframes descent-loss-a {
+  0% { translate: -0.06em 0; }
+  50% { translate: 0.04em 0; }
+}
+
+@keyframes descent-loss-b {
+  0% { translate: 0.05em 0; }
+  50% { translate: -0.08em 0; }
+}
+
+@media (max-width: 760px) {
+  html.has-descent .descent { height: 300svh; }
+  .descent__term { display: none; }
+}
+
+html[data-motion="reduced"] .descent__hud *,
+html[data-motion="reduced"] .descent__hud *::before,
+html[data-motion="reduced"] .descent__hud *::after {
+  animation: none !important;
+  transition: none !important;
+}

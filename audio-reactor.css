@@ -1,7 +1,7 @@
 .hero__intro { display: grid; justify-items: start; gap: 10px; }
 #phantasm-audio { margin-top: 8px; }
 #audio-trigger:empty, #phantasm-audio:empty { display: none; }
-.audio-trigger { border-color: #a99cff6b; }
+.audio-trigger { border-color: color-mix(in oklab, var(--violet) 42%, transparent); }
 .audio-trigger--compact { min-height: 32px; }
 .audio-trigger:hover .audio-meter--compact { filter: drop-shadow(0 0 4px var(--violet)); }
 .audio-meter--compact { display: inline-block; flex: 0 0 auto; width: 25px; height: 15px; }
@@ -13,7 +13,7 @@
   display: flex;
   padding: 4px;
   background: #0b0a11ef;
-  border: 1px solid #a99cff65;
+  border: 1px solid color-mix(in oklab, var(--violet) 39.6%, transparent);
   box-shadow: 0 4px 24px #07070aac;
 }
 .audio-live__open { border-color: transparent; background: none; }
@@ -38,8 +38,8 @@ html[data-motion="reduced"] .audio-edges { display: none; }
   padding: 0;
   color: var(--bone);
   background: #0b0a11;
-  border: 1px solid #a99cff9c;
-  box-shadow: 0 30px 120px #000, 0 0 80px #a99cff2c;
+  border: 1px solid color-mix(in oklab, var(--violet) 61.2%, transparent);
+  box-shadow: 0 30px 120px #000, 0 0 80px color-mix(in oklab, var(--violet) 17.3%, transparent);
   overscroll-behavior: contain;
 }
 .audio-dialog[open] { animation: index-arrive .38s var(--ease) both; }
@@ -52,8 +52,8 @@ html[data-motion="reduced"] .audio-edges { display: none; }
   min-width: 0;
   border: 1px solid var(--line);
   background:
-    repeating-linear-gradient(0deg, #a99cff0a 0 1px, transparent 1px 18px),
-    repeating-linear-gradient(90deg, #a99cff0a 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--violet) 3.9%, transparent) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--violet) 3.9%, transparent) 0 1px, transparent 1px 18px),
     radial-gradient(ellipse at 50% 100%, #221941, transparent 84%), #07070d;
 }
 .audio-dialog__signal .audio-meter { display: block; width: 100%; height: clamp(68px, 19vh, 188px); }

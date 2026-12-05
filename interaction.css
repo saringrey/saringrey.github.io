@@ -1,4 +1,6 @@
 html { scroll-behavior: smooth; }
+/* the inertial engine owns eased travel; native smoothing would fight it */
+html.has-smooth-scroll { scroll-behavior: auto !important; }
 main[id], section[id], article[id] { scroll-margin-top: 64px; }
 
 :where(a, button, input, [tabindex="0"]):focus-visible {
@@ -44,7 +46,7 @@ main[id], section[id], article[id] { scroll-margin-top: 64px; }
   border-color: var(--violet);
   background: #171324;
   color: var(--violet);
-  box-shadow: inset 0 -2px 0 rgba(169, 156, 255, .28);
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--violet) 28%, transparent);
 }
 
 .signal-button[aria-pressed="true"] {
@@ -82,7 +84,7 @@ main[id], section[id], article[id] { scroll-margin-top: 64px; }
   max-width: none;
   max-height: min(86dvh, 850px);
   padding: 0;
-  border: 1px solid rgba(169, 156, 255, .63);
+  border: 1px solid color-mix(in oklab, var(--violet) 63%, transparent);
   background: #0e0c15;
   color: var(--bone);
   text-transform: none;
@@ -133,7 +135,7 @@ html.has-cursor dialog button, html.has-cursor dialog a { cursor: pointer; }
 
 .site-index__links a:hover, .site-index__links a:focus-visible {
   padding-inline: 12px;
-  background: rgba(169, 156, 255, .1);
+  background: color-mix(in oklab, var(--violet) 10%, transparent);
   color: var(--violet);
 }
 
@@ -226,7 +228,7 @@ html.has-cursor dialog button, html.has-cursor dialog a { cursor: pointer; }
   border: 1px solid currentColor;
   background: linear-gradient(currentColor, currentColor) center / 13px 1px no-repeat,
     linear-gradient(currentColor, currentColor) center / 1px 13px no-repeat;
-  box-shadow: 0 0 13px rgba(169, 156, 255, .4);
+  box-shadow: 0 0 13px color-mix(in oklab, var(--violet) 40%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity .28s;
@@ -244,7 +246,7 @@ html.has-cursor dialog button, html.has-cursor dialog a { cursor: pointer; }
 }
 .mosh[data-pass="tear"]::after { background: repeating-linear-gradient(0deg, transparent 0 9px, #765ed3 10px 11px, transparent 12px 24px); }
 .mosh[data-pass="sort"]::after { background: repeating-linear-gradient(0deg, transparent 0 4px, #b5a2f0 5px 6px, transparent 7px 8px); }
-.mosh[data-pass="echo"]::after { background: repeating-radial-gradient(circle at var(--mosh-x, 48%) var(--mosh-y, 46%), transparent 0 20px, #a99cff 21px 22px, transparent 23px 50px); }
+.mosh[data-pass="echo"]::after { background: repeating-radial-gradient(circle at var(--mosh-x, 48%) var(--mosh-y, 46%), transparent 0 20px, var(--violet) 21px 22px, transparent 23px 50px); }
 
 .uplink__contact { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: clamp(26px, 4vw, 54px); }
 .uplink__contact .uplink__addr { margin-bottom: 0; }

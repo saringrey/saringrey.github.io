@@ -1,7 +1,7 @@
 /* ============================================================
-   scroll cinema — hero camera push, parallax, clip reveals
-   The 3D corridor lives in flyby.css. Every rule here is scoped to
-   html.has-scroll-cinema, which is only set while motion is on.
+   scroll cinema — camera push, parallax, clip reveals
+   Noomo-class choreography built from native scroll. Every rule here is
+   scoped to html.has-scroll-cinema, which is only set while motion is on.
    ============================================================ */
 
 /* ---------- hero: the page pushes through the title ---------- */

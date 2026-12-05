@@ -22,13 +22,13 @@
 .tags li.toy-tag-match {
   border-color: var(--violet);
   color: var(--violet);
-  box-shadow: 0 0 12px rgba(169, 156, 255, 0.18);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--violet) 18%, transparent);
 }
 
 .tx__tags li.toy-tag-match {
   border-color: var(--cyan);
   color: var(--cyan);
-  box-shadow: 0 0 12px rgba(111, 233, 255, 0.16);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--cyan) 16%, transparent);
 }
 
 .tags li.toy-tag-dim,
@@ -75,12 +75,12 @@
 .toy-doc .doc__col.toy-overclock {
   background-color: #0d0d15;
   background-image:
-    radial-gradient(ellipse at 78% 12%, rgba(111, 233, 255, 0.1), transparent 56%),
-    repeating-linear-gradient(90deg, rgba(169, 156, 255, 0.05) 0 1px, transparent 1px 29px);
+    radial-gradient(ellipse at 78% 12%, color-mix(in oklab, var(--cyan) 10%, transparent), transparent 56%),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--violet) 5%, transparent) 0 1px, transparent 1px 29px);
   box-shadow:
-    inset 0 0 0 1px rgba(169, 156, 255, 0.55),
-    inset 0 0 60px rgba(169, 156, 255, 0.12),
-    0 0 26px rgba(169, 156, 255, 0.14);
+    inset 0 0 0 1px color-mix(in oklab, var(--violet) 55%, transparent),
+    inset 0 0 60px color-mix(in oklab, var(--violet) 12%, transparent),
+    0 0 26px color-mix(in oklab, var(--violet) 14%, transparent);
 }
 
 .toy-doc .doc__col.toy-overclock .doc__n { -webkit-text-stroke-color: var(--violet); }
@@ -131,11 +131,11 @@
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(111, 233, 255, 0.05) 38%,
-    rgba(111, 233, 255, 0.16) 47%,
+    color-mix(in oklab, var(--cyan) 5%, transparent) 38%,
+    color-mix(in oklab, var(--cyan) 16%, transparent) 47%,
     rgba(236, 231, 221, 0.26) 50%,
-    rgba(111, 233, 255, 0.16) 53%,
-    rgba(111, 233, 255, 0.05) 62%,
+    color-mix(in oklab, var(--cyan) 16%, transparent) 53%,
+    color-mix(in oklab, var(--cyan) 5%, transparent) 62%,
     transparent 100%
   );
   transition: translate 1.15s var(--ease), opacity 0.35s var(--ease);
@@ -151,7 +151,7 @@
 .toy-uplink .uplink__sigil {
   opacity: calc(0.14 + var(--toy-charge, 0) * 0.2);
   filter:
-    drop-shadow(0 0 calc(60px + var(--toy-charge, 0) * 60px) rgba(169, 156, 255, 0.55))
+    drop-shadow(0 0 calc(60px + var(--toy-charge, 0) * 60px) color-mix(in oklab, var(--violet) 55%, transparent))
     brightness(calc(1 + var(--toy-charge, 0) * 0.55))
     saturate(calc(1 + var(--toy-charge, 0) * 0.4));
   transition: opacity 0.35s var(--ease), filter 0.35s var(--ease);
@@ -172,8 +172,8 @@
   mix-blend-mode: screen;
   background: radial-gradient(
     circle,
-    rgba(111, 233, 255, 0.16),
-    rgba(169, 156, 255, 0.1) 42%,
+    color-mix(in oklab, var(--cyan) 16%, transparent),
+    color-mix(in oklab, var(--violet) 10%, transparent) 42%,
     transparent 68%
   );
   transition: opacity 0.35s var(--ease);
@@ -190,7 +190,7 @@ html[data-motion="reduced"] .toy-scan { display: none; }
 
 html[data-motion="reduced"] .toy-uplink .uplink__sigil {
   opacity: 0.14;
-  filter: drop-shadow(0 0 60px rgba(169, 156, 255, 0.5));
+  filter: drop-shadow(0 0 60px color-mix(in oklab, var(--violet) 50%, transparent));
   transition: none;
 }
 
@@ -214,7 +214,7 @@ html[data-motion="reduced"] .toy-doc .doc__col.toy-overclock .doc__n::before {
 
   .toy-uplink .uplink__sigil {
     opacity: 0.14;
-    filter: drop-shadow(0 0 60px rgba(169, 156, 255, 0.5));
+    filter: drop-shadow(0 0 60px color-mix(in oklab, var(--violet) 50%, transparent));
     transition: none;
   }
 

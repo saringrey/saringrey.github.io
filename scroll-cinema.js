@@ -1,6 +1,7 @@
-/* Scroll cinema — hero camera push, media parallax and clip reveals.
-   The 3D corridor is a separate module (flyby.js). Everything here is
-   decoration: content is fully readable with this module absent. */
+/* Scroll cinema — hero camera push, media parallax and clip reveals. The
+   pinned horizontal reel was replaced by signal-descent.js (Z fly-past).
+   Everything here is decoration: content is fully readable with the module
+   absent or reduced motion on. */
 (() => {
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -53,17 +54,26 @@
       return;
     }
 
+    // A [data-split] heading starts fully clipped (clip-path inset 100%), and
+    // Chrome counts a target's own clip-path, so it would never intersect.
+    // Watch its parent instead and reveal the heading through that proxy.
     revealObserver?.disconnect();
+    const proxies = new Map();
     revealObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.classList.add('is-cine-in');
+        for (const target of proxies.get(entry.target) || []) target.classList.add('is-cine-in');
+        proxies.delete(entry.target);
         revealObserver.unobserve(entry.target);
       }
     }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
 
     targets.forEach((target) => {
-      if (!target.classList.contains('is-cine-in')) revealObserver.observe(target);
+      if (target.classList.contains('is-cine-in')) return;
+      const watch = target.matches('[data-split]') && target.parentElement ? target.parentElement : target;
+      if (!proxies.has(watch)) proxies.set(watch, []);
+      proxies.get(watch).push(target);
+      revealObserver.observe(watch);
     });
   }
 

@@ -18,8 +18,8 @@
 /* the ring warms with speed (--ix-sp set from the trail energy) */
 html.ix-fine .cursor__ring {
   box-shadow:
-    0 0 calc(var(--ix-sp, 0) * 26px) rgba(111, 233, 255, calc(var(--ix-sp, 0) * 0.55)),
-    inset 0 0 calc(var(--ix-sp, 0) * 12px) rgba(169, 156, 255, calc(var(--ix-sp, 0) * 0.5));
+    0 0 calc(var(--ix-sp, 0) * 26px) color-mix(in oklab, var(--cyan) calc(calc(var(--ix-sp, 0) * 0.55) * 100%), transparent),
+    inset 0 0 calc(var(--ix-sp, 0) * 12px) color-mix(in oklab, var(--violet) calc(calc(var(--ix-sp, 0) * 0.5) * 100%), transparent);
   border-color: rgba(236, 231, 221, calc(0.5 + var(--ix-sp, 0) * 0.5));
 }
 html.ix-fine .cursor.is-hover .cursor__ring { border-color: var(--violet); }
@@ -38,7 +38,7 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
   transition: opacity 0.35s var(--ease, ease);
   background:
     radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(169, 156, 255, 0.17), rgba(111, 233, 255, 0.05) 38%, transparent 62%);
+      color-mix(in oklab, var(--violet) 17%, transparent), color-mix(in oklab, var(--cyan) 5%, transparent) 38%, transparent 62%);
   mix-blend-mode: screen;
 }
 
@@ -51,7 +51,7 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
   border-radius: inherit;
   background:
     radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(111, 233, 255, 0.95), rgba(169, 156, 255, 0.55) 34%, transparent 64%);
+      color-mix(in oklab, var(--cyan) 95%, transparent), color-mix(in oklab, var(--violet) 55%, transparent) 34%, transparent 64%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -71,7 +71,7 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
 .ix-spot__glare {
   position: absolute;
   inset: -40% -60%;
-  background: linear-gradient(105deg, transparent 42%, rgba(236, 231, 221, 0.1) 48%, rgba(111, 233, 255, 0.14) 50%, transparent 56%);
+  background: linear-gradient(105deg, transparent 42%, rgba(236, 231, 221, 0.1) 48%, color-mix(in oklab, var(--cyan) 14%, transparent) 50%, transparent 56%);
   transform: translateX(-70%);
   opacity: 0;
 }
@@ -85,7 +85,7 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
 }
 
 .doc__col.ix-spotted:hover .doc__n {
-  text-shadow: -1px 0 rgba(255, 46, 99, 0.35), 1px 0 rgba(111, 233, 255, 0.35);
+  text-shadow: -1px 0 color-mix(in oklab, var(--blood) 35%, transparent), 1px 0 color-mix(in oklab, var(--cyan) 35%, transparent);
 }
 
 /* ---------- magnets ---------- */
@@ -94,9 +94,9 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
   will-change: translate;
 }
 .nav__links a.ix-mag--on,
-.foot__row a.ix-mag--on { color: var(--bone); text-shadow: 0 0 14px rgba(169, 156, 255, 0.6); }
+.foot__row a.ix-mag--on { color: var(--bone); text-shadow: 0 0 14px color-mix(in oklab, var(--violet) 60%, transparent); }
 .cue.ix-mag--on .cue__line { box-shadow: 0 0 10px var(--violet); }
-.uplink__addr.ix-mag--on { text-shadow: 0 0 18px rgba(169, 156, 255, 0.55); }
+.uplink__addr.ix-mag--on { text-shadow: 0 0 18px color-mix(in oklab, var(--violet) 55%, transparent); }
 
 /* ---------- image trail over the artifact index ---------- */
 .ix-itrail {
@@ -114,7 +114,7 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
   aspect-ratio: 4 / 5;
   opacity: 0;
   overflow: hidden;
-  border: 1px solid rgba(169, 156, 255, 0.35);
+  border: 1px solid color-mix(in oklab, var(--violet) 35%, transparent);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(0.4);
 }
@@ -128,7 +128,7 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
   filter: grayscale(1) contrast(1.6) brightness(1.1);
   mix-blend-mode: screen;
 }
-.ix-itrail__item.is-mosh { background: linear-gradient(135deg, rgba(169, 156, 255, 0.55), rgba(111, 233, 255, 0.35)); }
+.ix-itrail__item.is-mosh { background: linear-gradient(135deg, color-mix(in oklab, var(--violet) 55%, transparent), color-mix(in oklab, var(--cyan) 35%, transparent)); }
 .ix-itrail__item.is-on { animation: ix-trail 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
 
 @keyframes ix-trail {
@@ -166,12 +166,12 @@ html.ix-fine .cursor__dot { box-shadow: 0 0 calc(4px + var(--ix-sp, 0) * 10px) v
   background: linear-gradient(90deg, transparent, var(--violet) 30%, var(--cyan) 70%, transparent);
   opacity: var(--ix-prox, 0);
   transform: scaleX(calc(0.2 + var(--ix-prox, 0) * 0.8));
-  box-shadow: 0 0 12px rgba(169, 156, 255, 0.6);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--violet) 60%, transparent);
 }
 html.ix-fine .index__title,
 html.ix-fine .artifact-explorer__name {
   letter-spacing: calc(-0.035em + var(--ix-prox, 0) * 0.035em);
-  text-shadow: 0 0 calc(var(--ix-prox, 0) * 26px) rgba(169, 156, 255, calc(var(--ix-prox, 0) * 0.45));
+  text-shadow: 0 0 calc(var(--ix-prox, 0) * 26px) color-mix(in oklab, var(--violet) calc(calc(var(--ix-prox, 0) * 0.45) * 100%), transparent);
 }
 html.ix-fine .index__num,
 html.ix-fine .artifact-explorer__number {
@@ -217,7 +217,7 @@ html.ix-fine .artifact-explorer__number {
   pointer-events: none;
   opacity: 0;
   background:
-    conic-gradient(from 90deg at 50% 50%, rgba(169, 156, 255, 0.85) 25%, transparent 0 50%, rgba(111, 233, 255, 0.7) 0 75%, transparent 0)
+    conic-gradient(from 90deg at 50% 50%, color-mix(in oklab, var(--violet) 85%, transparent) 25%, transparent 0 50%, color-mix(in oklab, var(--cyan) 70%, transparent) 0 75%, transparent 0)
     0 0 / 4px 4px;
 }
 .ix-tag.ix-pop {
@@ -319,7 +319,7 @@ html.has-cursor .ix-hud__mark { cursor: none; }
 }
 .ix-hud__lbl b { font-weight: 400; color: var(--violet); }
 
-.ix-hud__mark.is-past .ix-hud__tick { background: rgba(169, 156, 255, 0.7); }
+.ix-hud__mark.is-past .ix-hud__tick { background: color-mix(in oklab, var(--violet) 70%, transparent); }
 .ix-hud__mark.is-active { color: var(--bone); }
 .ix-hud__mark.is-active .ix-hud__tick {
   width: 24px;

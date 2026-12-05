@@ -131,7 +131,7 @@
     mx = event.clientX;
     my = event.clientY;
     const target = event.target;
-    const nativeCursor = target.closest('dialog, input, textarea, select, #mosh-wrap, #flyby-canvas');
+    const nativeCursor = target.closest('dialog, input, textarea, select, #mosh-wrap');
     if (nativeCursor) root.classList.remove('has-cursor');
     else if (!root.classList.contains('has-cursor')) {
       cx = mx;

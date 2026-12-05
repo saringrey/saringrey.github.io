@@ -20,18 +20,18 @@
 .tx-nz {
   color: var(--violet);
   opacity: 0.72;
-  text-shadow: 0 0 8px rgba(169, 156, 255, 0.55);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--violet) 55%, transparent);
 }
 .tx-dhost:hover .tx-nz,
-.cap .tx-nz { color: var(--cyan); text-shadow: 0 0 8px rgba(111, 233, 255, 0.5); }
+.cap .tx-nz { color: var(--cyan); text-shadow: 0 0 8px color-mix(in oklab, var(--cyan) 50%, transparent); }
 .nav__links .tx-d { white-space: nowrap; }
 
 /* ---------- GlitchText: hero title ---------- */
 .hero__title {
   --tx-rgb: 0;
   text-shadow:
-    calc(var(--tx-rgb) * -9px) 0 rgba(255, 46, 99, calc(var(--tx-rgba, 0) * 0.7)),
-    calc(var(--tx-rgb) * 9px) 0 rgba(111, 233, 255, calc(var(--tx-rgba, 0) * 0.7));
+    calc(var(--tx-rgb) * -9px) 0 color-mix(in oklab, var(--blood) calc(calc(var(--tx-rgba, 0) * 0.7) * 100%), transparent),
+    calc(var(--tx-rgb) * 9px) 0 color-mix(in oklab, var(--cyan) calc(calc(var(--tx-rgba, 0) * 0.7) * 100%), transparent);
 }
 .hero__title .wt--out { text-shadow: none; }
 
@@ -109,7 +109,7 @@ html.tx-on .out .wd,
 html.tx-on .out:not(:has(.wd)) {
   background: linear-gradient(105deg,
     transparent 0%, transparent 38%,
-    rgba(169, 156, 255, 0.55) 46%, rgba(111, 233, 255, 0.85) 50%, rgba(169, 156, 255, 0.55) 54%,
+    color-mix(in oklab, var(--violet) 55%, transparent) 46%, color-mix(in oklab, var(--cyan) 85%, transparent) 50%, color-mix(in oklab, var(--violet) 55%, transparent) 54%,
     transparent 62%, transparent 100%);
   background-size: 260% 100%;
   -webkit-background-clip: text;
@@ -127,7 +127,7 @@ html.tx-on .out:not(:has(.wd)) {
   color: rgba(236, 231, 221, 0.5);
 }
 .tx-rot__vis { display: inline-flex; align-items: center; gap: 0.9em; }
-.tx-rot__pre { color: rgba(169, 156, 255, 0.85); }
+.tx-rot__pre { color: color-mix(in oklab, var(--violet) 85%, transparent); }
 .tx-rot__box {
   position: relative;
   display: inline-block;
@@ -135,12 +135,12 @@ html.tx-on .out:not(:has(.wd)) {
   line-height: 1.9em;
   padding: 0 0.7em;
   overflow: hidden;
-  border: 1px solid rgba(111, 233, 255, 0.35);
-  background: rgba(111, 233, 255, 0.06);
+  border: 1px solid color-mix(in oklab, var(--cyan) 35%, transparent);
+  background: color-mix(in oklab, var(--cyan) 6%, transparent);
   color: var(--cyan);
   box-sizing: content-box;
   transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-  box-shadow: 0 0 18px rgba(111, 233, 255, 0.12) inset;
+  box-shadow: 0 0 18px color-mix(in oklab, var(--cyan) 12%, transparent) inset;
 }
 .tx-rot__w {
   position: absolute;
@@ -176,8 +176,8 @@ html.tx-on .out:not(:has(.wd)) {
 .ticker, .foot__marquee { --tx-sv: 0; }
 .ticker .tx-vel span {
   text-shadow:
-    calc(var(--tx-sv) * -6px) 0 rgba(255, 46, 99, calc(var(--tx-sv) * 0.8)),
-    calc(var(--tx-sv) * 6px) 0 rgba(111, 233, 255, calc(var(--tx-sv) * 0.8));
+    calc(var(--tx-sv) * -6px) 0 color-mix(in oklab, var(--blood) calc(calc(var(--tx-sv) * 0.8) * 100%), transparent),
+    calc(var(--tx-sv) * 6px) 0 color-mix(in oklab, var(--cyan) calc(calc(var(--tx-sv) * 0.8) * 100%), transparent);
 }
 .ticker .tx-vel i,
 .foot__marquee .tx-vel i { display: inline-block; rotate: calc(var(--tx-sv) * 180deg); }
@@ -195,8 +195,8 @@ html.tx-on .out:not(:has(.wd)) {
   will-change: transform;
   color: color-mix(in srgb, var(--cyan) calc(var(--pp) * 85%), var(--tx-base));
   text-shadow:
-    calc(var(--pp) * -5px) 0 rgba(255, 46, 99, calc(var(--pp) * 0.55)),
-    calc(var(--pp) * 5px) 0 rgba(111, 233, 255, calc(var(--pp) * 0.55));
+    calc(var(--pp) * -5px) 0 color-mix(in oklab, var(--blood) calc(calc(var(--pp) * 0.55) * 100%), transparent),
+    calc(var(--pp) * 5px) 0 color-mix(in oklab, var(--cyan) calc(calc(var(--pp) * 0.55) * 100%), transparent);
 }
 .tx-pressure .uplink__chan .tx-pi {
   color: color-mix(in srgb, var(--cyan) calc(var(--sh) * 70%),
@@ -234,7 +234,7 @@ html.tx-on .out:not(:has(.wd)) {
 }
 .tx-orb__track {
   fill: none;
-  stroke: rgba(169, 156, 255, calc(0.18 + var(--tx-ob) * 0.5));
+  stroke: color-mix(in oklab, var(--violet) calc(calc(0.18 + var(--tx-ob) * 0.5) * 100%), transparent);
   stroke-width: 1;
   stroke-dasharray: 2 6;
 }
@@ -242,7 +242,7 @@ html.tx-on .out:not(:has(.wd)) {
   font-family: var(--mono);
   font-size: clamp(16px, 1.5vw, 22px);
   color: var(--violet);
-  text-shadow: 0 0 calc(10px + var(--tx-ob) * 20px) rgba(169, 156, 255, 0.8);
+  text-shadow: 0 0 calc(10px + var(--tx-ob) * 20px) color-mix(in oklab, var(--violet) 80%, transparent);
   transition: color 0.3s;
 }
 .tx-orb:hover text { fill: var(--cyan); }
@@ -252,14 +252,14 @@ html.tx-on .out:not(:has(.wd)) {
 .tx-term {
   margin-top: clamp(18px, 2.4vw, 30px);
   max-width: 46ch;
-  border: 1px solid rgba(169, 156, 255, 0.22);
-  background: linear-gradient(180deg, rgba(169, 156, 255, 0.06), rgba(7, 7, 10, 0.75));
+  border: 1px solid color-mix(in oklab, var(--violet) 22%, transparent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--violet) 6%, transparent), rgba(7, 7, 10, 0.75));
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.04em;
   line-height: 1.75;
   color: rgba(236, 231, 221, 0.72);
-  box-shadow: 0 0 40px rgba(169, 156, 255, 0.06), inset 0 0 0 1px rgba(7, 7, 10, 0.6);
+  box-shadow: 0 0 40px color-mix(in oklab, var(--violet) 6%, transparent), inset 0 0 0 1px rgba(7, 7, 10, 0.6);
   position: relative;
   overflow: hidden;
 }
@@ -275,7 +275,7 @@ html.tx-on .out:not(:has(.wd)) {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border-bottom: 1px solid rgba(169, 156, 255, 0.16);
+  border-bottom: 1px solid color-mix(in oklab, var(--violet) 16%, transparent);
   font-size: 8.5px;
   letter-spacing: 0.22em;
   text-transform: uppercase;

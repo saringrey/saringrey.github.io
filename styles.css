@@ -115,7 +115,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 .fx--vignette {
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(169, 156, 255, 0.09), transparent 55%),
+    radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--violet) 9%, transparent), transparent 55%),
     radial-gradient(100% 100% at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.55) 100%);
 }
 
@@ -238,7 +238,7 @@ html.has-cursor button { cursor: none; }
   width: 62px;
   height: 62px;
   border-color: var(--violet);
-  background: rgba(169, 156, 255, 0.12);
+  background: color-mix(in oklab, var(--violet) 12%, transparent);
 }
 
 .cursor.is-view .cursor__ring {
@@ -360,7 +360,7 @@ html.has-cursor button { cursor: none; }
 .nav__links a i {
   font-style: normal;
   font-size: 8px;
-  color: rgba(169, 156, 255, 0.55);
+  color: color-mix(in oklab, var(--violet) 55%, transparent);
   transform: translateY(-2px);
 }
 .nav__links a::after {
@@ -468,7 +468,7 @@ html.has-cursor button { cursor: none; }
   width: 90vw;
   height: 70vh;
   transform: translate(-50%, -50%);
-  background: radial-gradient(50% 50% at 50% 50%, rgba(169, 156, 255, 0.16), transparent 70%);
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in oklab, var(--violet) 16%, transparent), transparent 70%);
   filter: blur(20px);
   z-index: 0;
   pointer-events: none;
@@ -520,7 +520,7 @@ html.has-cursor button { cursor: none; }
   opacity: 0.5;
   transform: translate3d(14px, -10px, 0) scale(1.03);
   mix-blend-mode: screen;
-  filter: drop-shadow(0 0 34px rgba(169, 156, 255, 0.55));
+  filter: drop-shadow(0 0 34px color-mix(in oklab, var(--violet) 55%, transparent));
   animation: sigilFloat 9s ease-in-out infinite;
 }
 
@@ -798,7 +798,7 @@ html.has-cursor button { cursor: none; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, rgba(169, 156, 255, 0.18) 48%, transparent 52%);
+  background: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--violet) 18%, transparent) 48%, transparent 52%);
   background-size: 100% 220px;
   animation: scanpass 6.5s linear infinite;
   mix-blend-mode: screen;
@@ -914,7 +914,7 @@ html.has-cursor button { cursor: none; }
   letter-spacing: -0.06em;
   white-space: nowrap;
   color: var(--bone);
-  text-shadow: 0 0 120px rgba(169, 156, 255, 0.25);
+  text-shadow: 0 0 120px color-mix(in oklab, var(--violet) 25%, transparent);
   backface-visibility: hidden;
   will-change: transform, opacity;
 }
@@ -1009,7 +1009,7 @@ html.has-cursor button { cursor: none; }
   inset: 0 -14px;
   z-index: -1;
   opacity: 0;
-  background: linear-gradient(90deg, rgba(169, 156, 255, 0.14), rgba(169, 156, 255, 0.02) 55%, transparent 85%);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--violet) 14%, transparent), color-mix(in oklab, var(--violet) 2%, transparent) 55%, transparent 85%);
   transition: opacity 0.4s;
 }
 .index__row:hover::before { opacity: 1; }
@@ -1373,7 +1373,7 @@ html.has-cursor button { cursor: none; }
   transform: translateY(-50%) rotate(6deg);
   opacity: 0.14;
   pointer-events: none;
-  filter: drop-shadow(0 0 60px rgba(169, 156, 255, 0.5));
+  filter: drop-shadow(0 0 60px color-mix(in oklab, var(--violet) 50%, transparent));
 }
 
 .uplink__inner { position: relative; z-index: 1; }

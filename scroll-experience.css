@@ -9,8 +9,8 @@
   position: absolute;
   inset: -1px 0 auto;
   height: 1px;
-  background: linear-gradient(90deg, var(--violet), #a99cff45 62%, transparent);
-  box-shadow: 0 -1px 14px #a99cff38;
+  background: linear-gradient(90deg, var(--violet), color-mix(in oklab, var(--violet) 27.1%, transparent) 62%, transparent);
+  box-shadow: 0 -1px 14px color-mix(in oklab, var(--violet) 22%, transparent);
   transform: scaleX(var(--chapter-progress, 0));
   transform-origin: left;
 }
@@ -69,7 +69,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
   width: 1px;
   pointer-events: none;
   background: var(--violet);
-  box-shadow: -4px 0 19px 3px #a99cffae;
+  box-shadow: -4px 0 19px 3px color-mix(in oklab, var(--violet) 68.2%, transparent);
 }
 
 #transmission .panel:has(.exposure__frame) .panel__scan {
@@ -111,7 +111,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
   border: 1px solid var(--bone);
   border-radius: 0;
   transform: rotate(45deg);
-  box-shadow: 0 0 12px #a99cff70;
+  box-shadow: 0 0 12px color-mix(in oklab, var(--violet) 43.9%, transparent);
 }
 
 .exposure input::-moz-range-thumb {
@@ -121,7 +121,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
   border: 1px solid var(--bone);
   border-radius: 0;
   transform: rotate(45deg);
-  box-shadow: 0 0 12px #a99cff70;
+  box-shadow: 0 0 12px color-mix(in oklab, var(--violet) 43.9%, transparent);
 }
 
 .exposure input:focus-visible {
@@ -228,7 +228,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
     position: absolute;
     inset: 0;
     color: transparent;
-    -webkit-text-stroke: 1px #a99cff9d;
+    -webkit-text-stroke: 1px color-mix(in oklab, var(--violet) 61.6%, transparent);
     opacity: var(--film-echo, 0);
     transform: translate(calc(var(--film-echo, 0) * 0.3em), 0.07em);
     pointer-events: none;
@@ -274,7 +274,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
     display: block;
     position: absolute;
     inset: clamp(14px, 3.4vw, 48px);
-    border: 1px solid #a99cff26;
+    border: 1px solid color-mix(in oklab, var(--violet) 14.9%, transparent);
     pointer-events: none;
     z-index: 0;
     --corner: linear-gradient(var(--violet), var(--violet));
@@ -294,7 +294,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent, #a99cff36, transparent) center / 1px 76% no-repeat;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--violet) 21.2%, transparent), transparent) center / 1px 76% no-repeat;
     opacity: var(--film-cut);
   }
 
@@ -302,7 +302,7 @@ html:not(.has-scroll-choreography) .sec-head::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: repeating-linear-gradient(180deg, #a99cff24 0 1px, transparent 1px 5px);
+    background: repeating-linear-gradient(180deg, color-mix(in oklab, var(--violet) 14.1%, transparent) 0 1px, transparent 1px 5px);
     mask-image: linear-gradient(90deg, #000, transparent 11%, transparent 89%, #000);
     opacity: var(--film-cut);
   }
@@ -320,9 +320,9 @@ html:not(.has-scroll-choreography) .sec-head::before {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 9% 0%, #a99cff26, transparent 67%),
-    repeating-linear-gradient(90deg, #a99cff11 0 1px, transparent 1px 31px),
-    repeating-linear-gradient(180deg, #a99cff11 0 1px, transparent 1px 31px);
+    radial-gradient(ellipse at 9% 0%, color-mix(in oklab, var(--violet) 14.9%, transparent), transparent 67%),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--violet) 6.7%, transparent) 0 1px, transparent 1px 31px),
+    repeating-linear-gradient(180deg, color-mix(in oklab, var(--violet) 6.7%, transparent) 0 1px, transparent 1px 31px);
   opacity: 0.2;
   mask-image: linear-gradient(#000, transparent 94%);
   transition: opacity 0.45s var(--ease);
@@ -365,9 +365,9 @@ html:not(.has-scroll-choreography) .sec-head::before {
   z-index: -1;
   opacity: 0.36;
   background:
-    radial-gradient(ellipse at 85% 56%, #a99cff22, transparent 50%),
-    repeating-linear-gradient(0deg, #a99cff1c 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(90deg, #a99cff1c 0 1px, transparent 1px 32px);
+    radial-gradient(ellipse at 85% 56%, color-mix(in oklab, var(--violet) 13.3%, transparent), transparent 50%),
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--violet) 11%, transparent) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--violet) 11%, transparent) 0 1px, transparent 1px 32px);
   mask-image: radial-gradient(ellipse at 82% 55%, #000 10%, transparent 62%);
   transition: opacity 0.55s var(--ease);
 }
