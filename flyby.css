@@ -1,8 +1,8 @@
 /* ============================================================
-   flyby — five objects in the signal corridor
+   flyby — six objects in the signal corridor
    A pinned canvas dolly between the interlude and the artifacts.
-   Without JS or with reduced motion, the same five objects render as a
-   static, readable index instead.
+   Without JS or with reduced motion, the same six objects appear in a
+   gallery of stills.
    ============================================================ */
 
 .flyby {
@@ -13,6 +13,7 @@
     radial-gradient(ellipse 70% 60% at 50% 40%, rgba(169, 156, 255, 0.06), transparent 70%),
     var(--void);
   isolation: isolate;
+  --fly-accent: #f29961;
 }
 
 .flyby__eyebrow {
@@ -21,12 +22,18 @@
   font-size: 0.62rem;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--violet);
+  color: var(--fly-accent);
 }
 
+html.has-flyby .flyby[data-fly-chapter="gate"] { --fly-accent: #a88cff; }
+html.has-flyby .flyby[data-fly-chapter="prism"] { --fly-accent: #ff77a4; }
+html.has-flyby .flyby[data-fly-chapter="swarm"] { --fly-accent: #7ae6a3; }
+html.has-flyby .flyby[data-fly-chapter="eye"] { --fly-accent: #63e0ff; }
+html.has-flyby .flyby[data-fly-chapter="cyberdeck"] { --fly-accent: #c2ff74; }
+
 html.has-flyby .flyby {
-  height: 320vh;
-  height: 320svh;
+  height: 415vh;
+  height: 415svh;
   padding: 0;
 }
 
@@ -206,7 +213,7 @@ html.has-flyby .flyby__index {
 
 .flyby__index button span {
   margin-right: 0.7em;
-  color: var(--violet);
+  color: var(--fly-accent);
   opacity: 0.9;
   font-variant-numeric: tabular-nums;
 }
@@ -218,7 +225,7 @@ html.has-flyby .flyby__index {
   right: 0;
   bottom: 1px;
   height: 1px;
-  background: var(--violet);
+  background: var(--fly-accent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.32s var(--ease);
@@ -226,18 +233,18 @@ html.has-flyby .flyby__index {
 
 .flyby__index button:hover,
 .flyby__index button:focus-visible,
-.flyby__index button.is-active {
+.flyby__index button[aria-current="true"] {
   color: var(--bone);
 }
 
-.flyby__index button.is-active::after,
+.flyby__index button[aria-current="true"]::after,
 .flyby__index button:hover::after,
 .flyby__index button:focus-visible::after {
   transform: scaleX(1);
 }
 
 .flyby__index button:focus-visible {
-  outline: 1px solid var(--violet);
+  outline: 1px solid var(--fly-accent);
   outline-offset: 4px;
 }
 
@@ -257,8 +264,8 @@ html.has-flyby .flyby__bar {
 .flyby__bar i {
   display: block;
   height: 100%;
-  background: var(--violet);
-  box-shadow: 0 0 10px rgba(169, 156, 255, 0.55);
+  background: var(--fly-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--fly-accent) 55%, transparent);
   transform: scaleX(var(--fly-progress, 0));
   transform-origin: left;
 }
@@ -289,7 +296,7 @@ html.has-flyby .flyby__fallback {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   border: 1px solid var(--faint);
   background: var(--faint);
@@ -308,8 +315,17 @@ html.has-flyby .flyby__fallback {
   font-family: var(--mono);
   font-size: 0.6rem;
   letter-spacing: 0.2em;
-  color: var(--violet);
+  color: var(--fly-accent);
   font-variant-numeric: tabular-nums;
+}
+
+.flyby__fallback img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #0a0a10;
 }
 
 .flyby__fallback h3 {
@@ -336,21 +352,12 @@ html.has-flyby .flyby__fallback {
     left: var(--pad);
     justify-content: flex-start;
   }
-
-  .flyby__fallback ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .flyby__fallback li:nth-child(4),
-  .flyby__fallback li:nth-child(5) {
-    grid-column: span 1;
-  }
 }
 
 @media (max-width: 900px) {
   html.has-flyby .flyby {
-    height: 280vh;
-    height: 280svh;
+    height: 365vh;
+    height: 365svh;
   }
 
   html.has-flyby .flyby__hud {
@@ -391,8 +398,9 @@ html.has-flyby .flyby__fallback {
 
   .flyby__index button {
     display: flex;
-    min-width: 44px;
-    min-height: 40px;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     padding: 8px 6px;

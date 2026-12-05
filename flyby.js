@@ -1,784 +1,761 @@
-/* Flyby — five procedural wireframe objects on a scroll-driven camera dolly.
-   Canvas 2D, no models, no libraries. Scroll moves the camera through the
-   corridor; pointer steers it, hover inspects, drag rotates, click pulses.
-   The section falls back to a readable static index when motion is reduced. */
+/* Signal corridor — the original cyberdeck and new hardware in one WebGL2 canvas. */
 (() => {
   const root = document.documentElement;
   const section = document.getElementById('flyby');
-  const canvas = document.getElementById('flyby-canvas');
-  if (!section || !canvas) return;
-
-  const context = canvas.getContext('2d');
-  if (!context) return;
-
+  if (!section) return;
   const stage = section.querySelector('.flyby__stage');
-  const nameEl = document.getElementById('flyby-name');
-  const noteEl = document.getElementById('flyby-note');
-  const countEl = document.getElementById('flyby-count');
+  const canvas = document.getElementById('flyby-canvas');
+  const name = document.getElementById('flyby-name');
+  const note = document.getElementById('flyby-note');
+  const count = document.getElementById('flyby-count');
   const buttons = [...section.querySelectorAll('.flyby__index button')];
+  const entries = [...section.querySelectorAll('.flyby__fallback li')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  const NEAR = 0.6;
-  const CAM_START = -6.2;
-  const CAM_END = 35.8;
-  const TRAVEL = CAM_END - CAM_START;
-  const PRESENT = 5.2;
-
-  /* ---------- deterministic geometry helpers ---------- */
-  function seeded(seed) {
-    let state = seed >>> 0;
-    return () => {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      return state / 4294967296;
-    };
-  }
-
-  function buildMonolith() {
-    const w = 0.78;
-    const h = 2.05;
-    const d = 0.14;
-    const verts = [
-      [-w, -h, -d], [w, -h, -d], [w, h, -d], [-w, h, -d],
-      [-w, -h, d], [w, -h, d], [w, h, d], [-w, h, d],
-      [0, -h * 0.52, -d - 0.02], [w * 0.52, 0, -d - 0.02],
-      [0, h * 0.52, -d - 0.02], [-w * 0.52, 0, -d - 0.02],
-      [0, -h * 0.52, d + 0.02], [w * 0.52, 0, d + 0.02],
-      [0, h * 0.52, d + 0.02], [-w * 0.52, 0, d + 0.02]
-    ];
-    const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      [4, 5], [5, 6], [6, 7], [7, 4],
-      [0, 4], [1, 5], [2, 6], [3, 7],
-      [8, 9], [9, 10], [10, 11], [11, 8],
-      [12, 13], [13, 14], [14, 15], [15, 12],
-      [8, 12], [9, 13], [10, 14], [11, 15]
-    ];
-    return { verts, edges, points: [8, 9, 10, 11], radius: 2.35 };
-  }
-
-  function buildGate() {
-    const R = 1.02;
-    const r = 0.17;
-    const U = 18;
-    const V = 5;
-    const verts = [];
-    const edges = [];
-    const seen = new Set();
-    const add = (a, b) => {
-      const key = a < b ? `${a}:${b}` : `${b}:${a}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      edges.push([a, b]);
-    };
-
-    for (let u = 0; u < U; u++) {
-      const a = (u / U) * Math.PI * 2;
-      for (let v = 0; v < V; v++) {
-        const b = (v / V) * Math.PI * 2;
-        const rr = R + r * Math.cos(b);
-        verts.push([rr * Math.cos(a), rr * Math.sin(a), r * Math.sin(b)]);
-      }
-    }
-    for (let u = 0; u < U; u++) {
-      for (let v = 0; v < V; v++) {
-        const i = u * V + v;
-        add(i, ((u + 1) % U) * V + v);
-        add(i, u * V + ((v + 1) % V));
-      }
-    }
-    return { verts, edges, points: [], radius: 1.28 };
-  }
-
-  function buildPrism() {
-    const random = seeded(4242);
-    const base = [
-      [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-      [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
-    ];
-    const verts = base.map((point) => point.map((axis) => axis + (random() - 0.5) * 0.26));
-    const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      [4, 5], [5, 6], [6, 7], [7, 4],
-      [0, 4], [1, 5], [2, 6], [3, 7],
-      [0, 6], [1, 7], [2, 4], [3, 5],
-      [0, 5], [1, 4], [2, 7], [3, 6]
-    ];
-    return { verts, edges, points: verts.map((_, index) => index), radius: 1.75 };
-  }
-
-  function buildSwarm() {
-    const count = 42;
-    const random = seeded(9001);
-    const verts = [];
-
-    for (let i = 0; i < count; i++) {
-      const y = 1 - (i / (count - 1)) * 2;
-      const radius = Math.sqrt(Math.max(0, 1 - y * y));
-      const theta = i * 2.399963229728653;
-      verts.push([
-        Math.cos(theta) * radius * 1.12 + (random() - 0.5) * 0.06,
-        y * 1.12 + (random() - 0.5) * 0.06,
-        Math.sin(theta) * radius * 1.12 + (random() - 0.5) * 0.06
-      ]);
-    }
-
-    const edges = [];
-    const seen = new Set();
-    const add = (a, b) => {
-      const key = a < b ? `${a}:${b}` : `${b}:${a}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      edges.push([a, b]);
-    };
-
-    for (let i = 0; i < count; i++) {
-      const nearest = verts
-        .map((point, index) => ({
-          index,
-          distance: (point[0] - verts[i][0]) ** 2
-            + (point[1] - verts[i][1]) ** 2
-            + (point[2] - verts[i][2]) ** 2
-        }))
-        .filter((entry) => entry.index !== i)
-        .sort((a, b) => a.distance - b.distance)
-        .slice(0, 2);
-      nearest.forEach((entry) => add(i, entry.index));
-    }
-    for (let i = 0; i < 6; i++) {
-      add(Math.floor(random() * count), Math.floor(random() * count));
-    }
-
-    return { verts, edges, points: verts.map((_, index) => index), radius: 1.3 };
-  }
-
-  function buildEye() {
-    const rings = [
-      { radius: 1.3, segments: 24, z: 0 },
-      { radius: 0.98, segments: 20, z: -0.03 },
-      { radius: 0.64, segments: 16, z: -0.06 },
-      { radius: 0.3, segments: 12, z: -0.1 }
-    ];
-    const verts = [];
-    const edges = [];
-    const points = [];
-    const starts = [];
-
-    rings.forEach((ring) => {
-      const start = verts.length;
-      starts.push(start);
-      points.push(start);
-      for (let i = 0; i < ring.segments; i++) {
-        const angle = (i / ring.segments) * Math.PI * 2;
-        verts.push([Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius, ring.z]);
-      }
-      for (let i = 0; i < ring.segments; i++) {
-        edges.push([start + i, start + ((i + 1) % ring.segments)]);
-      }
-    });
-
-    for (let ring = 0; ring < rings.length - 1; ring++) {
-      const from = starts[ring];
-      const to = starts[ring + 1];
-      const fromSegments = rings[ring].segments;
-      const toSegments = rings[ring + 1].segments;
-      for (let spoke = 0; spoke < 12; spoke++) {
-        const a = Math.round((spoke / 12) * fromSegments) % fromSegments;
-        const b = Math.round((spoke / 12) * toSegments) % toSegments;
-        edges.push([from + a, to + b]);
-      }
-    }
-
-    const pupil = starts[3];
-    edges.push([pupil, pupil + 6], [pupil + 3, pupil + 9]);
-    edges.push([pupil, pupil + 3], [pupil + 3, pupil + 6], [pupil + 6, pupil + 9], [pupil + 9, pupil]);
-    return { verts, edges, points, radius: 1.42 };
-  }
-
-  const definitions = [
-    {
-      id: 'monolith', name: 'monolith', note: 'a slab that remembers the signal',
-      accent: '#ece7dd', build: buildMonolith, z: 5.2, x: -1.28, y: 0.12,
-      scale: 1, spin: 0.16, spinSpeed: 0.1, tilt: 0.05
-    },
-    {
-      id: 'gate', name: 'gate', note: 'a ring with no other side',
-      accent: '#a99cff', build: buildGate, z: 11.6, x: 1.16, y: -0.12,
-      scale: 0.96, spin: 0.12, spinSpeed: 0.07, tilt: 0.08
-    },
-    {
-      id: 'prism', name: 'prism', note: 'geometry after compression',
-      accent: '#6fe9ff', build: buildPrism, z: 18, x: -0.94, y: 0.26,
-      scale: 0.94, spin: 0.42, spinSpeed: 0.22, tilt: -0.06
-    },
-    {
-      id: 'swarm', name: 'swarm', note: 'forty nodes, one intent',
-      accent: '#a99cff', build: buildSwarm, z: 24.4, x: 1.06, y: -0.22,
-      scale: 1, spin: 0.2, spinSpeed: 0.15, tilt: 0.1
-    },
-    {
-      id: 'eye', name: 'eye', note: 'an optic nerve in wireframe',
-      accent: '#ece7dd', build: buildEye, z: 30.8, x: 0.02, y: 0.1,
-      scale: 1, spin: 0.08, spinSpeed: 0.035, tilt: -0.04
-    }
+  const chapters = [
+    { accent: [0.95, 0.60, 0.38], poses: [
+      { mesh: 'monolith', x: -0.06, size: 1.42, yaw: -0.30, pitch: -0.09, roll: 0.08 },
+      { mesh: 'chip', x: 1.01, y: -0.43, z: -0.51, size: 0.59, yaw: 0.52, pitch: 0.24, roll: -0.23 }
+    ] },
+    { accent: [0.66, 0.55, 1.00], poses: [
+      { mesh: 'gate', size: 1.48, yaw: 0.36, pitch: -0.24, roll: -0.07 }
+    ] },
+    { accent: [1.00, 0.31, 0.62], poses: [
+      { mesh: 'prism', x: 0.09, size: 1.53, yaw: 0.53, pitch: 0.30, roll: -0.29 },
+      { mesh: 'chip', x: -1.14, y: 0.65, z: -0.79, size: 0.56, yaw: -0.27, pitch: -0.36, roll: 0.28 }
+    ] },
+    { accent: [0.48, 0.90, 0.64], poses: [
+      { mesh: 'swarm', x: -1.32, y: 0.59, z: -0.68, size: 0.68, yaw: -0.35, roll: -0.19 },
+      { mesh: 'swarm', x: 1.38, y: -0.47, z: -0.62, size: 0.68, yaw: 0.57, roll: 0.21 },
+      { mesh: 'swarm', x: 1.07, y: 0.76, z: -1.05, size: 0.54, yaw: -0.88, roll: -0.14 },
+      { mesh: 'swarm', x: -0.91, y: -0.79, z: -0.95, size: 0.49, yaw: 0.81, roll: 0.21 },
+      { mesh: 'swarm', size: 1.08, yaw: -0.34, pitch: 0.44, roll: 0.16 }
+    ] },
+    { accent: [0.33, 0.87, 1.00], poses: [
+      { mesh: 'eye', size: 1.33, yaw: -0.27, pitch: 0.11, roll: 0.27 }
+    ] },
+    { accent: [0.76, 1.00, 0.39], poses: [
+      { mesh: 'cyberdeck', size: 1.30, yaw: 0.34, pitch: 0.23, roll: -0.10, tumble: true },
+      { mesh: 'chip', x: 1.28, y: 0.49, z: -0.86, size: 0.48, yaw: -0.61, pitch: 0.28, roll: 0.51 }
+    ] }
   ];
 
-  const models = definitions.map((definition, index) => {
-    const geometry = definition.build();
-    const random = seeded(1000 + index * 97);
-    return {
-      ...definition,
-      ...geometry,
-      number: String(index + 1).padStart(2, '0'),
-      phase: index * 1.7,
-      dragYaw: 0,
-      dragPitch: 0,
-      jitter: geometry.verts.map(() => random() * 2 - 1)
+  // Hardware forms share the laptop export's interleaved vertex layout. The
+  // centroid and seed let the same vertex shader split solids into fragments.
+  function buildHardware(makeParts) {
+    const triangles = [];
+    const sides = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4],
+      [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]];
+    const face = (vertices, color) => {
+      triangles.push({ corners: vertices.slice(0, 3), color });
+      triangles.push({ corners: [vertices[0], vertices[2], vertices[3]], color });
     };
-  });
+    const solid = (outline, z, depth, color) => {
+      const front = z + depth / 2;
+      const back = z - depth / 2;
+      const vertices = [...outline.map(([x, y]) => [x, y, back]), ...outline.map(([x, y]) => [x, y, front])];
+      for (const side of sides) face(side.map(index => vertices[index]), color);
+    };
+    const box = (x, y, z, w, h, d, color, angle = 0) => {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const outline = [[-w, -h], [w, -h], [w, h], [-w, h]]
+        .map(([a, b]) => [x + (a * c - b * s) / 2, y + (a * s + b * c) / 2]);
+      solid(outline, z, d, color);
+    };
+    const arc = (inner, outer, from, to, z, depth, color) => {
+      const point = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
+      solid([point(inner, from), point(outer, from), point(outer, to), point(inner, to)], z, depth, color);
+    };
+    makeParts(box, arc);
 
-  /* ---------- canvas state ---------- */
-  let width = 1;
-  let height = 1;
-  let focal = 1;
-  let progress = 0;
-  let reduced = motion.matches || root.dataset.motion === 'reduced';
-  let active = false;
-  let visible = false;
-  let frame = 0;
-  let lastActive = -1;
-  let lastLabel = '';
-  let camX = 0;
-  let camY = 0;
-  let hoverIndex = -1;
-  let highlightIndex = -1;
-  let drag = null;
-  let pulse = null;
-  let lastItems = [];
-  let lastTime = 0;
-  let pointer = { x: 0, y: 0, px: 0, py: 0, active: false };
-
-  const inkCache = new Map();
-  function ink(hex, alpha) {
-    let rgb = inkCache.get(hex);
-    if (!rgb) {
-      const value = parseInt(hex.slice(1), 16);
-      rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-      inkCache.set(hex, rgb);
-    }
-    return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha, 0, 1).toFixed(3)})`;
-  }
-
-  const dust = [];
-  {
-    const random = seeded(7331);
-    for (let i = 0; i < 90; i++) {
-      dust.push({
-        x: (random() - 0.5) * 10,
-        y: (random() - 0.5) * 7,
-        z: random() * 48,
-        size: 0.6 + random() * 1.4
+    const count = triangles.length * 3;
+    const buffer = new ArrayBuffer(count * 24);
+    const out = new DataView(buffer);
+    for (const [index, { corners, color }] of triangles.entries()) {
+      const [a, b, c] = corners;
+      const u = b.map((v, axis) => v - a[axis]);
+      const v = c.map((value, axis) => value - a[axis]);
+      const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const length = Math.hypot(...normal) || 1;
+      const center = a.map((value, axis) => (value + b[axis] + c[axis]) / 3);
+      const seed = ((index * 11939) % 32767);
+      corners.forEach((vertex, corner) => {
+        const byte = (index * 3 + corner) * 24;
+        for (let axis = 0; axis < 3; axis++) {
+          out.setInt16(byte + axis * 2, Math.round(vertex[axis] * 32767), true);
+          out.setInt16(byte + 8 + axis * 2, Math.round(center[axis] * 32767), true);
+          out.setInt8(byte + 16 + axis, Math.round(normal[axis] * 127 / length));
+          out.setUint8(byte + 20 + axis, color[axis]);
+        }
+        out.setInt16(byte + 6, seed, true);
       });
     }
+    return { count, data: new Uint8Array(buffer) };
   }
 
-  /* ---------- projection ---------- */
-  function projectPoint(x, y, z, camZ, camOffsetX, camOffsetY) {
-    const depth = z - camZ;
-    if (depth <= NEAR) return null;
-    const scale = focal / depth;
-    return {
-      x: width * 0.5 + (x - camOffsetX) * scale,
-      y: height * 0.5 - (y - camOffsetY) * scale,
-      depth,
-      scale
+  function hardwareMeshes() {
+    const steel = [57, 67, 89];
+    const casing = [102, 116, 142];
+    const black = [30, 32, 46];
+    const copper = [198, 117, 68];
+    const violet = [162, 113, 250];
+    const magenta = [249, 73, 158];
+    const mint = [142, 255, 182];
+    const blue = [96, 225, 255];
+    const ice = [184, 239, 252];
+    const white = [221, 225, 231];
+    const turn = Math.PI * 2;
+
+    const models = {
+      monolith: buildHardware((box) => {
+        box(0, 0, 0, 0.87, 1.86, 0.40, steel);
+        box(0, 0, 0.21, 0.74, 1.70, 0.08, black);
+        box(0, -0.76, 0.29, 0.71, 0.16, 0.10, casing);
+        for (const x of [-0.40, 0.40]) {
+          box(x, 0.04, 0.28, 0.07, 1.87, 0.20, casing);
+          box(x, 0.41, 0.40, 0.028, 0.69, 0.04, copper);
+        }
+        for (let row = 0; row < 8; row++) {
+          const y = row * 0.162 - 0.53;
+          box(0, y, 0.27, 0.64, 0.115, 0.08, steel);
+          box(-0.06, y, 0.32, 0.46, 0.031, 0.048, casing);
+          box(0.24, y, 0.32, 0.073, 0.032, 0.036, row % 3 ? copper : white);
+        }
+        for (let i = 0; i < 6; i++) {
+          box(-0.25 + i * 0.10, -0.77, 0.37, 0.062, 0.095, 0.062, i % 2 ? black : copper);
+        }
+      }),
+      gate: buildHardware((box, arc) => {
+        for (let i = 0; i < 12; i++) {
+          const a = turn * i / 12;
+          const step = turn / 12;
+          arc(0.64, 0.98, a + 0.025, a + step - 0.025, 0, 0.41, i % 2 ? steel : casing);
+          arc(0.72, 0.87, a + 0.055, a + step - 0.055, 0.24, 0.09, black);
+          arc(0.63, 0.70, a + 0.040, a + step - 0.040, 0.15, 0.13, i % 3 ? violet : ice);
+          const mid = a + step * 0.5;
+          box(Math.cos(mid) * 0.79, Math.sin(mid) * 0.79, 0.315, 0.14, 0.049, 0.05, violet, mid);
+        }
+      }),
+      prism: buildHardware((box) => {
+        for (const z of [-0.34, 0, 0.34]) {
+          box(0, 0.08, z, 1.53, 1.08, 0.105, z === 0 ? black : steel);
+          box(0, 0.07, z + 0.091, 0.75, 0.64, 0.13, casing);
+          box(0, 0.07, z + 0.167, 0.58, 0.47, 0.055, z === 0.34 ? magenta : violet);
+          for (let i = 0; i < 8; i++) {
+            const x = -0.61 + i * 0.174;
+            box(x, -0.45, z, 0.067, 0.198, 0.127, copper);
+            box(x, 0.53, z + 0.074, 0.053, 0.095, 0.045, i % 3 ? casing : ice);
+          }
+          for (const x of [-0.58, 0.58]) {
+            box(x, 0.055, z + 0.063, 0.031, 0.71, 0.037, copper);
+          }
+        }
+        for (const y of [-0.34, 0.48]) {
+          for (const x of [-0.68, 0.68]) box(x, y, 0, 0.14, 0.13, 0.94, casing);
+        }
+      }),
+      swarm: buildHardware((box) => {
+        box(0, 0, 0, 0.56, 0.40, 0.76, black);
+        box(0, 0.12, 0.06, 0.49, 0.35, 0.50, steel);
+        box(0, 0.114, 0.41, 0.40, 0.105, 0.12, mint);
+        box(0, 0, -0.46, 0.18, 0.085, 0.35, casing);
+        for (const x of [-1, 1]) {
+          box(x * 0.49, 0, 0, 0.55, 0.12, 0.31, casing, x * 0.23);
+          box(x * 0.80, 0.02, -0.08, 0.24, 0.22, 0.79, steel, -x * 0.09);
+          box(x * 0.80, 0.04, 0.34, 0.18, 0.076, 0.075, mint);
+          box(x * 0.80, 0.05, -0.52, 0.20, 0.15, 0.13, copper);
+        }
+      }),
+      eye: buildHardware((box, arc) => {
+        for (let i = 0; i < 16; i++) {
+          const a = turn * i / 16;
+          const next = a + turn / 16;
+          arc(0.66, 0.96, a + 0.013, next - 0.013, 0, 0.43, i % 2 ? casing : steel);
+          arc(0.57, 0.64, a + 0.016, next - 0.016, 0.23, 0.16, i % 3 ? blue : ice);
+          const mid = (a + next) / 2;
+          box(Math.cos(mid) * 0.87, Math.sin(mid) * 0.87, 0.255, 0.135, 0.044, 0.096, blue, mid);
+          arc(0.22, 0.56, a + 0.024, next - 0.026, -0.04, 0.16, i % 2 ? steel : blue);
+          arc(0.03, 0.20, a, next, -0.13, 0.08, black);
+        }
+        box(0, -0.87, -0.20, 0.69, 0.21, 0.54, casing);
+        box(0, 0.87, -0.20, 0.69, 0.21, 0.54, casing);
+      }),
+      chip: buildHardware((box) => {
+        box(0, 0, 0, 1.22, 0.64, 0.33, black);
+        box(0, 0, 0.19, 0.84, 0.39, 0.11, steel);
+        for (let i = 0; i < 6; i++) {
+          const x = -0.52 + i * 0.21;
+          box(x, -0.39, 0, 0.074, 0.21, 0.12, copper);
+          box(x, 0.39, 0, 0.074, 0.21, 0.12, copper);
+        }
+        box(0.32, 0.095, 0.27, 0.11, 0.057, 0.043, mint);
+      })
     };
+    return Object.entries(models);
   }
 
-  function projectModelPoint(model, point, camZ) {
-    return projectPoint(
-      model.x + point[0] * model.scale,
-      model.y + point[1] * model.scale,
-      model.z + point[2] * model.scale,
-      camZ,
-      camX,
-      camY
-    );
-  }
-
-  function screenFor(model, camZ) {
-    const point = projectPoint(model.x, model.y, model.z, camZ, camX, camY);
-    if (!point) return null;
-    return {
-      x: point.x,
-      y: point.y,
-      radius: model.radius * model.scale * point.scale,
-      depth: point.depth
-    };
-  }
-
-  /* ---------- render ---------- */
-  function drawCorridor(camZ, time) {
-    context.lineWidth = 1;
-
-    for (let x = -4; x <= 4; x++) {
-      const near = projectPoint(x, -2.75, 0, camZ, camX, camY);
-      const far = projectPoint(x, -2.75, 44, camZ, camX, camY);
-      if (!near || !far) continue;
-      context.strokeStyle = ink('#a99cff', 0.055);
-      context.beginPath();
-      context.moveTo(near.x, near.y);
-      context.lineTo(far.x, far.y);
-      context.stroke();
+  const meshVertex = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec4 aPosition;
+    layout(location=1) in vec3 aCenter;
+    layout(location=2) in vec3 aNormal;
+    layout(location=3) in vec3 aColor;
+    uniform vec3 uAngles, uPosition;
+    uniform vec2 uProjection, uOffset;
+    uniform float uSize, uDecay, uBreak;
+    uniform mediump int uChapter;
+    out vec3 vNormal, vColor, vPosition;
+    out float vFragment;
+    mat2 rotation(float angle) {
+      float c = cos(angle), s = sin(angle);
+      return mat2(c, s, -s, c);
     }
-
-    for (let z = 0; z <= 42; z += 3) {
-      const left = projectPoint(-4, -2.75, z, camZ, camX, camY);
-      const right = projectPoint(4, -2.75, z, camZ, camX, camY);
-      if (!left || !right) continue;
-      context.strokeStyle = ink('#a99cff', 0.045);
-      context.beginPath();
-      context.moveTo(left.x, left.y);
-      context.lineTo(right.x, right.y);
-      context.stroke();
+    vec3 orient(vec3 p) {
+      p.xz = rotation(uAngles.x) * p.xz;
+      p.yz = rotation(uAngles.y) * p.yz;
+      p.xy = rotation(uAngles.z) * p.xy;
+      return p;
     }
+    void main() {
+      vec3 p = aPosition.xyz;
+      vec3 normal = aNormal;
+      vFragment = 0.;
+      if (uBreak > 0.) {
+        // Each group detaches from the full model before its triangles fan out.
+        vec3 cell = floor((aCenter + 1.) * vec3(5., 4., 5.));
+        float seed = fract(sin(dot(cell, vec3(31.4, 65.8, 14.3))) * 4375.28);
+        float loose = smoothstep(seed * 0.38, 0.61 + seed * 0.36, uBreak);
+        float fan = loose * loose * (0.35 + aPosition.w * 0.65);
+        float spin = loose * (seed * 7.0 - 3.5);
+        vec3 shard = p - aCenter;
+        shard.xy = rotation(spin) * shard.xy;
+        shard.yz = rotation(spin * 0.63) * shard.yz;
+        normal.xy = rotation(spin) * normal.xy;
+        normal.yz = rotation(spin * 0.63) * normal.yz;
+        vec3 outward = normalize(aCenter + vec3(0.0001));
+        vec3 drift = vec3(seed - 0.5, 0.35 + seed * 0.4, (seed - 0.4) * 1.9);
+        p = aCenter + shard * (1. - loose * 0.39) + outward * (loose * 1.04 + fan * 0.57)
+          + drift * loose + aNormal * fan * 0.43;
+        vFragment = loose * (0.65 + aPosition.w * 0.35);
+      }
+      if (uChapter == 2 || uChapter == 3) {
+        float scatter = smoothstep(aPosition.w * 0.7, 0.95, uDecay);
+        p += (aCenter + aNormal * 0.3) * scatter * (0.9 + aPosition.w);
+      }
+      p = orient(p) * uSize + uPosition;
+      float depth = -p.z;
+      gl_Position = vec4(p.xy * uProjection + uOffset * depth, depth - 0.24, depth);
+      vPosition = p;
+      vNormal = orient(normal);
+      vColor = aColor;
+    }`;
 
-    for (const mote of dust) {
-      const depth = ((mote.z - camZ) % 46 + 46) % 46;
-      if (depth <= NEAR) continue;
-      const scale = focal / depth;
-      const x = width * 0.5 + (mote.x - camX) * scale;
-      const y = height * 0.5 - (mote.y - camY) * scale;
-      if (x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
-      const alpha = clamp(0.38 - depth / 120, 0.03, 0.3);
-      context.fillStyle = ink('#ece7dd', alpha);
-      const size = clamp(mote.size * (2.2 - depth / 24), 0.5, 2.2);
-      context.fillRect(x, y, size, size);
+  const meshFragment = `#version 300 es
+    precision highp float;
+    in vec3 vNormal, vColor, vPosition;
+    in float vFragment;
+    uniform vec3 uAccent;
+    uniform float uFade, uTime;
+    uniform mediump int uChapter;
+    out vec4 color;
+    void main() {
+      vec3 n = normalize(vNormal);
+      if (!gl_FrontFacing) n = -n;
+      float key = max(0., dot(n, normalize(vec3(-0.50, 0.74, 0.45))));
+      float fill = max(0., dot(n, normalize(vec3(0.68, -0.32, 0.48))));
+      float rim = pow(1. - max(0., dot(n, normalize(-vPosition))), 2.5);
+      float luma = dot(vColor, vec3(0.299, 0.587, 0.114));
+      vec3 material = vColor;
+      if (uChapter == 4) {
+        material = mix(vColor, luma * uAccent, 0.40);
+      }
+      vec3 lit = material * (0.24 + key * 0.88 + fill * 0.20) + uAccent * rim * 0.38;
+      float scan = exp(-abs(fract(vPosition.y * 0.5 + uTime * 0.28) - 0.5) * 38.);
+      lit += uAccent * scan * 0.11;
+      lit += uAccent * vFragment * (1. - vFragment) * 1.8;
+      float fade = uFade * (1. - smoothstep(0.70, 1.06, vFragment));
+      color = vec4(lit * fade, fade);
+    }`;
+
+  const screenVertex = `#version 300 es
+    out vec2 vUv;
+    void main() {
+      vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+      vUv = p;
+      gl_Position = vec4(p * 2. - 1., 0., 1.);
+    }`;
+
+  const screenFragment = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    uniform sampler2D uScene;
+    uniform vec2 uRes, uCenter, uPulse;
+    uniform vec3 uAccent;
+    uniform float uTime, uDecay, uFade, uPulseAge, uAspect;
+    uniform mediump int uChapter;
+    out vec4 color;
+
+    float hash(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
     }
-
-    // A slow signal sweep keeps the empty corridor alive.
-    const sweep = ((time * 0.12) % 1) * 46;
-    const sweepPoint = projectPoint(0, 0, sweep, camZ, camX, camY);
-    if (sweepPoint) {
-      context.strokeStyle = ink('#a99cff', 0.08);
-      context.lineWidth = 1;
-      context.beginPath();
-      context.arc(sweepPoint.x, sweepPoint.y, clamp(sweepPoint.scale * 0.7, 8, 220), 0, Math.PI * 2);
-      context.stroke();
+    float line(float x, float width) {
+      return 1. - smoothstep(width, width * 2., abs(x));
     }
-  }
-
-  function drawModel(item, now) {
-    const { model, depth } = item;
-    const time = now / 1000;
-    const burst = clamp(1 - depth / 5, 0, 1);
-    const fade = clamp((depth - NEAR) / 1.5, 0, 1);
-    const depthFade = clamp(1.3 - depth / 40, 0.12, 1);
-    let alpha = fade * depthFade;
-    const focused = item.index === hoverIndex || item.index === highlightIndex;
-    if (focused) alpha = Math.min(1, alpha * 1.35 + 0.12);
-
-    const yaw = model.spin + time * model.spinSpeed + model.dragYaw;
-    const pitch = model.tilt + Math.sin(time * 0.37 + model.phase) * 0.08 + model.dragPitch;
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
-    const cx = Math.cos(pitch);
-    const sx = Math.sin(pitch);
-    const hit = now < model.hitUntil ? 1 : 0;
-
-    const points = model.verts.map((vertex, index) => {
-      let x = vertex[0] * cy - vertex[2] * sy;
-      let z = vertex[0] * sy + vertex[2] * cy;
-      let y = vertex[1] * cx - z * sx;
-      z = vertex[1] * sx + z * cx;
-
-      if (burst > 0.01) {
-        const power = burst * burst;
-        const length = Math.hypot(x, y, z) || 1;
-        const jitter = (model.jitter[index] + hit * 1.2) * power * 0.55;
-        const expand = 1 + power * 1.15;
-        x = x * expand + (x / length) * jitter;
-        y = y * expand + (y / length) * jitter;
-        z = z * expand + (z / length) * jitter;
+    void main() {
+      vec2 sampleUv = vUv;
+      vec2 q = (vUv - uCenter) * vec2(uAspect, 1.);
+      float r = length(q);
+      float tick = floor(uTime * 8.);
+      float grain = hash(floor(vUv * uRes) + tick * 0.031);
+      float row = floor(vUv.y * 34.);
+      vec3 overlay = vec3(0.);
+      vec3 scene;
+      if (uChapter == 0) {
+        // Monolith: tape-head mistracking and torn horizontal echoes.
+        float badRow = step(0.79, hash(vec2(row, tick)));
+        float tracking = line(vUv.y - fract(uTime * 0.29) * 1.16 + 0.08, 0.011);
+        sampleUv.x += (hash(vec2(tick, row + 6.)) - 0.5) * badRow * (0.07 + uDecay * 0.19);
+        sampleUv.x += tracking * 0.036 * sin(vUv.y * 550.);
+        scene = texture(uScene, sampleUv).rgb;
+        overlay += uAccent * (tracking * (0.033 + grain * 0.10) + badRow * grain * 0.034);
+      } else if (uChapter == 1) {
+        // Gate: broken concentric pulses bend the signal through the aperture.
+        float angle = atan(q.y, q.x);
+        float rings = fract(r * 7.4 - uTime * 0.44);
+        float arc = 1. - smoothstep(0.83, 1., sin(angle * 7. + floor(r * 12.)));
+        float ripple = line(rings - 0.5, 0.017) * arc;
+        sampleUv += (vUv - uCenter) * sin(r * 100. - uTime * 4.) * (0.04 + uDecay * 0.08);
+        scene = texture(uScene, sampleUv).rgb;
+        overlay += uAccent * ripple * exp(-r * 1.8) * 0.37;
+        overlay += uAccent * line(r - 0.32, 0.0018) * arc * 0.48;
+      } else if (uChapter == 2) {
+        // Prism: diagonal facets pull the red and blue channels apart.
+        float diagonal = q.x * 0.65 + q.y;
+        float cut = floor(diagonal * 7.);
+        vec2 split = vec2(1. / uAspect, 0.63) * (0.009 + uDecay * 0.045);
+        float shard = hash(vec2(cut, 3.5));
+        sampleUv += vec2(1. / uAspect, -0.38) * (shard - 0.5) * (0.065 + uDecay * 0.14);
+        sampleUv += split * (hash(vec2(cut, floor(tick * 0.5))) - 0.5);
+        scene = vec3(texture(uScene, sampleUv + split).r, texture(uScene, sampleUv).g,
+          texture(uScene, sampleUv - split * 1.4).b);
+        float facet = line(fract(diagonal * 7.) - 0.5, 0.008);
+        overlay += mix(uAccent, vec3(0.26, 0.67, 1.), step(0.5, hash(vec2(cut, 7.))))
+          * facet * exp(-r * 2.9) * 0.28;
+      } else if (uChapter == 3) {
+        // Swarm: corrupted macroblocks drift between copies of the model.
+        vec2 grid = vec2(36. * min(uAspect, 1.45), 30.);
+        vec2 tile = floor(vUv * grid);
+        float damaged = step(0.76 - uDecay * 0.30, hash(tile + tick * 0.13));
+        vec2 blockUv = (tile + 0.5) / grid;
+        blockUv.x += (hash(tile.yx + tick) - 0.5) * (0.09 + uDecay * 0.15);
+        scene = texture(uScene, mix(vUv, blockUv, damaged)).rgb;
+        overlay += uAccent * damaged * step(0.82, hash(tile * 2.7 + tick * 0.2))
+          * exp(-r * 3.) * (0.19 + grain * 0.08);
+      } else if (uChapter == 4) {
+        // Eye: phosphor dots and streaks trail the moving raster inside an iris.
+        float sweep = q.y - sin(uTime * 0.81) * 0.30;
+        vec2 drift = vec2(0., (0.009 + uDecay * 0.016) * sign(sweep));
+        scene = texture(uScene, vUv).rgb;
+        vec3 echo = texture(uScene, vUv + drift).rgb * 0.62;
+        float raster = line(sweep, 0.006);
+        float phosphor = 0.52 + 0.48 * step(0.40, fract(vUv.y * uRes.y * 0.32));
+        float luminance = dot(max(scene, echo), vec3(0.299, 0.587, 0.114));
+        float aperture = length(vec2(q.x * 0.98, abs(q.y) + 0.155));
+        float apertureMask = 1. - smoothstep(0.312, 0.325, aperture);
+        float pupil = smoothstep(0.044, 0.074, length(q * vec2(1.70, 1.)));
+        scene = mix(scene, uAccent * luminance, 0.70) * phosphor * pupil * mix(0.25, 1., apertureMask);
+        overlay += uAccent * (raster * 0.18 + line(aperture - 0.321, 0.0018) * 0.52) * exp(-r * 1.7);
+        overlay += uAccent * line(r - 0.138, 0.001) * apertureMask * 0.35;
+      } else {
+        // Cyberdeck: tile memory dropouts chase a green terminal write head.
+        float head = fract(uTime * 0.22) * 1.18 - 0.09;
+        float trail = max(0., 1. - (vUv.y - head) * 15.) * step(head, vUv.y);
+        vec2 cell = floor(vUv * vec2(42. * min(uAspect, 1.4), 33.));
+        float error = step(0.82, hash(cell + floor(tick * 0.4))) * trail;
+        sampleUv.x -= error * (0.045 + uDecay * 0.11);
+        scene = texture(uScene, sampleUv).rgb;
+        scene *= 1. - error * 0.70;
+        overlay += uAccent * (line(vUv.y - head, 0.002) * 0.15 + error * (0.19 + grain * 0.11));
+        overlay += uAccent * step(0.97, hash(cell)) * (1. - r * 0.50) * 0.048;
       }
 
-      return projectModelPoint(model, [x, y, z], item.camZ);
+      vec3 night = vec3(0.021, 0.021, 0.031);
+      float glimmer = exp(-r * r * 5.5);
+      float floorGrid = line(fract(q.x * 8. / max(0.15, -q.y) * 0.25) - 0.5, 0.009)
+        + line(fract(0.4 / max(0.12, -q.y)) - 0.5, 0.012);
+      float floorLight = smoothstep(0.15, 0.43, -q.y) * exp(-abs(q.x) * 2.5);
+      night += uAccent * (glimmer * 0.047 + floorGrid * floorLight * 0.046);
+      night += vec3((grain - 0.4) * 0.024);
+      float wave = length((vUv - uPulse) * vec2(uAspect, 1.)) - uPulseAge * 0.82;
+      overlay += uAccent * line(wave, 0.003) * (1. - uPulseAge) * 0.37;
+      color = vec4(night + scene + max(overlay, vec3(0.)) * uFade, 1.);
+    }`;
+
+  const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+  const smooth = (min, max, value) => {
+    const t = clamp((value - min) / (max - min));
+    return t * t * (3 - 2 * t);
+  };
+
+  function program(gl, vertex, fragment) {
+    const shaders = [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      return shader;
     });
-
-    const path = new Path2D();
-    let edgeCount = 0;
-    for (const [a, b] of model.edges) {
-      const from = points[a];
-      const to = points[b];
-      if (!from || !to) continue;
-      if (from.x < -400 || from.x > width + 400 || from.y < -400 || from.y > height + 400) continue;
-      if (to.x < -400 || to.x > width + 400 || to.y < -400 || to.y > height + 400) continue;
-      path.moveTo(from.x, from.y);
-      path.lineTo(to.x, to.y);
-      edgeCount++;
-    }
-    if (!edgeCount) return;
-
-    const weight = clamp(1.5 - depth * 0.035, 0.45, 1.6);
-
-    context.save();
-    context.globalCompositeOperation = 'lighter';
-    context.strokeStyle = ink(model.accent, alpha * 0.1);
-    context.lineWidth = weight + 2.4;
-    context.stroke(path);
-    context.restore();
-
-    if (depth < 10) {
-      context.save();
-      context.translate(-1.6, 0);
-      context.strokeStyle = ink('#6fe9ff', alpha * 0.2);
-      context.lineWidth = weight;
-      context.stroke(path);
-      context.translate(3.2, 0);
-      context.strokeStyle = ink('#ff2e63', alpha * 0.16);
-      context.stroke(path);
-      context.restore();
-    }
-
-    context.strokeStyle = ink(model.accent, alpha * 0.9);
-    context.lineWidth = weight;
-    context.stroke(path);
-
-    context.fillStyle = ink(model.accent, alpha);
-    for (const index of model.points) {
-      const point = points[index];
-      if (!point) continue;
-      const size = clamp(2.6 - depth * 0.05, 0.9, 2.6);
-      context.fillRect(point.x - size * 0.5, point.y - size * 0.5, size, size);
+    const id = gl.createProgram();
+    try {
+      for (const shader of shaders) {
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(id, shader);
+      }
+      gl.linkProgram(id);
+      if (!gl.getProgramParameter(id, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(id));
+      const uniforms = {};
+      for (let index = 0; index < gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS); index++) {
+        const { name: key } = gl.getActiveUniform(id, index);
+        uniforms[key] = gl.getUniformLocation(id, key);
+      }
+      return { id, uniforms };
+    } catch (error) {
+      gl.deleteProgram(id);
+      throw error;
+    } finally {
+      for (const shader of shaders) gl.deleteShader(shader);
     }
   }
 
-  function drawReticle(x, y, size, accent, alpha) {
-    const arm = size * 0.22;
-    context.strokeStyle = ink(accent, alpha);
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(x - size, y - size + arm);
-    context.lineTo(x - size, y - size);
-    context.lineTo(x - size + arm, y - size);
-    context.moveTo(x + size - arm, y - size);
-    context.lineTo(x + size, y - size);
-    context.lineTo(x + size, y - size + arm);
-    context.moveTo(x + size, y + size - arm);
-    context.lineTo(x + size, y + size);
-    context.lineTo(x + size - arm, y + size);
-    context.moveTo(x - size + arm, y + size);
-    context.lineTo(x - size, y + size);
-    context.lineTo(x - size, y + size - arm);
-    context.stroke();
-
-    context.strokeStyle = ink(accent, alpha * 0.85);
-    context.beginPath();
-    context.moveTo(x, y - 4);
-    context.lineTo(x + 4, y);
-    context.lineTo(x, y + 4);
-    context.lineTo(x - 4, y);
-    context.closePath();
-    context.stroke();
+  async function loadMesh(model) {
+    const url = `assets/flyby/${model}.mesh.gz`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url} returned ${response.status}`);
+    let buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    // Static hosts can also supply Content-Encoding and let fetch decode it.
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+      buffer = await new Response(stream).arrayBuffer();
+    }
+    const header = new DataView(buffer);
+    const count = buffer.byteLength >= 8 ? header.getUint32(4, true) : 0;
+    if (!count || header.getUint32(0) !== 0x53474d31 || count % 3 || buffer.byteLength !== 8 + count * 24) {
+      throw new Error(`${url} is not a valid SGM1 mesh`);
+    }
+    return { count, data: new Uint8Array(buffer, 8) };
   }
 
-  function drawLabel(model, x, y, size, accent, alpha) {
-    const text = `${model.number} ${model.name}`;
-    context.font = '500 10px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-    const metrics = context.measureText(text);
-    const padding = 6;
-    let labelX = x + 26;
-    let labelY = y - size - 14;
-    if (labelX + metrics.width + padding * 2 > width - 18) labelX = x - 26 - metrics.width - padding * 2;
-    if (labelY < 54) labelY = y + size + 26;
+  function createRenderer(gl, sources) {
+    const mesh = program(gl, meshVertex, meshFragment);
+    const screen = program(gl, screenVertex, screenFragment);
+    const scene = gl.createFramebuffer();
+    const texture = gl.createTexture();
+    const depth = gl.createRenderbuffer();
+    const screenArray = gl.createVertexArray();
+    const geometry = {};
+    for (const [key, source] of sources) {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, source.data, gl.STATIC_DRAW);
+      const layout = [
+        [4, gl.SHORT, 0], [3, gl.SHORT, 8], [3, gl.BYTE, 16], [3, gl.UNSIGNED_BYTE, 20]
+      ];
+      layout.forEach(([size, type, offset], index) => {
+        gl.enableVertexAttribArray(index);
+        gl.vertexAttribPointer(index, size, type, true, 24, offset);
+      });
+      geometry[key] = { vao, count: source.count };
+    }
+    gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, scene);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    context.fillStyle = 'rgba(7,7,10,0.62)';
-    context.fillRect(labelX - padding, labelY - 12, metrics.width + padding * 2, 18);
-    context.strokeStyle = ink(accent, alpha * 0.4);
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(labelX - padding, labelY + 6);
-    context.lineTo(labelX + metrics.width + padding, labelY + 6);
-    context.stroke();
-    context.fillStyle = ink(accent, alpha);
-    context.fillText(text, labelX, labelY);
+    let renderWidth = 0;
+    let renderHeight = 0;
+    return {
+      draw(width, height, index, beat, time, chapterTime, pointer, drag, pulse) {
+        const narrow = width < 760;
+        const budget = narrow ? 365_000 : 720_000;
+        const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(budget / (width * height)));
+        const w = Math.max(2, Math.round(width * ratio));
+        const h = Math.max(2, Math.round(height * ratio));
+        if (w !== renderWidth || h !== renderHeight) {
+          canvas.width = renderWidth = w;
+          canvas.height = renderHeight = h;
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+        }
+
+        const chapter = chapters[index];
+        const aspect = width / height;
+        const centerX = narrow ? 0 : 0.17;
+        const centerY = narrow ? 0.16 : 0.11;
+        const enter = smooth(0, 0.40, beat);
+        const exit = smooth(0.67, 1, beat);
+        // Keep the model readable at a chapter stop and pass through the lens near its end.
+        const laptopChapter = index === 5;
+        const distance = 8.0 - enter * 3.75 - exit * (laptopChapter ? 1.24 : 2.92);
+        const fade = Math.min(index === 0 ? 1 : 0.42 + enter, 1 - exit * (laptopChapter ? 0.74 : 0.86));
+        const energy = Math.max(exit, 0.14 * (1 - enter), (1 - pulse.age) * 0.70);
+        const focal = Math.min(2.05, aspect * (narrow ? 2.72 : 2.25));
+        gl.viewport(0, 0, w, h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, scene);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.useProgram(mesh.id);
+        const m = mesh.uniforms;
+        gl.uniform1i(m.uChapter, index);
+        gl.uniform1f(m.uTime, time);
+        gl.uniform1f(m.uFade, fade);
+        gl.uniform1f(m.uDecay, energy);
+        gl.uniform3fv(m.uAccent, chapter.accent);
+        gl.uniform2f(m.uProjection, focal / aspect, focal);
+        gl.uniform2f(m.uOffset, centerX, centerY);
+        chapter.poses.forEach((pose, slot) => {
+          const direction = slot % 2 ? -1 : 1;
+          const drift = Math.sin(time * 0.67 + slot * 1.8);
+          const size = pose.size * (narrow ? 0.81 : 1);
+          const tumble = pose.tumble ? (beat - 0.46) * 4.8 + Math.max(0, chapterTime - 0.58) : 0;
+          const turn = pose.tumble ? tumble : exit * direction;
+          const x = (pose.x || 0) * (narrow ? 0.75 : 1)
+            + exit * exit * direction * (pose.tumble ? 0.6 : 1.44) - pointer.x * 0.20;
+          const y = (pose.y || 0) + drift * 0.045 + exit * 0.43 + pointer.y * 0.16;
+          const fracture = pose.tumble ? Math.max(smooth(0.61, 0.97, beat), (1 - pulse.age) * 0.41) : 0;
+          gl.uniform3f(m.uPosition, x, y, -distance + (pose.z || 0));
+          gl.uniform1f(m.uSize, size);
+          gl.uniform1f(m.uBreak, fracture);
+          gl.uniform3f(m.uAngles, pose.yaw + drift * 0.16 + turn * 0.91 + drag.yaw,
+            (pose.pitch || 0) + pointer.y * 0.12 + drag.pitch + tumble * 1.17, (pose.roll || 0) + turn * 0.53);
+          const model = geometry[pose.mesh];
+          gl.bindVertexArray(model.vao);
+          gl.drawArrays(gl.TRIANGLES, 0, model.count);
+        });
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.disable(gl.DEPTH_TEST);
+        gl.useProgram(screen.id);
+        gl.bindVertexArray(screenArray);
+        const s = screen.uniforms;
+        gl.uniform1i(s.uScene, 0);
+        gl.uniform1i(s.uChapter, index);
+        gl.uniform2f(s.uRes, w, h);
+        gl.uniform2f(s.uCenter, (1 + centerX) / 2, (1 + centerY) / 2);
+        gl.uniform2f(s.uPulse, pulse.x, pulse.y);
+        gl.uniform1f(s.uPulseAge, pulse.age);
+        gl.uniform1f(s.uAspect, aspect);
+        gl.uniform1f(s.uTime, time);
+        gl.uniform1f(s.uDecay, energy);
+        gl.uniform1f(s.uFade, fade);
+        gl.uniform3fv(s.uAccent, chapter.accent);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    };
+  }
+
+  let sourcePromise;
+  let initializing = false;
+  let failed = false;
+  let renderer = null;
+  let visible = false;
+  let nearby = false;
+  let frame = 0;
+  let selected = -1;
+  let chapterStart = 0;
+  let width = 0;
+  let height = 0;
+  let span = 1;
+  let start = 0;
+  let shownProgress = -1;
+  let drag = null;
+  let pulse = null;
+  const orientation = chapters.map(() => ({ yaw: 0, pitch: 0 }));
+  const pointer = { x: 0, y: 0 };
+  const steer = { x: 0, y: 0 };
+
+  const available = () => !motion.matches && root.dataset.motion !== 'reduced';
+  const pinned = () => Boolean(renderer) && available();
+
+  function measure() {
+    width = stage.clientWidth;
+    height = stage.clientHeight;
+    start = section.getBoundingClientRect().top + window.scrollY;
+    span = Math.max(1, section.offsetHeight - height);
+  }
+
+  function setChapter(index, now) {
+    if (selected === index) return;
+    selected = index;
+    chapterStart = now;
+    name.textContent = entries[index].querySelector('h3').textContent;
+    note.textContent = entries[index].querySelector('p').textContent;
+    count.textContent = `${String(index + 1).padStart(2, '0')} / ${String(chapters.length).padStart(2, '0')}`;
+    section.dataset.flyChapter = buttons[index].dataset.model;
+    buttons.forEach((button, slot) => {
+      if (slot === index) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
   }
 
   function draw(now) {
-    if (width < 2 || height < 2) return;
-    const delta = Math.min(48, now - lastTime || 16.7);
-    lastTime = now;
-    const time = now / 1000;
-
-    const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-    const top = section.getBoundingClientRect().top + window.scrollY;
-    progress = clamp((window.scrollY - top) / scrollable, 0, 1);
-
-    const targetX = pointer.active ? pointer.x * 0.55 : Math.sin(time * 0.15) * 0.12;
-    const targetY = pointer.active ? pointer.y * 0.3 : Math.sin(time * 0.12 + 1) * 0.08;
-    const ease = 1 - Math.pow(0.93, delta / 16.7);
-    camX += (targetX - camX) * ease;
-    camY += (targetY - camY) * ease;
-
-    const camZ = CAM_START + progress * TRAVEL;
-    context.clearRect(0, 0, width, height);
-    drawCorridor(camZ, time);
-
-    const items = models.map((model, index) => {
-      const depth = model.z - camZ;
-      const screen = screenFor(model, camZ);
-      return { model, index, camZ, depth, screen };
-    }).filter((item) => item.depth > NEAR && item.depth < 44 && item.screen)
-      .sort((a, b) => b.depth - a.depth);
-
-    lastItems = items;
-
-    let hover = null;
-    if (pointer.active && !drag) {
-      for (const item of items) {
-        const distance = Math.hypot(item.screen.x - pointer.px, item.screen.y - pointer.py);
-        if (distance < Math.max(56, item.screen.radius * 0.95)) hover = item;
-      }
-    }
-    hoverIndex = hover ? hover.index : -1;
-
-    for (const item of items) drawModel(item, now);
-
-    let activeIndex = 0;
-    let activeDistance = Infinity;
-    models.forEach((model, index) => {
-      const distance = Math.abs((model.z - camZ) - PRESENT);
-      if (distance < activeDistance) {
-        activeDistance = distance;
-        activeIndex = index;
-      }
-    });
-
-    const focusItem = hover || (highlightIndex >= 0 ? items.find((item) => item.index === highlightIndex) : null);
-    if (focusItem) {
-      const size = clamp(focusItem.screen.radius * 1.15, 28, 210);
-      drawReticle(focusItem.screen.x, focusItem.screen.y, size, focusItem.model.accent, 0.55);
-      drawLabel(focusItem.model, focusItem.screen.x, focusItem.screen.y, size, focusItem.model.accent, 0.9);
-    }
-
-    if (pulse) {
-      const t = (now - pulse.start) / 900;
-      if (t < 1) {
-        context.strokeStyle = ink(pulse.accent, 0.75 * (1 - t));
-        context.lineWidth = 2.2;
-        context.beginPath();
-        context.arc(pulse.x, pulse.y, 16 + t * pulse.reach, 0, Math.PI * 2);
-        context.stroke();
-        if (t < 0.7) {
-          context.strokeStyle = ink(pulse.accent, 0.35 * (1 - t / 0.7));
-          context.lineWidth = 1;
-          context.beginPath();
-          context.arc(pulse.x, pulse.y, 8 + t * pulse.reach * 0.55, 0, Math.PI * 2);
-          context.stroke();
-        }
-      } else {
-        pulse = null;
-      }
-    }
-
-    if (activeIndex !== lastActive) {
-      lastActive = activeIndex;
-      const model = models[activeIndex];
-      if (nameEl) nameEl.textContent = model.name;
-      if (noteEl) noteEl.textContent = model.note;
-      if (countEl) countEl.textContent = `${model.number} / ${String(models.length).padStart(2, '0')}`;
-      buttons.forEach((button, index) => {
-        button.classList.toggle('is-active', index === activeIndex);
-        if (index === activeIndex) button.setAttribute('aria-current', 'true');
-        else button.removeAttribute('aria-current');
-      });
-    }
-
-    const progressLabel = progress.toFixed(3);
-    if (progressLabel !== lastLabel) {
-      lastLabel = progressLabel;
-      section.style.setProperty('--fly-progress', progressLabel);
-    }
-  }
-
-  /* ---------- loop lifecycle ---------- */
-  function frameStep(now) {
     frame = 0;
-    if (!active || !visible || document.hidden) return;
-    draw(now);
-    frame = requestAnimationFrame(frameStep);
+    if (!pinned() || !visible || document.hidden || width < 2 || height < 2) return;
+    const progress = clamp((window.scrollY - start) / span);
+    const position = progress * chapters.length;
+    const chapter = Math.min(Math.floor(position), chapters.length - 1);
+    setChapter(chapter, now);
+    const rounded = Math.round(progress * 1000) / 1000;
+    if (rounded !== shownProgress) {
+      shownProgress = rounded;
+      section.style.setProperty('--fly-progress', rounded);
+    }
+
+    pointer.x += (steer.x - pointer.x) * 0.11;
+    pointer.y += (steer.y - pointer.y) * 0.11;
+    const currentPulse = pulse ? { ...pulse, age: clamp((now - pulse.start) / 860) } : { x: 0, y: 0, age: 1 };
+    if (currentPulse.age === 1) pulse = null;
+    renderer.draw(width, height, chapter, position - chapter, now / 1000, (now - chapterStart) / 1000,
+      pointer, orientation[chapter], currentPulse);
+    queue();
   }
 
   function queue() {
-    if (!frame && active && visible && !document.hidden) frame = requestAnimationFrame(frameStep);
+    if (!frame && pinned() && visible && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
-  function resize() {
-    const bounds = stage.getBoundingClientRect();
-    width = Math.max(1, bounds.width);
-    height = Math.max(1, bounds.height);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    focal = Math.max(1, Math.min(width, height) * 1.12);
-    queue();
-  }
-
-  /* ---------- interactions ---------- */
-  function localPoint(event) {
-    const bounds = canvas.getBoundingClientRect();
-    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
-  }
-
-  function hitTest(x, y) {
-    let best = null;
-    for (const item of lastItems) {
-      const distance = Math.hypot(item.screen.x - x, item.screen.y - y);
-      if (distance < Math.max(56, item.screen.radius * 0.95)) best = item;
-    }
-    return best;
-  }
-
-  function markTouched() {
-    section.classList.add('is-touched');
-  }
-
-  canvas.addEventListener('pointermove', (event) => {
-    const point = localPoint(event);
-    pointer.px = point.x;
-    pointer.py = point.y;
-    pointer.x = (point.x / Math.max(1, width)) * 2 - 1;
-    pointer.y = (point.y / Math.max(1, height)) * 2 - 1;
-    pointer.active = event.pointerType === 'mouse';
-
-    if (drag) {
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      drag.model.dragYaw = drag.yaw + dx * 0.01;
-      drag.model.dragPitch = clamp(drag.pitch + dy * 0.008, -0.95, 0.95);
-      drag.moved += Math.abs(dx) + Math.abs(dy);
-      queue();
-    }
-  }, { passive: true });
-
-  canvas.addEventListener('pointerleave', () => {
-    pointer.active = false;
-    pointer.px = -9999;
-    pointer.py = -9999;
-  });
-
-  canvas.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0) return;
-    const point = localPoint(event);
-    markTouched();
-    const hit = hitTest(point.x, point.y);
-    const model = hit ? hit.model : models[Math.max(0, lastActive)];
-    if (!model) return;
-    drag = {
-      model,
-      x: event.clientX,
-      y: event.clientY,
-      yaw: model.dragYaw,
-      pitch: model.dragPitch,
-      moved: 0
-    };
-    try {
-      canvas.setPointerCapture(event.pointerId);
-    } catch {
-      /* synthetic or already-released pointers cannot be captured */
-    }
-    stage.classList.add('is-dragging');
-    queue();
-  });
-
-  function endDrag(event, allowPulse) {
+  function stopDrag() {
     if (!drag) return;
-    const moved = drag.moved;
+    const { id } = drag;
     drag = null;
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
     stage.classList.remove('is-dragging');
-    if (allowPulse && moved < 6) {
-      const point = localPoint(event);
-      const hit = hitTest(point.x, point.y);
-      pulse = {
-        x: point.x,
-        y: point.y,
-        start: performance.now(),
-        reach: hit ? clamp(hit.screen.radius * 1.35, 140, 520) : 220,
-        accent: hit ? hit.model.accent : '#a99cff'
-      };
-      if (hit) hit.model.hitUntil = performance.now() + 620;
-      markTouched();
-    }
-    queue();
   }
 
-  canvas.addEventListener('pointerup', (event) => endDrag(event, true));
-  canvas.addEventListener('pointercancel', (event) => endDrag(event, false));
+  function applyMotion() {
+    const active = pinned();
+    root.classList.toggle('has-flyby', active);
+    if (active) {
+      measure();
+      queue();
+    } else {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      stopDrag();
+      pulse = null;
+      steer.x = 0;
+      steer.y = 0;
+    }
+  }
 
-  /* ---------- accessible index ---------- */
-  function scrollToModel(index) {
-    const model = models[index];
-    if (!model) return;
-    const targetProgress = clamp((model.z - PRESENT - CAM_START) / TRAVEL, 0.02, 0.97);
-    const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-    const top = section.getBoundingClientRect().top + window.scrollY + targetProgress * scrollable;
-    markTouched();
-    if (window.sarinScrollTo) window.sarinScrollTo(top);
-    else window.scrollTo({ top, behavior: 'smooth' });
+  async function prepare() {
+    if (!nearby || !available() || failed || initializing || renderer) return;
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+    if (!gl) {
+      failed = true;
+      return;
+    }
+    if (gl.isContextLost()) return;
+    initializing = true;
+    try {
+      sourcePromise ||= loadMesh('cyberdeck');
+      const laptop = await sourcePromise;
+      if (gl.isContextLost()) return;
+      renderer = createRenderer(gl, [['cyberdeck', laptop], ...hardwareMeshes()]);
+      applyMotion();
+    } catch (error) {
+      // The complete chapter index remains the default if the models or GPU are unavailable.
+      failed = true;
+      console.warn('[flyby] Could not load the signal corridor', error);
+    } finally {
+      initializing = false;
+    }
   }
 
   buttons.forEach((button, index) => {
-    button.addEventListener('click', () => scrollToModel(index));
-    button.addEventListener('pointerenter', () => { highlightIndex = index; queue(); });
-    button.addEventListener('pointerleave', () => { if (highlightIndex === index) highlightIndex = -1; });
-    button.addEventListener('focus', () => { highlightIndex = index; queue(); });
-    button.addEventListener('blur', () => { if (highlightIndex === index) highlightIndex = -1; });
+    button.addEventListener('click', () => {
+      measure();
+      const top = start + ((index + 0.46) / chapters.length) * span;
+      section.classList.add('is-touched');
+      if (window.sarinScrollTo) window.sarinScrollTo(top);
+      else window.scrollTo({ top, behavior: 'smooth' });
+    });
   });
 
-  /* ---------- motion and visibility ---------- */
-  function applyMotion() {
-    reduced = motion.matches || root.dataset.motion === 'reduced';
-    const next = !reduced;
-    root.classList.toggle('has-flyby', next);
-    active = next;
-
-    if (!next) {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      hoverIndex = -1;
-      highlightIndex = -1;
-      drag = null;
-      pulse = null;
-      stage.classList.remove('is-dragging');
-      return;
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const bounds = canvas.getBoundingClientRect();
+    steer.x = clamp((event.clientX - bounds.left) / width * 2 - 1, -1, 1);
+    steer.y = clamp((event.clientY - bounds.top) / height * 2 - 1, -1, 1);
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    drag.pose.yaw = drag.yaw + dx * 0.010;
+    drag.pose.pitch = clamp(drag.pitch + dy * 0.008, -1.25, 1.25);
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+  }, { passive: true });
+  canvas.addEventListener('pointerleave', () => { steer.x = 0; steer.y = 0; });
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !orientation[selected]) return;
+    const pose = orientation[selected];
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, ...pose, pose, moved: 0 };
+    if (event.isTrusted) canvas.setPointerCapture(event.pointerId);
+    section.classList.add('is-touched');
+    stage.classList.add('is-dragging');
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (drag.moved < 6) {
+      const bounds = canvas.getBoundingClientRect();
+      pulse = { x: (event.clientX - bounds.left) / width, y: 1 - (event.clientY - bounds.top) / height, start: performance.now() };
     }
-
-    requestAnimationFrame(() => {
-      resize();
-      queue();
-    });
-  }
+    stopDrag();
+  });
+  canvas.addEventListener('pointercancel', stopDrag);
+  canvas.addEventListener('lostpointercapture', stopDrag);
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
+      nearby = entry.isIntersecting;
+      prepare();
+    }, { rootMargin: '100% 0px' }).observe(section);
+    new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (!visible && frame) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-      }
-      if (visible) queue();
-    }, { rootMargin: '20% 0px' }).observe(section);
+      queue();
+    }).observe(stage);
   } else {
-    visible = true;
+    nearby = visible = true;
   }
 
-  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(section);
-  window.addEventListener('resize', resize, { passive: true });
+  if ('ResizeObserver' in window) {
+    const resize = new ResizeObserver(() => { if (pinned()) { measure(); queue(); } });
+    resize.observe(document.body);
+    resize.observe(stage);
+  }
+  window.addEventListener('resize', () => { if (pinned()) { measure(); queue(); } }, { passive: true });
   document.addEventListener('visibilitychange', queue);
-  window.addEventListener('portfolio:motion', applyMotion);
-  motion.addEventListener('change', applyMotion);
-
-  applyMotion();
-  resize();
+  const syncMotion = () => { applyMotion(); prepare(); };
+  window.addEventListener('portfolio:motion', syncMotion);
+  motion.addEventListener('change', syncMotion);
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    renderer = null;
+    applyMotion();
+  });
+  canvas.addEventListener('webglcontextrestored', prepare);
+  syncMotion();
 })();
