@@ -1,0 +1,157 @@
+/* ============================================================
+   evidence layer — pre-approval additions to index.html
+   showreel disclosure, case-study links, press-kit link.
+   No JS, no animation, no bytes loaded before a click.
+   ============================================================ */
+
+/* ---------- "full case study" link inside each case head ---------- */
+
+.case__link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 14px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--violet);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+  text-decoration: none;
+  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+.case__link:hover { color: var(--violet); }
+
+/* ---------- showreel disclosure ---------- */
+
+.reel {
+  margin: 0 0 clamp(28px, 4vw, 52px);
+  border: 1px solid var(--line);
+  background: rgba(236, 231, 221, 0.015);
+}
+
+.reel > summary {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 14px clamp(12px, 1.6vw, 20px);
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.reel > summary::-webkit-details-marker { display: none; }
+
+.reel__sig { color: var(--violet); font-size: 12px; }
+.reel__label { color: var(--bone); }
+.reel__title {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--dim);
+}
+.reel > summary::after {
+  content: "+ open";
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--violet);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.reel[open] > summary::after { content: "– close"; }
+.reel[open] > summary { border-bottom: 1px dashed var(--faint); }
+
+.reel__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(16px, 2.4vw, 34px);
+  align-items: start;
+  padding: clamp(14px, 2vw, 22px) clamp(12px, 1.6vw, 20px) clamp(16px, 2.2vw, 24px);
+}
+
+.reel__copy { min-width: 0; }
+
+.reel__frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  border: 1px dashed rgba(236, 231, 221, 0.2);
+  background:
+    radial-gradient(90% 120% at 50% 0%, rgba(169, 156, 255, 0.08), transparent 62%),
+    var(--panel);
+  text-align: center;
+  padding: 18px;
+}
+.reel__frame span {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.8;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.reel__note {
+  max-width: 76ch;
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+}
+.reel__note code {
+  font-size: 11px;
+  color: var(--bone);
+  background: rgba(236, 231, 221, 0.06);
+  padding: 1px 5px;
+}
+
+.reel__todo {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffc46b;
+}
+
+/* ---------- press kit link in the uplink ---------- */
+
+.uplink__kit {
+  display: inline-block;
+  margin-top: 2px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-decoration: none;
+  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+.uplink__kit:hover { color: var(--violet); border-bottom-color: var(--violet); }
+
+/* ---------- focus ---------- */
+
+.case__link:focus-visible,
+.reel > summary:focus-visible,
+.uplink__kit:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
+}
+
+@media (max-width: 860px) {
+  .reel__panel { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .reel > summary { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .reel__title { grid-column: 1 / -1; grid-row: 2; }
+}

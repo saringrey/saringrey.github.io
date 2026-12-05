@@ -5,14 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>sarin grey — code dreamweaver</title>
 <meta name="description" content="sarin grey — code dreamweaver. Code and art, usually simultaneously. Digital decay, terminal loss. SarinSwarm, greyOS, greyVISION. Chicago, IL." />
+<link rel="canonical" href="https://saringrey.github.io/" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="sarin grey" />
+<meta property="og:title" content="sarin grey — code dreamweaver" />
+<meta property="og:description" content="Code and art, usually simultaneously. Digital decay, terminal loss. SarinSwarm, greyOS, greyVISION. Chicago, IL." />
+<meta property="og:url" content="https://saringrey.github.io/" />
+<meta property="og:image" content="https://saringrey.github.io/assets/og/og-2026.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="sarin grey — code dreamweaver. Bone serif wordmark on near-black, with a faint ink sigil." />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="sarin grey — code dreamweaver" />
+<meta name="twitter:description" content="Code and art, usually simultaneously. Digital decay, terminal loss. SarinSwarm, greyOS, greyVISION. Chicago, IL." />
+<meta name="twitter:image" content="https://saringrey.github.io/assets/og/og-2026.jpg" />
+<meta name="twitter:image:alt" content="sarin grey — code dreamweaver. Bone serif wordmark on near-black, with a faint ink sigil." />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://saringrey.github.io/#person",
+      "name": "sarin grey",
+      "alternateName": "grey",
+      "jobTitle": "code dreamweaver",
+      "url": "https://saringrey.github.io/",
+      "email": "mailto:hellosarin@pm.me",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Chicago",
+        "addressRegion": "IL",
+        "addressCountry": "US"
+      },
+      "sameAs": ["https://github.com/saringrey"],
+      "knowsAbout": ["digital decay", "datamosh", "agent orchestration", "real-time graphics", "operating systems"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://saringrey.github.io/#website",
+      "url": "https://saringrey.github.io/",
+      "name": "sarin grey",
+      "description": "Code and art, usually simultaneously. Digital decay, terminal loss. SarinSwarm, greyOS, greyVISION. Chicago, IL.",
+      "inLanguage": "en",
+      "author": { "@id": "https://saringrey.github.io/#person" }
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://saringrey.github.io/#work",
+      "name": "Selected work",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "url": "https://saringrey.github.io/work/sarinswarm/", "name": "SarinSwarm" },
+        { "@type": "ListItem", "position": 2, "url": "https://saringrey.github.io/work/greyos/", "name": "greyOS" },
+        { "@type": "ListItem", "position": 3, "url": "https://saringrey.github.io/work/greyvision/", "name": "greyVISION" }
+      ]
+    }
+  ]
+}
+</script>
 <meta name="theme-color" content="#07070a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="hero-shader.css" />
-<link rel="stylesheet" href="scroll-experience.css" />
 <link rel="stylesheet" href="smooth-scroll.css" />
 <link rel="stylesheet" href="scroll-cinema.css" />
+<link rel="stylesheet" href="chroma.css" />
+<!-- Effect styles are ~130kb and none of them decide the first screen, so they
+     load without holding up first paint. Swap the rel when each one arrives. -->
+<link rel="preload" as="style" href="hero-shader.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="scroll-experience.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="flyby.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="velocity-fx.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="artifact-explorer.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="interaction.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="toys.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="fx/shaders.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="fx/text.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="cipher.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="fx/interact.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="audio-reactor.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="decay-scroll.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="pointer-effects.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="micro.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="ritual.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="evidence.css" onload="this.onload=null;this.rel='stylesheet'" />
+<noscript>
+<link rel="stylesheet" href="hero-shader.css" />
+<link rel="stylesheet" href="scroll-experience.css" />
 <link rel="stylesheet" href="flyby.css" />
+<link rel="stylesheet" href="velocity-fx.css" />
 <link rel="stylesheet" href="artifact-explorer.css" />
 <link rel="stylesheet" href="interaction.css" />
 <link rel="stylesheet" href="toys.css" />
@@ -20,13 +102,13 @@
 <link rel="stylesheet" href="fx/text.css" />
 <link rel="stylesheet" href="cipher.css" />
 <link rel="stylesheet" href="fx/interact.css" />
-<link rel="stylesheet" href="velocity-fx.css" />
 <link rel="stylesheet" href="audio-reactor.css" />
 <link rel="stylesheet" href="decay-scroll.css" />
 <link rel="stylesheet" href="pointer-effects.css" />
-<link rel="stylesheet" href="chroma.css" />
 <link rel="stylesheet" href="micro.css" />
 <link rel="stylesheet" href="ritual.css" />
+<link rel="stylesheet" href="evidence.css" />
+</noscript>
 <script type="importmap">
 {"imports":{"react":"./vendor/react-runtime.js","react-dom":"./vendor/react-runtime.js","react-dom/client":"./vendor/react-runtime.js"}}
 </script>
@@ -334,6 +416,33 @@
 
     <div class="preview" aria-hidden="true"><img alt="" /></div>
 
+    <!-- showreel disclosure — pre-approval shell. No video bytes load until the
+         element is opened, and nothing here needs JS. Replace the placeholder
+         frame with a poster and a <video controls muted playsinline
+         preload="none" poster="..."> once footage exists. -->
+    <details class="reel" id="showreel">
+      <summary>
+        <span class="reel__sig" aria-hidden="true">◎</span>
+        <span class="reel__label">showreel</span>
+        <span class="reel__title">not cut yet — awaiting captures</span>
+      </summary>
+      <div class="reel__panel">
+        <div class="reel__frame" role="img" aria-label="Placeholder poster frame: no showreel still exists yet.">
+          <span>poster frame — pending<br />no reel published</span>
+        </div>
+        <div class="reel__copy">
+          <p class="reel__note">
+            The reel needs real captures from SarinSwarm, greyOS and greyVISION.
+            When the cut exists, this block takes a poster image and a
+            <code>&lt;video controls muted playsinline preload="none"&gt;</code>
+            element, so it still opens without JavaScript and requests no video
+            bytes until someone presses play.
+          </p>
+          <p class="reel__todo">pre-approval placeholder — awaiting footage from grey</p>
+        </div>
+      </div>
+    </details>
+
     <!-- artifact 01 -->
     <article class="case" id="sarinswarm" tabindex="-1" aria-labelledby="sarinswarm-title">
       <div class="case__head" data-frag>
@@ -342,6 +451,7 @@
         <p class="case__kicker">
           Any model. Any agent. Any native program. One coordinated swarm.
         </p>
+        <a class="case__link" href="work/sarinswarm/">full case study <span aria-hidden="true">↗</span></a>
       </div>
 
       <div class="case__grid" data-frag>
@@ -390,6 +500,7 @@
         <p class="case__kicker">
           An offensive OS forked from Kali. It boots before the thought finishes.
         </p>
+        <a class="case__link" href="work/greyos/">full case study <span aria-hidden="true">↗</span></a>
       </div>
 
       <div class="case__grid" data-frag>
@@ -443,6 +554,7 @@
         <p class="case__kicker">
           An iOS visual engine for destroying and reconstructing images in real time.
         </p>
+        <a class="case__link" href="work/greyvision/">full case study <span aria-hidden="true">↗</span></a>
       </div>
 
       <div class="case__grid" data-frag>
@@ -571,6 +683,7 @@
       <div class="uplink__contact">
         <a class="uplink__addr" href="mailto:hellosarin@pm.me">hellosarin@pm.me</a>
         <div id="copy-email"></div>
+        <a class="uplink__kit" href="press/">press kit <span aria-hidden="true">↗</span></a>
       </div>
 
       <div class="uplink__row" data-frag>
@@ -595,29 +708,44 @@
     <span>© sarin grey 2026</span>
     <span>hand-written, half-broken</span>
     <span>chicago · 41.8781n</span>
+    <a href="press/">press kit</a>
     <a href="#top">back to signal ↑</a>
   </div>
 </footer>
 
+<!-- Critical path: page chrome, motion preference, scroll engine, reveals. -->
 <script src="main.js" defer></script>
 <script src="smooth-scroll.js" defer></script>
-<script src="scroll-experience.js" defer></script>
-<script src="hero-shader.js" defer></script>
-<script type="module" src="artifact-explorer.js"></script>
-<script type="module" src="interaction.js"></script>
-<script type="module" src="audio-reactor.js"></script>
-<script src="fx/shaders.js" defer></script>
-<script src="fx/text.js" defer></script>
-<script src="cipher.js" defer></script>
-<script src="pointer-effects.js" defer></script>
-<script src="fx/interact.js" defer></script>
-<script src="velocity-fx.js" defer></script>
-<script src="toys.js" defer></script>
-<script src="decay-scroll.js" defer></script>
 <script src="scroll-cinema.js" defer></script>
-<script src="flyby.js" defer></script>
-<script src="chroma.js" defer></script>
-<script src="micro.js" defer></script>
-<script src="ritual.js" defer></script>
+<script src="velocity-fx.js" defer></script>
+<script src="scroll-experience.js" defer></script>
+<script>
+/* Everything else is decoration and is ~300kb. It starts once the page has
+   loaded and the browser is idle, so the first scroll never competes with it.
+   async=false keeps execution in the authored order. */
+(() => {
+  const tail = [
+    ["hero-shader.js"], ["artifact-explorer.js", "module"], ["interaction.js", "module"],
+    ["audio-reactor.js", "module"], ["fx/shaders.js"], ["fx/text.js"], ["cipher.js"],
+    ["pointer-effects.js"], ["fx/interact.js"], ["toys.js"], ["decay-scroll.js"],
+    ["flyby.js"], ["chroma.js"], ["micro.js"], ["ritual.js"]
+  ];
+  const start = () => {
+    for (const [src, type] of tail) {
+      const script = document.createElement("script");
+      if (type) script.type = type;
+      script.async = false;
+      script.src = src;
+      document.body.appendChild(script);
+    }
+  };
+  const idle = window.requestIdleCallback
+    ? window.requestIdleCallback.bind(window)
+    : (fn) => window.setTimeout(fn, 250);
+  const go = () => idle(start, { timeout: 1500 });
+  if (document.readyState === "complete") go();
+  else window.addEventListener("load", go, { once: true });
+})();
+</script>
 </body>
 </html>
