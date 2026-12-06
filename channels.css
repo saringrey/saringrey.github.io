@@ -107,6 +107,10 @@
 }
 
 @media (max-width: 620px) {
+  html.has-channels .hero {
+    padding-top: max(10vh, calc(var(--tuner-top, 59px) + 56px));
+  }
+
   .tuner__monitor, .tuner__meter, .tuner__num { display: none; }
   .tuner {
     display: grid;
