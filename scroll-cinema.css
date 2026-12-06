@@ -72,3 +72,15 @@ html.has-scroll-cinema [data-split].is-cine-in {
 html.has-scroll-cinema .ticker__track {
   animation-duration: calc(46s - var(--dist, 0) * 34s);
 }
+
+/* ---------- phones: shorter, cheaper entrances ---------- */
+@media (max-width: 720px) {
+  html.has-scroll-cinema .reveal {
+    translate: 0 14px;
+    transition-duration: 0.4s, 0.5s;
+  }
+
+  html.has-scroll-cinema [data-split] {
+    transition-duration: 0.7s;
+  }
+}

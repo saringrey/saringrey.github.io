@@ -1,8 +1,10 @@
 /* Signal descent — a pinned WebGL2 sequence between the interlude and /02.
    The camera drops into a valley built from live code that streams
    right-to-left, while two scanned models — an
-   organelle and a cyberdeck — rush the lens and detonate into shards. A
-   feedback post pass adds datamosh smear, row tears and terminal-loss bands.
+   organelle and a cyberdeck — fly head-on at the viewer, hit the lens
+   (shake, flash, cracked glass) and burst into shards that blast past the
+   camera. Smaller copies whip past the edges of the frame. A feedback post
+   pass adds datamosh smear, row tears and terminal-loss bands.
 
    Contract:
    - One canvas, one rAF loop. The loop only runs while the section is on
@@ -41,8 +43,77 @@
       <span class="descent__depth">depth 0000m</span>
     </div>
     <span class="descent__reticle"></span>`;
-  stage.append(canvas, hud);
+  const crack = buildCrack();
+  stage.append(canvas, crack, hud);
   mount.append(stage);
+
+  /* cracked-glass overlay: two seeded spider-web fractures, one per hit.
+     Pure SVG, built once; opacity comes from --descent-crackN. */
+  function buildCrack() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'descent__crack');
+    svg.setAttribute('viewBox', '0 0 1600 1000');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('aria-hidden', 'true');
+    const web = (seed, cx, cy) => {
+      let st = seed;
+      const rnd = () => { st = (st * 16807) % 2147483647; return st / 2147483647; };
+      const rays = 13 + ((rnd() * 5) | 0);
+      const spokes = [];
+      let d = '';
+      for (let i = 0; i < rays; i++) {
+        const a0 = (i / rays) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
+        const len = 380 + rnd() * 760;
+        let x = cx, y = cy, a = a0;
+        const pts = [[x, y]];
+        let r = 0;
+        while (r < len) {
+          const step = 22 + rnd() * 70;
+          r += step;
+          a += (rnd() - 0.5) * 0.32;
+          x += Math.cos(a) * step; y += Math.sin(a) * step;
+          pts.push([x, y]);
+          if (rnd() < 0.16) { // splinter
+            const b = a + (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.6);
+            const bl = 40 + rnd() * 140;
+            d += `M${x.toFixed(1)} ${y.toFixed(1)}L${(x + Math.cos(b) * bl).toFixed(1)} ${(y + Math.sin(b) * bl).toFixed(1)}`;
+          }
+        }
+        spokes.push(pts);
+        d += 'M' + pts.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join('L');
+      }
+      // concentric rings joining neighbouring spokes (the web)
+      for (const ring of [0.08, 0.17, 0.3, 0.46]) {
+        for (let i = 0; i < rays; i++) {
+          if (rnd() < 0.3) continue;
+          const A = spokes[i], B = spokes[(i + 1) % rays];
+          const pa = A[Math.min(A.length - 1, Math.max(1, Math.round(A.length * ring)))];
+          const pb = B[Math.min(B.length - 1, Math.max(1, Math.round(B.length * (ring + (rnd() - 0.5) * 0.06))))];
+          const mx = (pa[0] + pb[0]) / 2 + (rnd() - 0.5) * 30, my = (pa[1] + pb[1]) / 2 + (rnd() - 0.5) * 30;
+          d += `M${pa[0].toFixed(1)} ${pa[1].toFixed(1)}L${mx.toFixed(1)} ${my.toFixed(1)}L${pb[0].toFixed(1)} ${pb[1].toFixed(1)}`;
+        }
+      }
+      return d;
+    };
+    [[7919, 820, 470], [104729, 760, 540]].forEach(([seed, cx, cy], i) => {
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', `descent__crack-${i}`);
+      const d = web(seed, cx, cy);
+      for (const cls of ['ghost', 'line']) {
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('class', cls);
+        path.setAttribute('d', d);
+        g.append(path);
+      }
+      const core = document.createElementNS(NS, 'circle');
+      core.setAttribute('class', 'core');
+      core.setAttribute('cx', cx); core.setAttribute('cy', cy); core.setAttribute('r', 26);
+      g.append(core);
+      svg.append(g);
+    });
+    return svg;
+  }
 
   const capId = hud.querySelector('.descent__cap-id');
   const capText = hud.querySelector('.descent__cap-text');
@@ -144,6 +215,7 @@
     precision highp float;
     in vec4 aPos; in vec3 aCen; in vec3 aNrm; in vec3 aCol;
     uniform mat4 uVP, uM; uniform float uExplode, uTime, uSnap, uSlice;
+    uniform vec3 uBlast, uStreak;
     out vec3 vN; out vec3 vC; out vec3 vWP; out vec3 vBC; out float vE;
     ${HASH}
     mat3 rotAxis(vec3 a, float t){ float s = sin(t), c = cos(t), k = 1. - c;
@@ -161,6 +233,11 @@
       vec3 lp = R * ((aPos.xyz - c) * (1. - e * 0.55));
       vec3 p = c + dir * e * (1.6 + r * 5.5) + lp;
       vec4 wp = uM * vec4(p, 1.);
+      // shards are thrown past the lens; before impact, a random subset of
+      // triangles trails back along the approach path (motion smear)
+      wp.xyz += uBlast * e * (0.4 + r * 1.6);
+      float trail = hash1(r * 13.7);
+      wp.xyz += uStreak * trail * trail * (1. - e);
       float band = floor(wp.y * 2.6 + uTime * 1.7);
       wp.x += step(0.9, hash(vec2(band, floor(uTime * 11.)))) * (hash(vec2(band, 7.)) - 0.5) * uSlice;
       if (uSnap > 0.) wp.xyz = floor(wp.xyz * uSnap + 0.5) / uSnap;
@@ -207,11 +284,13 @@
     precision highp float;
     in vec2 vUv;
     uniform sampler2D uScene, uPrev; uniform vec2 uRes;
-    uniform float uTime, uSplit, uMosh, uTear, uLoss, uDecay, uFlow, uHue;
+    uniform float uTime, uSplit, uMosh, uTear, uLoss, uDecay, uFlow, uHue, uFlash, uPunch;
     out vec4 o;
     ${HASH}
     void main(){
-      vec2 uv = vUv;
+      // impact punch: the frame bulges out from the hit point for a beat
+      vec2 pc = vUv - vec2(0.5, 0.46);
+      vec2 uv = vec2(0.5, 0.46) + pc * (1. - uPunch * 0.09 * (1. - dot(pc, pc) * 1.6));
       float tq = floor(uTime * 12.);
       float row = floor(uv.y * 54.);
       if (hash(vec2(row, tq)) < uTear * 0.22) uv.x += (hash(vec2(row * 3.1, tq)) - 0.5) * 0.14 * uTear;
@@ -219,7 +298,8 @@
       if (hash(vec2(bigRow, floor(uTime * 3.))) < uTear * 0.06) uv.x += 0.04 * sign(hash(vec2(bigRow, 2.)) - 0.5);
 
       float s = uSplit * (0.6 + 0.4 * hash(vec2(row, tq)));
-      vec3 sc = vec3(texture(uScene, uv + vec2(s, 0.)).r, texture(uScene, uv).g, texture(uScene, uv - vec2(s, s * 0.3)).b);
+      vec2 rs = pc * uPunch * 0.035; // radial chroma split on impact
+      vec3 sc = vec3(texture(uScene, uv + vec2(s, 0.) + rs).r, texture(uScene, uv).g, texture(uScene, uv - vec2(s, s * 0.3) - rs).b);
 
       // datamosh: blocks hold the previous frame and drift with the code flow
       vec2 grid = vec2(30., 17.);
@@ -250,8 +330,13 @@
       mat3 toYIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
       mat3 toRGB = mat3(1., 1., 1., 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
       vec3 yiq = toYIQ * col;
-      yiq.yz = mat2(hc, hs, -hs, hc) * yiq.yz;
+      yiq.yz = mat2(hc, hs, -hs, hc) * yiq.yz * 0.86;
       col = max(toRGB * yiq, 0.);
+
+      // impact flash: bone-white blowout from the hit point, violet at the rim
+      float fr = length(pc * vec2(uRes.x / uRes.y, 1.));
+      col = mix(col, vec3(1., 0.96, 0.92) * 1.5, clamp(uFlash * smoothstep(1.3, 0., fr), 0., 1.));
+      col += vec3(0.66, 0.61, 1.) * uFlash * 0.4 * smoothstep(0.25, 1.1, fr);
 
       // scanlines, grain, vignette
       col *= 0.9 + 0.1 * sin(uv.y * uRes.y * 1.6);
@@ -499,27 +584,77 @@
   }
 
   /* ---------------- choreography ----------------
+     Every model flies head-on at the lens along the camera's view axis.
      p 0.00–0.08  acquire: fade in from black, the valley types itself
-     p 0.06–0.42  specimen_01: organelle rushes the lens, detonates at ~0.32
-     p 0.20–0.62  three small organelles stream past on outer lanes
-     p 0.44–0.86  vessel_02: cyberdeck tumbles in, detonates at ~0.74
-     p 0.84–1.00  terminal loss: valley collapses, signal lost, cut to /02 */
+     p 0.05–0.40  specimen_01: organelle aimed at the lens, impact ~0.33
+     p 0.14–0.72  near misses: small organelles (and a decoy deck) whip past
+                  the edges of the frame, one bursts as it passes
+     p 0.44–0.84  vessel_02: the cyberdeck comes straight at you, impact
+                  ~0.76 (the big one: shake, flash, cracked glass)
+     p 0.84–1.00  terminal loss: valley collapses, signal lost, cut to /02
+
+     lane: [right, up] offset where it starts, deep in the frame
+     aim:  hit passes — offset at impact (≈ dead centre)
+     miss: near misses — offset as it passes the lens (screen edge)
+     hitAt: share of the pass spent approaching; the rest is the impact
+     hitDist: distance ahead of the eye where it hits (≈ fills the frame)
+     burst: near miss that detonates at this distance as it passes */
   const passes = [
-    // lane/exit: [z across the valley, height]; the camera sits at z 0.8
-    // explode: [distance ahead where it starts, where it is fully shards]
-    { model: 'organelle', from: 0.05, to: 0.4, scale: 4.2, lane: [-5, 5], exit: [0.2, 2.4], explode: [14, -2], spin: [0.3, 1, 0.2], wire: 0.35, tint: 0.2 },
-    { model: 'organelle', from: 0.18, to: 0.48, scale: 0.9, lane: [-11, 9], exit: [-3.5, 4.2], explode: null, spin: [1, 0.2, 0.4], wire: 0.6, tint: 0.7 },
-    { model: 'organelle', from: 0.25, to: 0.55, scale: 0.7, lane: [5, 7], exit: [2.6, 3.4], explode: null, spin: [0.2, 1, 1], wire: 0.6, tint: 0.7 },
-    { model: 'organelle', from: 0.31, to: 0.6, scale: 1.1, lane: [-15, 13], exit: [-2, 1.2], explode: [9, -3], spin: [1, 1, 0], wire: 0.5, tint: 0.6 },
-    { model: 'cyberdeck', from: 0.44, to: 0.84, scale: 4.6, lane: [-4, 4.2], exit: [0.4, 2.2], explode: [16, -1], spin: [0.15, 1, 0.35], wire: 0.25, tint: 0 }
+    { model: 'organelle', from: 0.05, to: 0.4, scale: 4.2, lane: [-7, 3.5], aim: [0.15, -0.1], hitAt: 0.8, hitDist: 4.4, power: 0.72, crack: 0, spin: [0.3, 1, 0.2], spinRate: 7, wire: 0.35, tint: 0.2 },
+    { model: 'organelle', from: 0.14, to: 0.36, scale: 0.9, lane: [-9, 5], miss: [-2.3, 1.4], spin: [1, 0.2, 0.4], spinRate: 9, wire: 0.6, tint: 0.7 },
+    { model: 'organelle', from: 0.2, to: 0.42, scale: 0.7, lane: [8, 4], miss: [2, -1.2], spin: [0.2, 1, 1], spinRate: 11, wire: 0.6, tint: 0.7 },
+    { model: 'organelle', from: 0.27, to: 0.5, scale: 1.1, lane: [-12, -2], miss: [-1.9, -1.1], burst: 3.5, spin: [1, 1, 0], spinRate: 8, wire: 0.5, tint: 0.6 },
+    { model: 'organelle', from: 0.34, to: 0.55, scale: 0.6, lane: [11, 6], miss: [2.5, 1.7], spin: [0.6, 0.1, 1], spinRate: 13, wire: 0.7, tint: 0.8 },
+    { model: 'cyberdeck', from: 0.37, to: 0.6, scale: 1.5, lane: [10, 1], miss: [2.9, 0.5], spin: [0.2, 1, 0.5], spinRate: 10, wire: 0.45, tint: 0.35 },
+    { model: 'organelle', from: 0.41, to: 0.62, scale: 0.8, lane: [-6, 8], miss: [-1.4, 2.1], spin: [1, 0.3, 0.2], spinRate: 12, wire: 0.6, tint: 0.7 },
+    { model: 'organelle', from: 0.5, to: 0.72, scale: 0.7, lane: [9, -3], miss: [2.1, -1.5], burst: 2.8, spin: [0.4, 1, 0.6], spinRate: 10, wire: 0.6, tint: 0.7 },
+    { model: 'cyberdeck', from: 0.44, to: 0.84, scale: 4.6, lane: [6, 2.5], aim: [0, -0.15], hitAt: 0.8, hitDist: 4.8, power: 1, crack: 1, spin: [0.15, 1, 0.35], spinRate: 5, wire: 0.25, tint: 0 }
   ];
+  const FAR = 95;
+
+  /* Scroll-keyed state of one pass (no camera needed): distance ahead of the
+     eye, lateral offset, explosion amount, and the impact envelopes. */
+  function passState(pass, p) {
+    const lt = (p - pass.from) / (pass.to - pass.from);
+    if (lt <= 0 || lt >= 1) return null;
+    const st = { lt, dist: 0, off: pass.lane, e: 0, impact: 0, flash: 0, crack: 0, whoosh: 0, streak: 0 };
+    if (pass.aim) {
+      if (lt < pass.hitAt) {
+        const x = lt / pass.hitAt;
+        st.dist = lerp(FAR, pass.hitDist, Math.pow(x, 1.7));
+        const k = smooth(0.35, 1, x);
+        st.off = [lerp(pass.lane[0], pass.aim[0], k), lerp(pass.lane[1], pass.aim[1], k)];
+        st.impact = smooth(0.86, 1, x) * 0.28 * pass.power; // rumble as it closes in
+        st.streak = smooth(0.4, 0.97, x) * pass.scale * 1.4;
+      } else {
+        const u = (lt - pass.hitAt) / (1 - pass.hitAt);
+        st.dist = lerp(pass.hitDist, pass.hitDist - 2.2, u);
+        st.off = pass.aim;
+        st.e = smooth(0, 0.9, u);
+        st.impact = (1 - smooth(0, 0.55, u)) * pass.power;
+        st.flash = (1 - smooth(0, 0.16, u)) * pass.power * 0.8;
+        st.crack = smooth(0, 0.03, u) * (1 - smooth(0.45, 1, u)) * pass.power;
+      }
+    } else {
+      const travel = Math.pow(lt, 1.6);
+      st.dist = lerp(FAR, -12, travel);
+      const k = smooth(60, 2, st.dist);
+      st.off = [lerp(pass.lane[0], pass.miss[0], k), lerp(pass.lane[1], pass.miss[1], k)];
+      st.whoosh = smooth(14, 0, st.dist) * (1 - smooth(0, -5, st.dist)) * Math.min(1, pass.scale);
+      st.streak = smooth(40, 4, st.dist) * pass.scale * 1.8;
+      if (pass.burst) st.e = smooth(pass.burst, pass.burst - 6, st.dist);
+    }
+    return st;
+  }
 
   const captions = [
     { at: 0, id: 'acq', text: 'acquiring signal — the valley is live code' },
     { at: 0.1, id: 'specimen_01', text: 'organelle / building codes — inbound' },
-    { at: 0.3, id: 'specimen_01', text: 'disassembling — 26k fragments' },
+    { at: 0.26, id: 'specimen_01', text: 'collision course — brace' },
+    { at: 0.33, id: 'specimen_01', text: 'lens breach — 26k fragments' },
     { at: 0.46, id: 'vessel_02', text: 'cyberdeck — terminal attached' },
-    { at: 0.72, id: 'vessel_02', text: 'terminal loss — write failed' },
+    { at: 0.66, id: 'vessel_02', text: 'vessel_02 — impact imminent' },
+    { at: 0.76, id: 'vessel_02', text: 'collision — write failed' },
     { at: 0.88, id: 'eof', text: 'carrier dropped → /02 artifacts' }
   ];
 
@@ -527,12 +662,12 @@
     [0.02, 'd1 $ stack [ ... ]          -- mount ok'],
     [0.08, 'whenmod 16 16 (const silence)'],
     [0.16, '[scan] specimen_01 lock 98%'],
-    [0.26, '[warn] mesh integrity 61%'],
-    [0.32, '[fail] specimen_01 :: segfault 0x0b'],
+    [0.26, '[warn] closing 340 m/s — no evasive'],
+    [0.33, '[fail] specimen_01 :: lens breach'],
     [0.42, 'rarely (striate 20) $ ...'],
     [0.5, '[scan] vessel_02 lock 71%'],
-    [0.62, '[warn] frame buffer overrun'],
-    [0.72, '[fail] write /dev/vessel_02: i/o error'],
+    [0.62, '[warn] vessel_02 on intercept'],
+    [0.76, '[fail] impact /dev/vessel_02: i/o error'],
     [0.8, '[fail] lost 14,203 blocks'],
     [0.88, '-- carrier lost --']
   ];
@@ -565,15 +700,18 @@
     return clamp(-rect.top / span);
   }
 
-  function camera(p, time) {
-    const h = lerp(4.2, 1.7, smooth(0, 0.7, p)) + Math.sin(time * 0.6) * 0.08;
-    const eye = [Math.sin(time * 0.23) * 0.25, h, 0.8];
-    const yaw = lerp(0.98, 1.12, p) + Math.sin(time * 0.17) * 0.03;
-    const pitch = lerp(-0.24, -0.08, smooth(0, 0.6, p));
+  // shake: 0…1 impact energy. Amplitude is scroll-keyed; the jitter is time.
+  function camera(p, time, shake) {
+    const j = (a, b, c) => Math.sin(time * a + c) * 0.6 + Math.sin(time * b + c * 2.3) * 0.4;
+    const h = lerp(4.2, 1.7, smooth(0, 0.7, p)) + Math.sin(time * 0.6) * 0.08 + j(61, 37, 0.7) * shake * 0.16;
+    const eye = [Math.sin(time * 0.23) * 0.25, h, 0.8 + j(53, 29, 2.1) * shake * 0.2];
+    const yaw = lerp(0.98, 1.12, p) + Math.sin(time * 0.17) * 0.03 + j(47, 23, 4.2) * shake * 0.035;
+    const pitch = lerp(-0.24, -0.08, smooth(0, 0.6, p)) + j(57, 31, 5.3) * shake * 0.03;
     const fwd = v3.norm([Math.sin(yaw), pitch, -Math.cos(yaw)]);
-    const roll = Math.sin(time * 0.31) * 0.025 + (smooth(0.84, 1, p) * 0.18);
+    const roll = Math.sin(time * 0.31) * 0.025 + (smooth(0.84, 1, p) * 0.18) + j(43, 19, 1.1) * shake * 0.07;
     const up = v3.norm([Math.sin(roll), 1, 0]);
-    return { eye, fwd, up, right: v3.norm(v3.cross(fwd, [0, 1, 0])) };
+    const right = v3.norm(v3.cross(fwd, up));
+    return { eye, fwd, up, right, camUp: v3.cross(right, fwd) };
   }
 
   function draw(now) {
@@ -591,22 +729,28 @@
     const W = targets.w, H = targets.h;
     const t = reduced ? 4.2 : time;
 
-    const cam = camera(p, t);
-    const proj = perspective(narrow.matches ? 1.15 : 0.95, W / H, 0.1, 260);
+    const states = passes.map((pass) => passState(pass, p));
+    let impact = 0, flash = 0, whoosh = 0, explodeKick = 0;
+    const cracks = [0, 0];
+    states.forEach((st, i) => {
+      if (!st) return;
+      impact = Math.max(impact, st.impact);
+      flash = Math.max(flash, st.flash);
+      whoosh = Math.max(whoosh, st.whoosh);
+      if (passes[i].crack !== undefined) cracks[passes[i].crack] = Math.max(cracks[passes[i].crack], st.crack);
+      explodeKick = Math.max(explodeKick, Math.sin(Math.PI * st.e) * (passes[i].scale > 2 ? 1 : 0.5));
+    });
+    if (reduced) { impact = 0; flash = 0; whoosh = 0; cracks[0] = cracks[1] = 0; }
+    explodeKick = clamp(Math.max(explodeKick, impact, whoosh * 0.6));
+
+    const cam = camera(p, t, impact);
+    const fov = (narrow.matches ? 1.15 : 0.95) + impact * 0.22;
+    const proj = perspective(fov, W / H, 0.1, 260);
     const view = lookAt(cam.eye, v3.add(cam.eye, cam.fwd), cam.up);
     const vp = mul(proj, view);
 
     const fade = smooth(0, 0.06, p) * (1 - smooth(0.93, 1, p));
     const collapse = smooth(0.84, 1, p);
-    let explodeKick = 0;
-    for (const pass of passes) {
-      if (!pass.explode) continue;
-      const lt = (p - pass.from) / (pass.to - pass.from);
-      if (lt <= 0 || lt >= 1) continue;
-      const along = lerp(110, -12, 1 - Math.pow(1 - lt, 1.6));
-      const e = smooth(pass.explode[0], pass.explode[1], along);
-      explodeKick = Math.max(explodeKick, Math.sin(Math.PI * e) * (pass.scale > 2 ? 1 : 0.5));
-    }
     const decay = clamp(0.15 + p * 0.55 + collapse * 0.4 + explodeKick * 0.3);
 
     /* scene pass */
@@ -639,24 +783,25 @@
     gl.uniform1f(mp.u.uTime, t);
     gl.uniform1f(mp.u.uFade, fade);
     gl.disable(gl.CULL_FACE);
-    for (const pass of passes) {
+    passes.forEach((pass, i) => {
       const m = models[pass.model];
-      if (!m) continue;
-      const lt = (p - pass.from) / (pass.to - pass.from);
-      if (lt <= 0 || lt >= 1) continue;
-      // path: far down the valley (screen right) → at the lens → behind-left.
-      // Detonation is keyed to distance so it always happens in your face.
-      const travel = 1 - Math.pow(1 - lt, 1.6);
-      const along = lerp(110, -12, travel);
-      const close = smooth(30, 0, along);
-      const across = lerp(pass.lane[0], pass.exit[0], close);
-      const lift = lerp(pass.lane[1], pass.exit[1], close) + Math.sin(t * 1.3 + pass.from * 20) * 0.15;
-      const pos = [cam.eye[0] + along, lift, across];
-      const angle = lt * 6 + t * 0.35 + close * 1.4;
+      const st = states[i];
+      if (!m || !st) return;
+      // head-on: down the view axis toward the eye, offsets closing in, so it
+      // swells from a speck to filling the frame. Spin winds up on approach.
+      const bob = Math.sin(t * 1.3 + pass.from * 20) * 0.15 * smooth(8, 30, st.dist);
+      const pos = v3.add(v3.add(cam.eye, v3.scale(cam.fwd, st.dist)),
+        v3.add(v3.scale(cam.right, st.off[0]), v3.scale(cam.camUp, st.off[1] + bob)));
+      const near = 1 - st.dist / FAR;
+      const angle = pass.from * 17 + t * 0.35 + near * near * pass.spinRate;
       const model = trs(pos, pass.spin, angle, pass.scale);
-      const e = pass.explode ? smooth(pass.explode[0], pass.explode[1], along) : 0;
+      const e = st.e;
       gl.uniformMatrix4fv(mp.u.uM, false, model);
       gl.uniform1f(mp.u.uExplode, e);
+      // shards fly back past the lens and outward; streak trails up-path
+      const blast = pass.aim ? pass.scale * 1.6 : pass.scale * 1.2;
+      gl.uniform3fv(mp.u.uBlast, v3.scale(cam.fwd, -blast));
+      gl.uniform3fv(mp.u.uStreak, v3.scale(cam.fwd, reduced ? 0 : st.streak * (0.6 + speed * 1.5)));
       gl.uniform1f(mp.u.uWire, pass.wire);
       gl.uniform1f(mp.u.uTint, pass.tint);
       const glitchy = Math.sin(t * 3.1 + pass.from * 9) > 0.93 || (e > 0.02 && e < 0.4);
@@ -664,7 +809,7 @@
       gl.uniform1f(mp.u.uSlice, 0.35 + e * 2.2 + decay * 0.4);
       gl.bindVertexArray(m.vao);
       gl.drawArrays(gl.TRIANGLES, 0, m.count);
-    }
+    });
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
 
@@ -685,10 +830,12 @@
     gl.uniform2f(pp.u.uRes, W, H);
     gl.uniform1f(pp.u.uTime, t);
     const spike = (!reduced && Math.sin(t * 0.9) > 0.985) ? 1 : 0;
-    gl.uniform1f(pp.u.uSplit, reduced ? 0.002 : 0.0015 + speed * 0.012 + explodeKick * 0.01 + spike * 0.006);
-    gl.uniform1f(pp.u.uMosh, reduced ? 0 : clamp(0.025 + speed * 0.22 + explodeKick * 0.16 + collapse * 0.35 + spike * 0.12, 0, 0.5));
-    gl.uniform1f(pp.u.uTear, reduced ? 0.1 : clamp(0.1 + speed * 0.5 + explodeKick * 0.3 + collapse * 0.7 + spike * 0.8));
-    gl.uniform1f(pp.u.uLoss, reduced ? 0 : clamp(collapse * 0.9 + explodeKick * 0.12 + spike * 0.25));
+    gl.uniform1f(pp.u.uSplit, reduced ? 0.002 : 0.0015 + speed * 0.012 + explodeKick * 0.01 + impact * 0.018 + whoosh * 0.008 + spike * 0.006);
+    gl.uniform1f(pp.u.uMosh, reduced ? 0 : clamp(0.025 + speed * 0.22 + explodeKick * 0.16 + impact * 0.22 + collapse * 0.35 + spike * 0.12, 0, 0.55));
+    gl.uniform1f(pp.u.uTear, reduced ? 0.1 : clamp(0.1 + speed * 0.5 + explodeKick * 0.3 + impact * 0.5 + collapse * 0.7 + spike * 0.8));
+    gl.uniform1f(pp.u.uLoss, reduced ? 0 : clamp(collapse * 0.9 + explodeKick * 0.12 + impact * 0.18 + spike * 0.25));
+    gl.uniform1f(pp.u.uFlash, flash * 0.38);
+    gl.uniform1f(pp.u.uPunch, impact);
     gl.uniform1f(pp.u.uDecay, decay);
     gl.uniform1f(pp.u.uFlow, speed);
     gl.uniform1f(pp.u.uHue, ((window.sarinChroma?.shift || 0) * Math.PI) / 180);
@@ -705,6 +852,9 @@
     frameNo++;
     mount.style.setProperty('--descent-p', p.toFixed(4));
     mount.style.setProperty('--descent-kick', explodeKick.toFixed(3));
+    mount.style.setProperty('--descent-impact', impact.toFixed(3));
+    mount.style.setProperty('--descent-crack0', cracks[0].toFixed(3));
+    mount.style.setProperty('--descent-crack1', cracks[1].toFixed(3));
     mount.style.setProperty('--descent-loss', smooth(0.86, 0.94, p).toFixed(3));
     if (now - lastHud > 90 || reduced) {
       lastHud = now;

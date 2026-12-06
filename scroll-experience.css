@@ -37,6 +37,10 @@ html:not(.has-scroll-choreography) .sec-head::before {
   color: var(--violet);
 }
 
+.nav.is-hidden:focus-within {
+  transform: none;
+}
+
 /* The light table splits the existing photograph into two exposures. */
 .exposure__frame {
   --exposure-position: 38%;

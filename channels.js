@@ -1,4 +1,4 @@
-/* channels — the receiver. The site is the carrier wave (ch.00); each artifact
+/* channels — the receiver. The sigil room (ch.00) is owned by carrier.js; each artifact
    broadcasts its own channel, opened from the fixed tuner, the hero, its case
    study, or the number keys. A channel is a full-viewport room: a shader environment drawn
    by gl-surfaces.js plus an instrument panel that operates the artifact's real
@@ -24,7 +24,7 @@
      still/loop decision; this module never runs its own rAF.
    - Rooms are native <dialog> elements: focus trap, Escape and background
      inertness come from the platform. Focus returns to the key that opened.
-   - Keyboard: 1/2/3/4 tune in (or switch), 0 returns to the carrier. Ignored for
+   - Keyboard: 1/2/3/4 tune in (or switch), 0 opens the carrier. Ignored for
      editable targets and modifier combos.
    - Uniform conventions per material are documented next to each definition.
      u_a.w is the wipe (0 closed → 1 open) on every room material.
@@ -467,13 +467,8 @@
     root.classList.add('room-open');
     keys[id]?.setAttribute('aria-pressed', 'true');
     keys[id]?.classList.add('is-here');
-    keys['00']?.setAttribute('aria-pressed', id === '00' ? 'true' : 'false');
     room.title.focus({ preventScroll: true });
     dispatch(id, true);
-  }
-
-  function openChannelFromOutside(id) {
-    openRoom(id);
   }
 
   function closeRoom(id, fast) {
@@ -495,7 +490,6 @@
     if (openId === id) openId = null;
     keys[id]?.setAttribute('aria-pressed', 'false');
     keys[id]?.classList.remove('is-here');
-    keys['00']?.setAttribute('aria-pressed', 'false');
     root.classList.toggle('room-open', !!openId);
     dispatch(id, false);
   }
@@ -1082,18 +1076,26 @@
   }
 
   function onKeydown(event) {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
-    const key = event.key;
-    if (key === '0') {
-      if (openId) { event.preventDefault(); closeRoom(openId); }
+    const carrier = document.getElementById('room-00');
+    const otherDialog = document.querySelector('dialog[open]:not(.room, .carrier)');
+    if (otherDialog) return;
+
+    if (event.key === '0') {
+      event.preventDefault();
+      if (carrier.open) { carrier.close(); return; }
+      if (openId) finishClose(openId);
+      keys['00'].click();
       return;
     }
-    if (key === '1' || key === '2' || key === '3' || key === '4') {
-      const id = { '1': '01', '2': '02', '3': '03', '4': '04' }[key];
+
+    if (/^[1-4]$/.test(event.key)) {
+      const id = '0' + event.key;
       if (openId === id) return;
       event.preventDefault();
-      if (openId) closeRoom(openId, true);
+      if (carrier.open) carrier.close();
+      if (openId) finishClose(openId);
       openRoom(id);
     }
   }
@@ -1105,9 +1107,14 @@
     buildOpticRoom();
     buildSpotRoom();
     for (const id of ['01', '02', '03', '04']) wireRoom(id);
-    keys['00'].addEventListener('click', () => { if (openId) closeRoom(openId); });
-    keys['00'].setAttribute('aria-pressed', 'true');
-    keys['00'].classList.add('is-here');
+    keys['00'].setAttribute('data-carrier-open', '');
+    keys['00'].setAttribute('aria-haspopup', 'dialog');
+    keys['00'].setAttribute('aria-controls', 'room-00');
+    window.addEventListener('portfolio:channel', ({ detail }) => {
+      if (detail.id !== '00') return;
+      keys['00'].setAttribute('aria-pressed', String(detail.open));
+      keys['00'].classList.toggle('is-here', detail.open);
+    });
     for (const id of ['01', '02', '03', '04']) {
       keys[id].addEventListener('click', () => openRoom(id));
     }
@@ -1116,11 +1123,17 @@
   }
 
   build();
-  document.querySelectorAll('.hero__portal .portal__link').forEach((link) => {
-    link.addEventListener('click', (event) => {
+  document.querySelectorAll('[data-room]').forEach((trigger) => {
+    const id = trigger.dataset.room;
+    if (!rooms[id]) return;
+    trigger.hidden = false;
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', rooms[id].dialog.id);
+    trigger.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       event.preventDefault();
-      const id = link.getAttribute('data-room');
-      if (id) openChannelFromOutside(id);
+      trigger.focus({ preventScroll: true });
+      openRoom(id);
     });
   });
 })();

@@ -7,9 +7,9 @@
      --chroma-boost  chroma multiplier (saturation)
    Inputs, blended every frame while anything is moving:
      chapter   each section has its own hue, eased as you scroll into it
-     cursor    horizontal position leans the hue ±20°, a light follows it
+     cursor    horizontal position leans the hue ±11°, a light follows it
      scroll    speed saturates and splits the palette, direction leans it
-     click     a click on empty space slips the whole palette ~150°
+     click     a click on empty space briefly slips the palette
      decay     rare one-frame palette corruption, a slow idle drift
    Reduced motion: chapter hues only, applied without easing; no cursor
    light, no spikes. No OKLCH support: the module does nothing.
@@ -72,7 +72,7 @@
     }
     if (!pick || root.dataset.chromaZone === pick.name) return;
     root.dataset.chromaZone = pick.name;
-    state.baseTarget = pick.hue;
+    state.baseTarget = (((pick.hue + 180) % 360) - 180) * 0.58;
     if (reduced) state.base = state.baseTarget;
   }
 
@@ -86,9 +86,9 @@
   addEventListener('pageshow', refreshZone);
 
   function write() {
-    const shift = Math.round(state.base + state.lean + state.vel * 18 + state.slip + state.snap + state.drift);
-    const split = Math.round(Math.min(40, Math.abs(state.vel) * 46 + state.slip * 0.12));
-    const boost = Math.round((1 + Math.min(0.55, Math.abs(state.vel) * 0.7) + state.slip / 500) * 50) / 50;
+    const shift = Math.round(state.base + state.lean + state.vel * 11 + state.slip + state.snap + state.drift);
+    const split = Math.round(Math.min(24, Math.abs(state.vel) * 28 + Math.abs(state.slip) * 0.1));
+    const boost = Math.round((1 + Math.min(0.23, Math.abs(state.vel) * 0.35) + Math.abs(state.slip) / 760) * 50) / 50;
     if (shift !== written.shift) root.style.setProperty('--chroma-shift', String((written.shift = shift)));
     if (split !== written.split) root.style.setProperty('--chroma-split', String((written.split = split)));
     if (boost !== written.boost) root.style.setProperty('--chroma-boost', String((written.boost = boost)));
@@ -148,7 +148,7 @@
     if (reduced || event.pointerType !== 'mouse') return;
     state.px = event.clientX;
     state.py = event.clientY;
-    state.leanTarget = (event.clientX / innerWidth - 0.5) * 40;
+    state.leanTarget = (event.clientX / innerWidth - 0.5) * 22;
     pointerDirty = true;
     root.classList.add('chroma-live');
     kick();
@@ -168,7 +168,7 @@
   const ignore = 'a, button, input, select, textarea, label, summary, [role="slider"], [role="button"], canvas, dialog, [contenteditable]';
   addEventListener('pointerdown', (event) => {
     if (reduced || event.button !== 0 || event.target.closest?.(ignore)) return;
-    state.slip += (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 60);
+    state.slip += (Math.random() < 0.5 ? -1 : 1) * (46 + Math.random() * 26);
     root.classList.remove('chroma-slip');
     void root.offsetWidth;
     root.classList.add('chroma-slip');
@@ -184,7 +184,7 @@
     if (reduced) return;
     snapTimer = setTimeout(() => {
       if (!document.hidden) {
-        state.snap = 90 + Math.random() * 120;
+        state.snap = 35 + Math.random() * 20;
         write();
         setTimeout(() => { state.snap = 0; write(); }, 60 + Math.random() * 90);
       }

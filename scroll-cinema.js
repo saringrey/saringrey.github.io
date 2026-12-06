@@ -54,6 +54,13 @@
       return;
     }
 
+    // Anything already on screen is revealed before the hiding rule exists,
+    // so turning the cinema on can never blank what the visitor is reading.
+    const viewport = window.innerHeight || 800;
+    targets.forEach((target) => {
+      if (target.getBoundingClientRect().top < viewport * 1.1) target.classList.add('is-cine-in');
+    });
+
     // A [data-split] heading starts fully clipped (clip-path inset 100%), and
     // Chrome counts a target's own clip-path, so it would never intersect.
     // Watch its parent instead and reveal the heading through that proxy.
@@ -66,7 +73,7 @@
         proxies.delete(entry.target);
         revealObserver.unobserve(entry.target);
       }
-    }, { threshold: 0.12, rootMargin: '0px 0px -10% 0px' });
+    }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
 
     targets.forEach((target) => {
       if (target.classList.contains('is-cine-in')) return;
@@ -79,6 +86,8 @@
 
   function applyMotion() {
     reduced = motion.matches || root.dataset.motion === 'reduced';
+    // Classify reveals before the class that hides them is set.
+    setupReveals();
     root.classList.toggle('has-scroll-cinema', !reduced);
 
     if (reduced) {
@@ -91,8 +100,6 @@
       lastHero = -1;
       queue();
     }
-
-    setupReveals();
   }
 
   window.addEventListener('scroll', queue, { passive: true });
@@ -101,4 +108,14 @@
   window.addEventListener('portfolio:motion', applyMotion);
   motion.addEventListener('change', applyMotion);
   applyMotion();
+
+  /* Failsafe: if the observer never fires (a module error, a throttled phone,
+     a browser that drops IO callbacks), whatever is near the viewport is
+     revealed anyway rather than sitting invisible. */
+  window.setTimeout(() => {
+    const viewport = window.innerHeight || 800;
+    document.querySelectorAll('.reveal:not(.is-cine-in), [data-split]:not(.is-cine-in)').forEach((target) => {
+      if (target.getBoundingClientRect().top < viewport * 1.2) target.classList.add('is-cine-in');
+    });
+  }, 2200);
 })();

@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="chroma.css" />
 <link rel="stylesheet" href="gl-surfaces.css" />
 <link rel="stylesheet" href="channels.css" />
+<link rel="stylesheet" href="carrier.css" />
 <script type="importmap">
 {"imports":{"react":"./vendor/react-runtime.js","react-dom":"./vendor/react-runtime.js","react-dom/client":"./vendor/react-runtime.js"}}
 </script>
@@ -106,6 +107,9 @@
             <span class="wt wt--out" data-glitch="grey">grey</span>
           </h1>
           <p class="hero__sub">code <em>dreamweaver</em></p>
+          <button class="carrier-entry" type="button" data-carrier-open aria-haspopup="dialog" aria-controls="room-00" hidden>
+            Enter carrier <span aria-hidden="true">↗</span>
+          </button>
         </div>
       </div>
     </div>
@@ -119,10 +123,10 @@
         </p>
         <div id="audio-trigger"></div>
         <div class="hero__portal">
-          <a class="portal__link" href="#room-01" data-room="01" aria-haspopup="dialog" aria-label="Open SarinSwarm channel">SarinSwarm</a>
-          <a class="portal__link" href="#room-02" data-room="02" aria-haspopup="dialog" aria-label="Open greyOS boot channel">greyOS</a>
-          <a class="portal__link" href="#room-03" data-room="03" aria-haspopup="dialog" aria-label="Open SarinVISION channel">SarinVISION</a>
-          <a class="portal__link" href="#room-04" data-room="04" aria-haspopup="dialog" aria-label="Open SarinSpot channel">SarinSpot</a>
+          <a class="portal__link" href="#sarinswarm" data-room="01">SarinSwarm</a>
+          <a class="portal__link" href="#greyos" data-room="02">greyOS</a>
+          <a class="portal__link" href="#greyvision" data-room="03">greyVISION</a>
+          <a class="portal__link" href="#sarinspot" data-room="04">SarinSpot</a>
         </div>
       </div>
       <div class="hero__side">
@@ -284,6 +288,7 @@
         <p class="case__kicker">
           A macOS cockpit for coding agents. One request, split across a grid of them.
         </p>
+        <button class="signal-button case__channel" type="button" data-room="01" aria-haspopup="dialog" aria-label="Open SarinSwarm channel" hidden>Open channel <span aria-hidden="true">↗</span></button>
       </div>
 
       <div class="case__grid" data-frag>
@@ -372,6 +377,7 @@
         <p class="case__kicker">
           Kali on ARM64 with everything you look at rebuilt, from the boot splash up.
         </p>
+        <button class="signal-button case__channel" type="button" data-room="02" aria-haspopup="dialog" aria-label="Open greyOS channel" hidden>Open channel <span aria-hidden="true">↗</span></button>
       </div>
 
       <div class="case__grid" data-frag>
@@ -481,6 +487,7 @@
         <p class="case__kicker">
           A live effects camera for iPhone. A Metal render graph under a quiet SwiftUI workspace.
         </p>
+        <button class="signal-button case__channel" type="button" data-room="03" aria-haspopup="dialog" aria-label="Open greyVISION channel" hidden>Open channel <span aria-hidden="true">↗</span></button>
       </div>
 
       <div class="case__grid" data-frag>
@@ -566,6 +573,7 @@
         <p class="case__kicker">
           A Spotify theme and MilkDrop visualizer. The desktop app, rebuilt as a terminal instrument.
         </p>
+        <button class="signal-button case__channel" type="button" data-room="04" aria-haspopup="dialog" aria-label="Open SarinSpot channel" hidden>Open channel <span aria-hidden="true">↗</span></button>
       </div>
 
       <div class="case__grid" data-frag>
@@ -673,16 +681,19 @@
         <span class="doc__n">01</span>
         <h3>break it in the dark</h3>
         <p>Build the ugliest version that proves the effect. No polish, no naming, no opinions from anyone who has not seen it run.</p>
+        <button class="signal-button doc__action" type="button" aria-pressed="false" hidden>Overclock</button>
       </div>
       <div class="doc__col tilt" data-tilt="0.7">
         <span class="doc__n">02</span>
         <h3>find the ceiling</h3>
         <p>Measure on the oldest device that matters. Trim the pipeline until the frame budget holds with room left for the next bad idea.</p>
+        <button class="signal-button doc__action" type="button" aria-pressed="false" hidden>Overclock</button>
       </div>
       <div class="doc__col tilt" data-tilt="0.7">
         <span class="doc__n">03</span>
         <h3>leave the scar</h3>
         <p>Tune motion, weight and timing until the interface stops announcing itself — then break it deliberately, once, where it counts.</p>
+        <button class="signal-button doc__action" type="button" aria-pressed="false" hidden>Overclock</button>
       </div>
     </div>
   </section>
@@ -717,6 +728,28 @@
   </section>
 
 </main>
+
+<dialog class="carrier" id="room-00" aria-labelledby="carrier-title" data-scroll-prevent>
+  <header class="carrier__header">
+    <h2 id="carrier-title" tabindex="-1">Carrier</h2>
+    <button class="signal-button carrier__exit" type="button" data-carrier-close>Close</button>
+  </header>
+  <div class="carrier__body">
+    <button class="carrier__portrait" type="button">
+      <span class="carrier__art" aria-hidden="true">
+        <img src="assets/ink-sigil-bone.svg" alt="" width="896" height="1200" />
+      </span>
+      <span class="carrier__action"><span>Scatter sigil</span><span aria-hidden="true">↗</span></span>
+    </button>
+    <nav class="carrier__sections" aria-label="Portfolio sections">
+      <a href="#transmission"><span>Transmission<small>Work and materials</small></span><span aria-hidden="true">↘</span></a>
+      <a href="#artifacts"><span>Artifacts<small>Projects and live channels</small></span><span aria-hidden="true">↘</span></a>
+      <a href="#phantasm"><span>Phantasm<small>Live datamosh</small></span><span aria-hidden="true">↘</span></a>
+      <a href="#doctrine"><span>Doctrine<small>How I work</small></span><span aria-hidden="true">↘</span></a>
+      <a href="#uplink"><span>Uplink<small>Get in touch</small></span><span aria-hidden="true">↘</span></a>
+    </nav>
+  </div>
+</dialog>
 
 <footer class="foot">
   <div class="foot__marquee" aria-hidden="true">
@@ -757,6 +790,7 @@
 <script src="ritual.js" defer></script>
 <script src="chroma.js" defer></script>
 <script src="gl-surfaces.js" defer></script>
+<script src="carrier.js" defer></script>
 <script src="channels.js" defer></script>
 </body>
 </html>
