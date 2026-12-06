@@ -1,5 +1,5 @@
 /* ============================================================
-   channels — the receiver tuner and the three channel rooms.
+   channels — the receiver tuner and the four artifact rooms.
    Built entirely by channels.js: without it, none of this exists.
    Rooms are native <dialog> elements (top layer, focus trapped).
    ============================================================ */
@@ -107,9 +107,21 @@
 }
 
 @media (max-width: 620px) {
-  .tuner__monitor, .tuner__meter { display: none; }
-  .tuner { gap: 4px; }
-  .tuner__key { padding: 4px 6px; }
+  .tuner__monitor, .tuner__meter, .tuner__num { display: none; }
+  .tuner {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: min(345px, calc(100% - 2 * var(--pad)));
+    gap: 3px;
+  }
+
+  .tuner__label { display: none; }
+  .tuner__key {
+    justify-content: center;
+    min-height: 34px;
+    padding: 4px 3px;
+    letter-spacing: 0.06em;
+  }
 }
 
 /* ---------- rooms (native dialogs, full viewport) ---------- */

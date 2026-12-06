@@ -392,36 +392,26 @@
 
   /* ================================================================
      4. DOCTRINE OVERCLOCK
-     Click / Enter toggles a 2.5s overclock. The ghost number is a
-     pseudo-element fed by --toy-ghost (never text in .doc__n).
-     No tabindex or role is added.
+     The card and its keyboard-accessible button trigger the same state.
      ================================================================ */
   const doctrine = $('.doc');
   if (doctrine) {
     doctrine.classList.add('toy-doc');
     $$('.doc__col', doctrine).forEach((col, index) => {
+      const button = $('.doc__action', col);
+      if (!button) return;
+      button.hidden = false;
       col.style.setProperty('--toy-ghost', '"' + String(index + 1).padStart(2, '0') + '"');
       let timer = 0;
-      const toggle = () => {
-        if (col.classList.contains('toy-overclock')) {
-          col.classList.remove('toy-overclock');
-          window.clearTimeout(timer);
-          return;
-        }
-        col.classList.add('toy-overclock');
+
+      function setOverclock(active) {
+        col.classList.toggle('toy-overclock', active);
+        button.setAttribute('aria-pressed', String(active));
         window.clearTimeout(timer);
-        timer = window.setTimeout(() => col.classList.remove('toy-overclock'), 2500);
-      };
-      col.addEventListener('click', (event) => {
-        if (event.target.closest('a, button, input, textarea, select')) return;
-        toggle();
-      });
-      col.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter') return;
-        if (event.target.closest('a, button, input, textarea, select')) return;
-        event.preventDefault();
-        toggle();
-      });
+        if (active) timer = window.setTimeout(() => setOverclock(false), 2500);
+      }
+
+      col.addEventListener('click', () => setOverclock(!col.classList.contains('toy-overclock')));
     });
   }
 
