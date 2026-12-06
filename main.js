@@ -26,10 +26,13 @@
   });
 
   const boot = $('.boot');
-  if (boot && !reduced() && !location.hash && !window.scrollY) {
+  // Phones skip the splash entirely: it covers the whole screen for about a
+  // second, which is the one thing a slow connection does not need.
+  const splash = boot && !matchMedia('(pointer: coarse)').matches;
+  if (splash && !reduced() && !location.hash && !window.scrollY) {
     boot.classList.add('is-booting');
-    window.setTimeout(() => boot.classList.add('is-out'), 420);
-    window.setTimeout(() => boot.remove(), 950);
+    window.setTimeout(() => boot.classList.add('is-out'), 260);
+    window.setTimeout(() => boot.remove(), 820);
   } else {
     boot?.remove();
   }
