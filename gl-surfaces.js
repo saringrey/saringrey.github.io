@@ -293,7 +293,7 @@
   function syncPalette() {
     const chroma = window.sarinChroma;
     live.hue = chroma ? (Number(chroma.shift) || 0) * Math.PI / 180 : 0;
-    live.boost = chroma ? 1 + ((Number(chroma.boost) || 1) - 1) * 0.5 : 1;
+    live.boost = 0.86 + ((chroma?.boost ?? 1) - 1) * 0.5;
   }
 
   function draw(entry, w, h, u, time) {

@@ -9,10 +9,10 @@
   --dim: rgba(236, 231, 221, 0.56);
   --faint: rgba(236, 231, 221, 0.13);
   --line: rgba(236, 231, 221, 0.16);
-  --violet: #a99cff;
-  --cyan: #6fe9ff;
-  --blood: #ff2e63;
-  --acid: #c9ff5e;
+  --violet: #aaa0ee;
+  --cyan: #89e1f0;
+  --blood: #ec5372;
+  --acid: #cee981;
   --serif: "Times New Roman", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.16, 0.84, 0.24, 1);
@@ -464,7 +464,7 @@ html.has-cursor button { cursor: none; }
   width: 90vw;
   height: 70vh;
   transform: translate(-50%, -50%);
-  background: radial-gradient(50% 50% at 50% 50%, color-mix(in oklab, var(--violet) 16%, transparent), transparent 70%);
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in oklab, var(--violet) 12%, transparent), transparent 70%);
   filter: blur(20px);
   z-index: 0;
   pointer-events: none;
@@ -516,7 +516,7 @@ html.has-cursor button { cursor: none; }
   opacity: 0.5;
   transform: translate3d(14px, -10px, 0) scale(1.03);
   mix-blend-mode: screen;
-  filter: drop-shadow(0 0 34px color-mix(in oklab, var(--violet) 55%, transparent));
+  filter: saturate(0.86) drop-shadow(0 0 34px color-mix(in oklab, var(--violet) 40%, transparent));
   animation: sigilFloat 9s ease-in-out infinite;
 }
 

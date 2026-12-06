@@ -330,7 +330,7 @@
       mat3 toYIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
       mat3 toRGB = mat3(1., 1., 1., 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
       vec3 yiq = toYIQ * col;
-      yiq.yz = mat2(hc, hs, -hs, hc) * yiq.yz;
+      yiq.yz = mat2(hc, hs, -hs, hc) * yiq.yz * 0.86;
       col = max(toRGB * yiq, 0.);
 
       // impact flash: bone-white blowout from the hit point, violet at the rim
@@ -834,7 +834,7 @@
     gl.uniform1f(pp.u.uMosh, reduced ? 0 : clamp(0.025 + speed * 0.22 + explodeKick * 0.16 + impact * 0.22 + collapse * 0.35 + spike * 0.12, 0, 0.55));
     gl.uniform1f(pp.u.uTear, reduced ? 0.1 : clamp(0.1 + speed * 0.5 + explodeKick * 0.3 + impact * 0.5 + collapse * 0.7 + spike * 0.8));
     gl.uniform1f(pp.u.uLoss, reduced ? 0 : clamp(collapse * 0.9 + explodeKick * 0.12 + impact * 0.18 + spike * 0.25));
-    gl.uniform1f(pp.u.uFlash, flash);
+    gl.uniform1f(pp.u.uFlash, flash * 0.38);
     gl.uniform1f(pp.u.uPunch, impact);
     gl.uniform1f(pp.u.uDecay, decay);
     gl.uniform1f(pp.u.uFlow, speed);
