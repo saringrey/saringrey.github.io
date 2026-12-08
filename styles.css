@@ -138,7 +138,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   z-index: 200;
   place-items: center;
   background: var(--void);
-  transition: opacity 0.7s var(--ease), visibility 0.7s;
+  transition: opacity 0.23s var(--ease), visibility 0.23s;
 }
 
 html.js .boot.is-booting { display: grid; pointer-events: none; }
@@ -179,7 +179,7 @@ html.js .boot.is-booting { display: grid; pointer-events: none; }
   width: 100%;
   background: linear-gradient(90deg, var(--violet), var(--cyan));
   transform-origin: left;
-  animation: bootbar 0.42s var(--ease) forwards;
+  animation: bootbar 0.16s var(--ease) forwards;
 }
 
 @keyframes bootbar {
@@ -308,15 +308,13 @@ html.has-cursor button { cursor: none; }
   letter-spacing: 0.2em;
   text-transform: uppercase;
   transition: transform 0.5s var(--ease), background-color 0.4s,
-    backdrop-filter 0.4s, border-color 0.4s;
+    border-color 0.4s;
   border-bottom: 1px solid transparent;
   mix-blend-mode: normal;
 }
 
 .nav.is-solid {
-  background: rgba(7, 7, 10, 0.72);
-  backdrop-filter: blur(14px) saturate(0.8);
-  -webkit-backdrop-filter: blur(14px) saturate(0.8);
+  background: rgba(7, 7, 10, 0.94);
   border-bottom-color: var(--line);
 }
 

@@ -1,4 +1,5 @@
 html { scroll-behavior: smooth; }
+html[data-motion="reduced"] { scroll-behavior: auto; }
 /* the inertial engine owns eased travel; native smoothing would fight it */
 html.has-smooth-scroll { scroll-behavior: auto !important; }
 main[id], section[id], article[id] { scroll-margin-top: 64px; }

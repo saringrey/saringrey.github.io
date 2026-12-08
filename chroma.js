@@ -1,7 +1,7 @@
 /* Chroma — the palette is alive.
    data-chroma-zone selects the site's surfaces, ink and texture.
-   The four accent tokens (--violet, --cyan, --blood, --acid) are rebuilt in
-   OKLCH from a few numbers this module writes on <html>:
+   CSS accent tokens are rebuilt in OKLCH on chapter changes. The shader
+   palette uses the following signals without invalidating the whole page:
      --chroma-shift  hue rotation in degrees
      --chroma-split  extra hue spread between violet and cyan (aberration)
      --chroma-boost  chroma multiplier (saturation)
@@ -51,7 +51,6 @@
     slip: 0, snap: 0, drift: 0,
     px: innerWidth / 2, py: innerHeight / 2, tx: innerWidth / 2, ty: innerHeight / 2
   };
-  const written = { shift: NaN, split: NaN, boost: NaN };
   window.sarinChroma = { shift: 0, split: 0, boost: 1 };
 
   let reduced = isReduced();
@@ -62,17 +61,29 @@
   let pointerDirty = false;
 
   let zoneDirty = true;
+  let layoutDirty = true;
+  let scrollEnd = 0;
   function updateZone() {
     zoneDirty = false;
-    const line = innerHeight * 0.49;
-    const atEnd = scrollY > 0 && root.scrollHeight - innerHeight - scrollY <= 2;
+    const y = scrollY;
+    if (layoutDirty) {
+      layoutDirty = false;
+      scrollEnd = root.scrollHeight - innerHeight;
+      for (const zone of zones) {
+        const box = zone.el.getBoundingClientRect();
+        zone.top = box.height ? box.top + y : Infinity;
+      }
+    }
+    const line = y + innerHeight * 0.49;
+    const atEnd = y > 0 && scrollEnd - y <= 2;
     let pick = zones[0];
     for (const zone of zones) {
-      if (zone.el.getBoundingClientRect().top <= line || (atEnd && zone.name === 'footer')) pick = zone;
+      if (zone.top <= line || (atEnd && zone.name === 'footer')) pick = zone;
     }
     if (!pick || root.dataset.chromaZone === pick.name) return;
     root.dataset.chromaZone = pick.name;
     state.baseTarget = (((pick.hue + 180) % 360) - 180) * 0.58;
+    root.style.setProperty('--chroma-shift', String(Math.round(state.baseTarget)));
     if (reduced) state.base = state.baseTarget;
   }
 
@@ -81,17 +92,19 @@
     kick();
   }
 
-  if ('ResizeObserver' in window) new ResizeObserver(refreshZone).observe(document.body);
-  addEventListener('resize', refreshZone, { passive: true });
-  addEventListener('pageshow', refreshZone);
+  function refreshLayout() {
+    layoutDirty = true;
+    refreshZone();
+  }
+
+  if ('ResizeObserver' in window) new ResizeObserver(refreshLayout).observe(document.body);
+  addEventListener('resize', refreshLayout, { passive: true });
+  addEventListener('pageshow', refreshLayout);
 
   function write() {
     const shift = Math.round(state.base + state.lean + state.vel * 11 + state.slip + state.snap + state.drift);
     const split = Math.round(Math.min(24, Math.abs(state.vel) * 28 + Math.abs(state.slip) * 0.1));
     const boost = Math.round((1 + Math.min(0.23, Math.abs(state.vel) * 0.35) + Math.abs(state.slip) / 760) * 50) / 50;
-    if (shift !== written.shift) root.style.setProperty('--chroma-shift', String((written.shift = shift)));
-    if (split !== written.split) root.style.setProperty('--chroma-split', String((written.split = split)));
-    if (boost !== written.boost) root.style.setProperty('--chroma-boost', String((written.boost = boost)));
     window.sarinChroma.shift = shift;
     window.sarinChroma.split = split;
     window.sarinChroma.boost = boost;

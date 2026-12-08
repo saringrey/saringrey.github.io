@@ -26,13 +26,12 @@
   });
 
   const boot = $('.boot');
-  // Phones skip the splash entirely: it covers the whole screen for about a
-  // second, which is the one thing a slow connection does not need.
+  // Keep a short boot flash on desktop. Touch users go straight to the page.
   const splash = boot && !matchMedia('(pointer: coarse)').matches;
   if (splash && !reduced() && !location.hash && !window.scrollY) {
     boot.classList.add('is-booting');
-    window.setTimeout(() => boot.classList.add('is-out'), 260);
-    window.setTimeout(() => boot.remove(), 820);
+    window.setTimeout(() => boot.classList.add('is-out'), 85);
+    window.setTimeout(() => boot.remove(), 330);
   } else {
     boot?.remove();
   }

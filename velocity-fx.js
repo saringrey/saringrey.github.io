@@ -64,43 +64,30 @@
     }
   };
 
-  /* ---------- velocity signal: --vel / --dist on <html> ---------- */
+  /* Keep the scroll pulse on the four elements that actually paint it. */
+  const pulseLayers = document.querySelectorAll('.fx--grain, .fx--scan, .fx--vignette, .ticker__track');
   let frame = 0;
   let lastY = window.scrollY;
-  let lastTime = 0;
-  let vel = 0;
   let dist = 0;
-  let publishedVel = 2;
-  let publishedDist = 2;
+  let publishedDist = '';
 
-  const blend = (dt, base) => 1 - Math.pow(base, Math.min(48, dt) / 16.7);
-
-  const publish = (name, value, last) => {
-    if (Math.abs(value - last) <= 0.002) return value;
-    root.style.setProperty(name, value.toFixed(3));
-    return value;
-  };
-
-  const draw = (now) => {
+  const draw = () => {
     frame = 0;
-    const dt = Math.min(48, now - lastTime || 16.7);
-    lastTime = now;
     const y = window.scrollY;
     const raw = Math.max(-60, Math.min(60, y - lastY));
     lastY = y;
 
-    const target = raw / 60;
-    vel += (target - vel) * blend(dt, 0.78);
-    publishedVel = publish('--vel', vel, publishedVel);
-
     const surge = Math.min(1, Math.abs(raw) / 42);
     dist += (surge - dist) * (surge > dist ? 0.25 : 0.9);
-    publishedDist = publish('--dist', dist, publishedDist);
+    if (dist < 0.004) dist = 0;
+    const next = dist.toFixed(2);
+    if (next !== publishedDist) {
+      publishedDist = next;
+      for (const layer of pulseLayers) layer.style.setProperty('--dist', next);
+    }
 
     updateChapters();
-
-    const settling = Math.abs(vel) > 0.004 || Math.abs(dist) > 0.004;
-    if (settling) schedule();
+    if (dist > 0) schedule();
   };
 
   const schedule = () => {
@@ -110,11 +97,8 @@
   /* ---------- reduced-motion path: static overlays, no rAF loop ---------- */
   let passive = false;
   const strip = () => {
-    root.style.removeProperty('--vel');
-    root.style.removeProperty('--dist');
-    publishedVel = 2;
-    publishedDist = 2;
-    vel = 0;
+    for (const layer of pulseLayers) layer.style.removeProperty('--dist');
+    publishedDist = '';
     dist = 0;
     lastY = window.scrollY;
   };
