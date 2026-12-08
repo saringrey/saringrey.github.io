@@ -1,0 +1,44 @@
+interaction.css
+  s_0f17390fd6ec56::t_0aa01a38755d52 2
+docs/performance.md
+  s_0f17390fd6ec56::t_42b5d3c8735ca2 1-16
+chroma.css
+  s_0f17390fd6ec56::t_0aa01a38755d52 3-4,11-13
+  s_0f17390fd6ec56::t_6d52b301e83f86 60
+signal-descent.js
+  s_0f17390fd6ec56::t_0aa01a38755d52 675-676,710,899-901,936,965-966,979-982
+  s_0f17390fd6ec56::t_73188114347693 125,358-363,375,378-380,414,417,428,442,505,507,510,720,781,845-850,859-866,905,907-925,929,934,951-954,971-977,984
+chroma.js
+  s_0f17390fd6ec56::t_0aa01a38755d52 72-75
+  s_0f17390fd6ec56::t_ab39060f6ed303 3-4,64-65,68-71,76-78,81,86,95-102
+channels.css
+  s_0f17390fd6ec56::t_1ea740daa22e96 18
+fx/shaders.js
+  s_0f17390fd6ec56::t_82176a96c4bd34 7,335-336,346-349,367-387,452,674-675,695,716-724,726,737-738,747-749
+hero-shader.js
+  s_0f17390fd6ec56::t_46401aea8714b2 279,323,471-474
+main.js
+  s_0f17390fd6ec56::t_f858f94090b028 29,33-34
+smooth-scroll.js
+  s_0f17390fd6ec56::t_8bcebe9863c90a 12,93-95,104-105
+styles.css
+  s_0f17390fd6ec56::t_f1bd812ee8b1a0 141,182,311,317
+velocity-fx.js
+  s_0f17390fd6ec56::t_6dd2a4e79b10e8 67-68,72,74,82-87,90,100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41ca41544d9797980f35e190227f76ce0cc33a99",
+  "prompts": {},
+  "sessions": {
+    "s_0f17390fd6ec56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "fcb71854-1c63-49ad-aaed-11b000514a43",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
