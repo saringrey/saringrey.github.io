@@ -1,0 +1,23 @@
+index.html
+  s_0f17390fd6ec56::t_30756b98607794 12,206-216,512
+signal-descent.css
+  s_0f17390fd6ec56::t_b5ca8e73899018 1-388
+signal-descent.js
+  s_0f17390fd6ec56::t_1682ae6c278b4a 1-988
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91be5adb2348e9051c5c6346af06bfa6223cbd66",
+  "prompts": {},
+  "sessions": {
+    "s_0f17390fd6ec56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "fcb71854-1c63-49ad-aaed-11b000514a43",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
