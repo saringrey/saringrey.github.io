@@ -1,0 +1,23 @@
+index.html
+  s_0f17390fd6ec56::t_8285ea3e46db16 282-286,479-483,514-518
+  s_0f17390fd6ec56::t_d73af41dbd2dea 7,222,226,228-234,241,248,254-267,273-281,287-307,310,355,358,408,411,468-478,484-513,519-537
+signal-polish.css
+  s_0f17390fd6ec56::t_8285ea3e46db16 178-180
+  s_0f17390fd6ec56::t_d73af41dbd2dea 199-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6893b5e54bbc154b15e0e57d4ad470a20f0cb934",
+  "prompts": {},
+  "sessions": {
+    "s_0f17390fd6ec56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "fcb71854-1c63-49ad-aaed-11b000514a43",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
