@@ -175,6 +175,9 @@
   color: var(--bone);
 }
 
+.case__image-link { display: block; }
+.case__image-link:focus-visible { outline-offset: -4px; }
+
 .case__media::after,
 .mosh::after {
   content: "";
@@ -193,6 +196,8 @@
 
 #greyos { --signal-accent: var(--signal-mint); }
 #greyvision { --signal-accent: var(--signal-rose); }
+#puff-wire { --signal-accent: var(--signal-rose); }
+#sarinspot { --signal-accent: var(--signal-amber); }
 
 .case__no, .case__media .cap span { color: var(--signal-accent); }
 .case__media .panel__scan { opacity: 0.28; }
