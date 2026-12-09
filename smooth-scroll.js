@@ -9,7 +9,7 @@
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
   const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
-  const lerpBase = 0.115;
+  const lerpBase = 0.26;
 
   let enabled = false;
   let frame = 0;
@@ -90,7 +90,9 @@
   function glideTo(top) {
     const from = window.scrollY;
     const distance = Math.abs(top - from);
-    if (distance < 2) {
+    // Chapter links that cross several screens skip intervening pinned scenes.
+    if (distance < 2 || distance > innerHeight * 2.5) {
+      tween = null;
       current = target = top;
       write(top);
       return;
@@ -99,8 +101,8 @@
       from,
       to: top,
       start: performance.now(),
-      // Long jumps shouldn't take longer than a beat; short ones stay calm.
-      duration: Math.min(1400, 460 + distance * 0.24),
+      // A chapter jump should respond immediately, even across the whole page.
+      duration: Math.min(610, 210 + distance * 0.10),
       ease: easeOutQuart
     };
     target = top;

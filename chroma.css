@@ -1,19 +1,16 @@
 /* ============================================================
    chroma — live palette (see chroma.js)
-   Rebuilds the accent tokens in OKLCH from --chroma-shift (hue
-   degrees), --chroma-split (aberration spread) and --chroma-boost
-   (saturation). Chapter tints are mixed into graphite surfaces.
+   Chapter changes rebuild the accent tokens in OKLCH using
+   --chroma-shift in degrees. Tints are mixed into graphite surfaces.
    Without OKLCH support the base palette in styles.css still applies.
    ============================================================ */
 
 @supports (color: oklch(0.5 0.1 120)) {
   html.has-chroma {
     --chroma-shift: 0;
-    --chroma-split: 0;
-    --chroma-boost: 1;
-    --violet: oklch(0.7438 calc(0.1182 * var(--chroma-boost)) calc(288.51 + var(--chroma-shift) - var(--chroma-split)));
-    --cyan: oklch(0.8722 calc(0.0948 * var(--chroma-boost)) calc(211.02 + var(--chroma-shift) * 0.85 + var(--chroma-split)));
-    --blood: oklch(0.6528 calc(0.2000 * min(var(--chroma-boost), 1.15)) calc(13.77 + var(--chroma-shift) * 0.5 - var(--chroma-split) * 0.5));
+    --violet: oklch(0.7438 0.1182 calc(288.51 + var(--chroma-shift)));
+    --cyan: oklch(0.8722 0.0948 calc(211.02 + var(--chroma-shift) * 0.85));
+    --blood: oklch(0.6528 0.2000 calc(13.77 + var(--chroma-shift) * 0.5));
     --acid: oklch(0.9327 0.1596 calc(125.81 + var(--chroma-shift) * 0.6));
     --chroma-ground: #10101c;
     --chroma-tint: #a99cff;
@@ -60,7 +57,7 @@
   }
 
   html.has-chroma .nav {
-    background-color: color-mix(in oklab, var(--panel) 84%, transparent);
+    background-color: color-mix(in oklab, var(--panel) 94%, transparent);
   }
 
   html.has-chroma :is(.panel, .case__media, .pair figure, .doc__col:hover) {

@@ -4,7 +4,7 @@
                 reacting to pointer, scroll, scroll velocity and section
    2. optic   — hover distortion on figures (rgb split + liquid displacement),
                 one shared context that moves into whichever figure is hovered
-   3. --sv    — scroll velocity on :root (-1..1) + window.FX.scroll
+   3. --sv    — scroll velocity on visible headings + window.FX.scroll
    4. wipe    — scan/dissolve pulse through the ether as each section enters
    ============================================================ */
 (() => {
@@ -17,8 +17,6 @@
 
   const FX = (window.FX = window.FX || {});
   const scrollState = (FX.scroll = { velocity: 0, progress: 0 });
-  root.style.setProperty('--sv', '0');
-  root.style.setProperty('--sva', '0');
 
   /* ---------------- gl helpers ---------------- */
   const compile = (gl, type, src) => {
@@ -334,8 +332,8 @@ void main(){
   const sectionSel = ['.hero', '#transmission', '#interlude', '#artifacts', '#phantasm', '#doctrine', '#uplink'];
   const sectionEls = sectionSel.map((s) => document.querySelector(s));
   let tops = sectionEls.map(() => 0);
-  let interTop = 0;
-  let interBottom = 0;
+  const theatres = [sectionEls[2], document.getElementById('signal-descent')];
+  let theatreBounds = [];
   let maxScroll = 1;
   let vh = window.innerHeight;
   let vw = window.innerWidth;
@@ -345,12 +343,10 @@ void main(){
     vw = window.innerWidth;
     const y = window.scrollY;
     tops = sectionEls.map((el) => (el ? el.getBoundingClientRect().top + y : Infinity));
-    const inter = sectionEls[2];
-    if (inter) {
-      const r = inter.getBoundingClientRect();
-      interTop = r.top + y;
-      interBottom = r.bottom + y;
-    }
+    theatreBounds = theatres.filter(Boolean).map((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.top + y, r.bottom + y];
+    });
     maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
   };
   measure();
@@ -368,6 +364,27 @@ void main(){
   let lastScrollY = window.scrollY;
   let sv = 0;
   let svShown = 0;
+  const speedTargets = document.querySelectorAll('.display, .case__title, .uplink__chan, .doc__col h3, .ph__line, .index__title, .sec-head, .uplink__eyebrow');
+  const visibleSpeedTargets = new Set();
+  function showVelocity(el, velocity) {
+    el.style.setProperty('--sv', velocity.toFixed(3));
+    el.style.setProperty('--sva', Math.abs(velocity).toFixed(3));
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) {
+          visibleSpeedTargets.add(target);
+          showVelocity(target, svShown);
+        } else {
+          visibleSpeedTargets.delete(target);
+        }
+      }
+    });
+    for (const el of speedTargets) observer.observe(el);
+  } else {
+    for (const el of speedTargets) visibleSpeedTargets.add(el);
+  }
   let lastActivity = performance.now();
   let curSection = sectionAt(lastScrollY);
   let mode = curSection;
@@ -432,7 +449,7 @@ void main(){
   function sizeEther() {
     if (!ether) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const scale = fine ? 0.62 : 0.45;
+    const scale = fine ? 0.50 : 0.38;
     const w = Math.max(2, Math.round(vw * dpr * scale));
     const h = Math.max(2, Math.round(vh * dpr * scale));
     if (w !== ether.w || h !== ether.h) {
@@ -654,14 +671,14 @@ void main(){
      ============================================================ */
   let raf = 0;
   let last = performance.now();
-  let frameNo = 0;
+  let lastEther = -Infinity;
+  let channelOpen = false;
   const t0 = last;
 
   const frame = (now) => {
     raf = 0;
     const dt = Math.min(64, Math.max(1, now - last));
     last = now;
-    frameNo++;
 
     /* scroll velocity */
     const y = window.scrollY;
@@ -675,8 +692,7 @@ void main(){
     scrollState.progress = progress;
     if (Math.abs(sv - svShown) > 0.004 || (sv === 0 && svShown !== 0)) {
       svShown = sv;
-      root.style.setProperty('--sv', sv.toFixed(3));
-      root.style.setProperty('--sva', Math.abs(sv).toFixed(3));
+      for (const el of visibleSpeedTargets) showVelocity(el, sv);
     }
 
     /* section */
@@ -697,13 +713,17 @@ void main(){
 
     const time = (now - t0) / 1000;
 
-    if (ether) {
-      /* the interlude stage covers the whole screen while pinned */
-      const covered = interBottom > interTop && y >= interTop + 2 && y + vh <= interBottom - 2;
-      const idle = now - lastActivity > 2500 && pulse === 0;
-      if (!covered && frameNo % (idle ? 3 : 2) === 0) drawEther(time);
+    if (ether && !channelOpen) {
+      // The sticky interlude and descent already fill the viewport.
+      const covered = theatreBounds.some(([top, bottom]) => y >= top && y + vh <= bottom);
+      const idle = now - lastActivity > 1600 && pulse === 0;
+      const interval = idle ? 82 : fine ? 39 : 48;
+      if (!covered && now - lastEther >= interval) {
+        drawEther(time);
+        lastEther = now;
+      }
     }
-    drawOptic(time, dt);
+    if (!channelOpen) drawOptic(time, dt);
 
     if (!document.hidden) raf = requestAnimationFrame(frame);
   };
@@ -714,8 +734,8 @@ void main(){
     if (document.hidden) return;
     if (reduced()) {
       mouseAmt = sv = pulse = 0;
-      root.style.setProperty('--sv', '0');
-      root.style.setProperty('--sva', '0');
+      svShown = 0;
+      for (const el of speedTargets) showVelocity(el, 0);
       if (ether) drawEther(12.0);
     } else {
       last = performance.now();
@@ -724,6 +744,9 @@ void main(){
     }
   }
   window.addEventListener('portfolio:motion', syncMotion);
+  window.addEventListener('portfolio:channel', () => {
+    channelOpen = !!document.querySelector('.room[open], .carrier[open]');
+  });
   document.addEventListener('visibilitychange', syncMotion);
   syncMotion();
 })();

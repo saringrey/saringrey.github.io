@@ -276,6 +276,7 @@
 
     let graphics = null;
     let inView = false;
+    let channelOpen = false;
     let contextLost = false;
     let unavailable = false;
     let frame = 0;
@@ -319,7 +320,7 @@
       previousBeat = beat;
     }
 
-    const canRun = () => inView && !document.hidden && !reduced() &&
+    const canRun = () => inView && !channelOpen && !document.hidden && !reduced() &&
       !contextLost && !unavailable && (!image || (image.complete && image.naturalWidth > 0));
 
     function sync() {
@@ -467,6 +468,10 @@
     compact.addEventListener('change', () => { resizeNeeded = true; });
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('portfolio:motion', sync);
+    window.addEventListener('portfolio:channel', () => {
+      channelOpen = !!document.querySelector('.room[open], .carrier[open]');
+      sync();
+    });
   }
 
   if (!window.IntersectionObserver || !window.ResizeObserver) return;

@@ -122,7 +122,7 @@
   const depth = hud.querySelector('.descent__depth');
 
   /* ---------------- GL setup ---------------- */
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) { stage.remove(); return; }
 
   const HASH = `
@@ -355,8 +355,12 @@
   }
   function program(vs, fs) {
     const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    const vertex = compile(gl.VERTEX_SHADER, vs);
+    const fragment = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, vertex);
+    gl.attachShader(p, fragment);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {};
@@ -368,23 +372,12 @@
     return { p, u };
   }
 
-  let progs;
-  try {
-    progs = {
-      terrain: program(terrainVS, terrainFS),
-      model: program(modelVS, modelFS),
-      post: program(postVS, postFS)
-    };
-  } catch (error) {
-    console.warn('[descent] shader build failed', error);
-    stage.remove();
-    return;
-  }
+  let progs, terrain, quad, codeTex, aniso;
 
   /* terrain grid */
-  const terrain = (() => {
-    const nx = narrow.matches ? 150 : 220;
-    const nz = narrow.matches ? 64 : 90;
+  function buildTerrain() {
+    const nx = narrow.matches ? 100 : 154;
+    const nz = narrow.matches ? 48 : 68;
     const x0 = -70, x1 = 150, z0 = -46, z1 = 16;
     const verts = new Float32Array(nx * nz * 2);
     let k = 0;
@@ -418,10 +411,10 @@
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     return { vao, count: idx.length };
-  })();
+  }
 
   /* fullscreen triangle */
-  const quad = (() => {
+  function buildQuad() {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const b = gl.createBuffer();
@@ -432,13 +425,7 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
     return vao;
-  })();
-
-  /* code texture: 1px black until the image arrives */
-  const codeTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, codeTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
-  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  }
 
   function loadCode() {
     const img = new Image();
@@ -452,7 +439,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       requestDraw();
     };
     img.src = `${ASSETS}tidal-code.png`;
@@ -515,10 +502,12 @@
     if (depth) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
     return f;
   }
+  let resizeNeeded = true;
   function resize() {
+    resizeNeeded = false;
     const w = stage.clientWidth || innerWidth;
     const h = stage.clientHeight || innerHeight;
-    const budget = narrow.matches ? 0.55e6 : 1.1e6;
+    const budget = narrow.matches ? 0.30e6 : 0.64e6;
     const scale = Math.min(Math.min(devicePixelRatio || 1, 2), Math.sqrt(budget / Math.max(1, w * h)));
     const bw = Math.max(2, Math.round(w * scale));
     const bh = Math.max(2, Math.round(h * scale));
@@ -683,6 +672,8 @@
   /* ---------------- state + frame ---------------- */
   let active = false;
   let running = false;
+  let channelOpen = false;
+  let lost = false;
   let reduced = isReduced();
   let raf = 0;
   let pShown = 0;
@@ -716,6 +707,7 @@
 
   function draw(now) {
     raf = 0;
+    if (channelOpen || document.hidden || lost || !ensureAssets()) return;
     const time = (now - t0) / 1000;
     const target = reduced ? 0.3 : progress();
     pShown = reduced ? target : lerp(pShown, target, 0.18);
@@ -725,7 +717,7 @@
     speed = lerp(speed, Math.min(1, Math.abs(y - lastY) / 60), 0.2);
     lastY = y;
 
-    resize();
+    if (resizeNeeded) resize();
     const W = targets.w, H = targets.h;
     const t = reduced ? 4.2 : time;
 
@@ -786,7 +778,7 @@
     passes.forEach((pass, i) => {
       const m = models[pass.model];
       const st = states[i];
-      if (!m || !st) return;
+      if (!m || !st || (!pass.aim && st.dist < -2 && st.e === 0)) return;
       // head-on: down the view axis toward the eye, offsets closing in, so it
       // swells from a speck to filling the frame. Spin winds up on approach.
       const bob = Math.sin(t * 1.3 + pass.from * 20) * 0.15 * smooth(8, 30, st.dist);
@@ -850,18 +842,26 @@
 
     /* HUD (throttled DOM writes) */
     frameNo++;
-    mount.style.setProperty('--descent-p', p.toFixed(4));
-    mount.style.setProperty('--descent-kick', explodeKick.toFixed(3));
-    mount.style.setProperty('--descent-impact', impact.toFixed(3));
-    mount.style.setProperty('--descent-crack0', cracks[0].toFixed(3));
-    mount.style.setProperty('--descent-crack1', cracks[1].toFixed(3));
-    mount.style.setProperty('--descent-loss', smooth(0.86, 0.94, p).toFixed(3));
+    publish('p', p, 4);
+    publish('kick', explodeKick);
+    publish('impact', impact);
+    publish('crack0', cracks[0]);
+    publish('crack1', cracks[1]);
+    publish('loss', smooth(0.86, 0.94, p));
     if (now - lastHud > 90 || reduced) {
       lastHud = now;
       updateHud(p, decay);
     }
 
     if (running && !reduced) raf = requestAnimationFrame(draw);
+  }
+
+  const published = {};
+  function publish(key, value, digits = 3) {
+    const fixed = value.toFixed(digits);
+    if (published[key] === fixed) return;
+    published[key] = fixed;
+    mount.style.setProperty('--descent-' + key, fixed);
   }
 
   function updateHud(p, decay) {
@@ -896,22 +896,44 @@
   }
 
   function requestDraw() {
-    if (!raf && (running || reduced) && active) raf = requestAnimationFrame(draw);
+    if (!raf && !channelOpen && !document.hidden && !lost && (running || reduced) && active) {
+      raf = requestAnimationFrame(draw);
+    }
   }
 
   function ensureAssets() {
-    if (modelsRequested) return;
+    if (modelsRequested) return !!progs;
     modelsRequested = true;
+    try {
+      progs = {
+        terrain: program(terrainVS, terrainFS),
+        model: program(modelVS, modelFS),
+        post: program(postVS, postFS)
+      };
+      terrain = buildTerrain();
+      quad = buildQuad();
+      codeTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, codeTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+      aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    } catch (error) {
+      console.warn('[descent] shader build failed', error);
+      progs = null;
+      stage.remove();
+      root.classList.remove('has-descent');
+      return false;
+    }
     loadCode();
     loadModel('organelle', 'organelle.mesh.gz').catch((e) => console.warn('[descent]', e.message));
     loadModel('cyberdeck', 'cyberdeck.mesh.gz').catch((e) => console.warn('[descent]', e.message));
+    return true;
   }
 
   function update() {
     reduced = isReduced();
-    root.classList.add('has-descent');
+    if (modelsRequested && !progs) return;
     mount.classList.toggle('is-still', reduced);
-    const shouldRun = active && !reduced && !document.hidden;
+    const shouldRun = active && !channelOpen && !lost && !reduced && !document.hidden;
     if (shouldRun && !running) {
       running = true;
       lastY = scrollY;
@@ -926,8 +948,10 @@
   }
 
   const near = new IntersectionObserver((entries) => {
-    for (const entry of entries) if (entry.isIntersecting) ensureAssets();
-  }, { rootMargin: '150% 0px' });
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    near.disconnect();
+    ensureAssets();
+  }, { rootMargin: '100% 0px' });
   near.observe(mount);
 
   const seen = new IntersectionObserver((entries) => {
@@ -938,13 +962,25 @@
 
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
-    running = false;
+    lost = true;
+    update();
     mount.classList.add('is-lost');
   });
 
   document.addEventListener('visibilitychange', update);
-  window.addEventListener('resize', requestDraw, { passive: true });
+  const markSize = () => {
+    resizeNeeded = true;
+    requestDraw();
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(markSize).observe(stage);
+  window.addEventListener('resize', markSize, { passive: true });
+  narrow.addEventListener('change', markSize);
   window.addEventListener('portfolio:motion', update);
+  window.addEventListener('portfolio:channel', () => {
+    channelOpen = !!document.querySelector('.room[open], .carrier[open]');
+    update();
+  });
   system.addEventListener('change', update);
+  root.classList.add('has-descent');
   update();
 })();
