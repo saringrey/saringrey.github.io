@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#07070a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="signal-polish.css" />
 </head>
 <body>
 
@@ -60,6 +61,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <canvas class="hero__field" id="field" aria-hidden="true"></canvas>
     <div class="hero__glow" aria-hidden="true"></div>
+    <div class="signal-aperture" aria-hidden="true"></div>
 
     <div class="hero__stage">
       <div class="hero__scene" id="hero-scene">
@@ -245,7 +247,7 @@
       </div>
 
       <div class="case__grid" data-frag>
-        <figure class="case__media tilt">
+        <figure class="case__media tilt" data-depth="0.35" data-tilt="0.45">
           <img src="assets/07-swarm.webp" width="1600" height="1051" loading="lazy"
                alt="Dark swarm orchestration screen: repeated serif wordmarks of sarinswarm over a moonlit mountain, with a glass control panel for agents and harness." />
           <span class="panel__scan" aria-hidden="true"></span>
@@ -293,7 +295,7 @@
       </div>
 
       <div class="case__grid" data-frag>
-        <figure class="case__media tilt">
+        <figure class="case__media tilt" data-depth="0.35" data-tilt="0.45">
           <img src="assets/08-greyos.webp" width="1600" height="940" loading="lazy"
                alt="greyOS desktop: a dithered human figure made of halftone dots on black, the greyOS wordmark, a status bar and a clock widget." />
           <span class="panel__scan" aria-hidden="true"></span>
@@ -346,7 +348,7 @@
       </div>
 
       <div class="case__grid" data-frag>
-        <figure class="case__media case__media--tall tilt">
+        <figure class="case__media case__media--tall tilt" data-depth="0.35" data-tilt="0.45">
           <img src="assets/09-vision.webp" width="900" height="1600" loading="lazy"
                alt="A dim desk at night with computer-vision bounding boxes drawn over the room: VEXIL-81, WELL-SPECTER-69, SIGNAL-ATRIUM-51 and related tracking labels." />
           <span class="panel__scan" aria-hidden="true"></span>
@@ -417,7 +419,7 @@
       <div class="mosh tilt" data-tilt="0.8" id="mosh-wrap">
         <canvas id="mosh" aria-label="A live datamosh of the artwork 'you can look into my heart' that distorts as you move"></canvas>
         <span class="mosh__hud mosh__hud--tl" aria-hidden="true">trk // blobs · 5/14 lock</span>
-        <span class="mosh__hud mosh__hud--br" aria-hidden="true">fps 60 · buffer drift</span>
+        <span class="mosh__hud mosh__hud--br" aria-hidden="true">buffer drift</span>
         <span class="mosh__cursor" aria-hidden="true">✛</span>
       </div>
     </div>

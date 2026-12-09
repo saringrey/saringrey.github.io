@@ -1,0 +1,260 @@
+/* Optical details for the scroll terminal. The art and type stay above the instrument. */
+:root {
+  --signal-mint: #90efdf;
+  --signal-rose: #fa9e99;
+  --signal-amber: #ebba85;
+  --signal-accent: var(--violet);
+  --signal-muted: #b2a9bf;
+  scrollbar-color: #524966 var(--void);
+}
+
+:focus-visible {
+  outline: 1px solid var(--signal-mint);
+  outline-offset: 5px;
+}
+
+.nav.is-hidden:focus-within { transform: none; }
+.nav__links a { color: #c2b8cc; }
+.nav__links a i { color: #b6a6ee; }
+
+.nav__links a[aria-current="location"],
+.nav__links a:focus-visible { color: var(--bone); }
+
+.nav__links a[aria-current="location"]::after,
+.nav__links a:focus-visible::after { transform: scaleX(1); }
+
+.hero {
+  background:
+    radial-gradient(ellipse at 20% 37%, #281323 0%, transparent 48%),
+    radial-gradient(ellipse at 82% 41%, #092628 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 29%, #1c1834, transparent 62%),
+    var(--void);
+}
+
+.hero__glow {
+  width: 100%;
+  height: 100%;
+  top: 50%;
+  background: radial-gradient(ellipse at 50% 47%, #9980e338, transparent 54%);
+  filter: none;
+}
+
+.hero__field { opacity: 0.75; }
+
+.signal-aperture {
+  position: absolute;
+  z-index: 1;
+  inset: 72px var(--pad) auto;
+  height: calc(97svh - 72px);
+  pointer-events: none;
+  border: 1px solid #d3ceee2b;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), #e9deff1c 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(0deg, transparent calc(50% - 0.5px), #e9deff15 50%, transparent calc(50% + 0.5px));
+}
+
+.signal-aperture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--signal-rose), var(--signal-rose)) top left / 22px 1px,
+    linear-gradient(var(--signal-rose), var(--signal-rose)) top left / 1px 22px,
+    linear-gradient(var(--signal-mint), var(--signal-mint)) bottom right / 22px 1px,
+    linear-gradient(var(--signal-mint), var(--signal-mint)) bottom right / 1px 22px,
+    repeating-linear-gradient(90deg, #e9deff4d 0 1px, transparent 1px 9px) bottom left / 72px 5px,
+    repeating-linear-gradient(90deg, #e9deff4d 0 1px, transparent 1px 9px) top right / 72px 5px,
+    radial-gradient(ellipse at center, transparent 65%, #07070a40 100%) center / 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.signal-aperture::after {
+  content: "";
+  position: absolute;
+  inset: -13% 0 auto;
+  height: 12%;
+  background: linear-gradient(transparent, #baa3ff1a 78%, #d4baee65 94%, transparent 100%);
+  opacity: 0;
+}
+
+.hero__sigil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--signal-rose), #9277ef 42%, var(--signal-mint) 86%);
+  mask: url("assets/ink-sigil-bone.svg") center / contain no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.66;
+  translate: -5px 1px;
+}
+
+.hero__title {
+  text-shadow: -1px 0 #f9948b44, 2px 0 #8ee9db3d, 0 8px 42px #08061380;
+}
+
+.wt--out {
+  -webkit-text-stroke-color: #ded3f2;
+  text-shadow: none;
+}
+
+.hero__sub em { color: #c8b7f6; }
+.hero__meta { color: #c4b9d2; }
+.fx--scan { opacity: 0.34; }
+
+/* Tints are local to chapter rules, fine detail, and the art surround. */
+#transmission { --signal-accent: var(--signal-rose); }
+#phantasm { --signal-accent: var(--signal-mint); }
+#doctrine { --signal-accent: var(--signal-amber); }
+#uplink { --signal-accent: var(--signal-mint); }
+
+#transmission {
+  background: radial-gradient(ellipse at 8% 22%, #3a1b2b58, transparent 46%);
+}
+
+#phantasm {
+  background: radial-gradient(ellipse at 88% 64%, #10363a72, transparent 56%);
+}
+
+.sec-head {
+  position: relative;
+  color: #d4c8df;
+  border-image: linear-gradient(90deg, var(--signal-accent), #c4b4e030 29%, #c4b4e01a) 1;
+}
+
+.sec-head::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--signal-accent);
+  rotate: 45deg;
+  pointer-events: none;
+}
+
+.sec-head .idx { color: var(--signal-accent); }
+.label--right,
+.boot__dim,
+.boot__line--tiny,
+.cap,
+.facts dt,
+.margin-note,
+.zoom__kicker,
+.zoom__foot,
+.index__num,
+.index__year,
+.meta dt,
+.ph__meta,
+.foot__row { color: var(--signal-muted); }
+
+.ticker {
+  border-color: #ae97db54;
+  background: linear-gradient(90deg, #241627, #121220 43%, #101e22);
+}
+
+#interlude .zoom__shade {
+  box-shadow: inset 0 0 90px 35px #07070a;
+  background:
+    radial-gradient(ellipse at center, #0e071c4f, transparent 58%),
+    linear-gradient(180deg, var(--void), #140f2566 33%, #09081280 69%, var(--void));
+}
+
+.case__media, .panel, .mosh {
+  border-color: #c8b5ea55;
+  box-shadow: 0 18px 46px -25px #000;
+}
+
+.case__media .cap {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 25px 12px 10px;
+  background: linear-gradient(transparent, #09070ee6);
+  color: var(--bone);
+}
+
+.case__media::after,
+.mosh::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--signal-accent), var(--signal-accent)) top left / 15px 1px,
+    linear-gradient(var(--signal-accent), var(--signal-accent)) top left / 1px 15px,
+    linear-gradient(var(--signal-accent), var(--signal-accent)) bottom right / 15px 1px,
+    linear-gradient(var(--signal-accent), var(--signal-accent)) bottom right / 1px 15px;
+  background-repeat: no-repeat;
+  opacity: 0.58;
+  transition: opacity 220ms ease;
+}
+
+#greyos { --signal-accent: var(--signal-mint); }
+#greyvision { --signal-accent: var(--signal-rose); }
+
+.case__no, .case__media .cap span { color: var(--signal-accent); }
+.case__media .panel__scan { opacity: 0.28; }
+.index__row:focus-visible .index__title { color: var(--violet); }
+.index__row:focus-visible .index__go { color: var(--signal-mint); }
+
+.mosh {
+  background: #100e15 url("assets/04-heart.webp") center / cover no-repeat;
+  cursor: crosshair;
+}
+
+.mosh__cursor { color: var(--signal-mint); }
+.mosh__hud--br { color: var(--bone); }
+html.has-cursor:has(.mosh:hover) .cursor { display: none; }
+
+.doc__col:hover { background: #191317; }
+.doc__n { color: var(--signal-amber); }
+
+.uplink__mail:hover, .uplink__mail:focus-visible { border-color: var(--signal-mint); }
+.uplink__addr { text-underline-offset: 4px; }
+
+@media (hover: hover) {
+  .case__media:hover::after,
+  .mosh:hover::after { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .signal-aperture::after {
+    animation: signal-sweep 1400ms var(--ease) 960ms both;
+  }
+}
+
+@keyframes signal-sweep {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 0.75; }
+  72% { opacity: 0.4; }
+  100% { opacity: 0; transform: translateY(940%); }
+}
+
+@media (max-width: 860px) {
+  .nav { flex-wrap: wrap; row-gap: 4px; padding-block: 10px 8px; }
+  .nav__links {
+    display: flex;
+    flex: 1 0 100%;
+    order: 1;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 4px;
+    border-top: 1px solid #c4b4e024;
+  }
+  .nav__links a { min-height: 28px; align-items: center; font-size: 10px; letter-spacing: 0.08em; }
+  .nav__links a i { display: none; }
+  .nav__links a::after { bottom: 3px; }
+  .signal-aperture { inset-inline: 12px; top: 88px; height: calc(88svh - 88px); }
+}
+
+@media (max-width: 380px) {
+  .nav__links a { font-size: 8.5px; }
+  .signal-aperture { inset-inline: 9px; }
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .wt--out { -webkit-text-stroke: 0; color: CanvasText; }
+}

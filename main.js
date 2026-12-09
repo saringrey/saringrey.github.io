@@ -8,7 +8,7 @@
   root.classList.add('js');
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const fine = !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 
@@ -96,6 +96,29 @@
   const hero = $('.hero');
   const heroScene = $('#hero-scene');
 
+  if (nav && 'IntersectionObserver' in window) {
+    const chapterLinks = new Map($$('.nav__links a[href^="#"]', nav).map((link) => [link.hash.slice(1), link]));
+    let chapters;
+    const observeChapters = () => {
+      chapters?.disconnect();
+      const readingLine = Math.floor(window.innerHeight * 0.38);
+      const bottom = Math.max(0, window.innerHeight - readingLine - 1);
+      chapters = new IntersectionObserver((entries) => {
+        for (const { target, isIntersecting } of entries) {
+          const link = chapterLinks.get(target.id);
+          if (isIntersecting) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        }
+      }, { rootMargin: `-${readingLine}px 0px -${bottom}px 0px` });
+      chapterLinks.forEach((link, id) => {
+        const chapter = document.getElementById(id);
+        if (chapter) chapters.observe(chapter);
+      });
+    };
+    observeChapters();
+    window.addEventListener('resize', observeChapters, { passive: true });
+  }
+
   /* ---------------- scroll 3d state ---------------- */
   const easeS = (t) => t * t * (3 - 2 * t);
   const clampS = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -126,10 +149,9 @@
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  /* the entrance fade is over once its delay plus the 0.9s transition has run;
-     from then on opacity follows the scroll-decay clock without smoothing */
+  /* Once the entrance ends, let opacity follow scroll directly. */
   const settle = (el) => {
-    const wait = (parseFloat(el.style.getPropertyValue('--fd')) || 0) + 1000;
+    const wait = (parseFloat(el.style.getPropertyValue('--fd')) || 0) + 550;
     window.setTimeout(() => el.classList.add('is-lit'), wait);
   };
 
@@ -155,8 +177,8 @@
     /* how far this piece may grow before it swallows the viewport */
     const w = kid.getBoundingClientRect().width || 1;
     const cap = Math.max(1.3, Math.min(3.2, (window.innerWidth * 1.3) / w));
-    kid.style.setProperty('--fd', `${Math.round(rand(0, 520) / 40) * 40}ms`);
-    kid.style.setProperty('--fdu', `${rand(0.65, 1.5).toFixed(2)}s`);
+    kid.style.setProperty('--fd', `${Math.round(rand(0, 140) / 35) * 35}ms`);
+    kid.style.setProperty('--fdu', `${rand(0.32, 0.5).toFixed(2)}s`);
     if (mode === 'swing') {
       kid.style.setProperty('--fgo', Math.random() < 0.5 ? '50% 0%' : '0% 50%');
     }
@@ -339,7 +361,7 @@
         for (let i = 0; i < n; i++) {
           const kid = group.kids[i];
           const s = kid.frag;
-          const k = kid.dataset.depth ? parseFloat(kid.dataset.depth) : 1;
+          const k = (fine ? 0.45 : 0.28) * (Number(kid.dataset.depth) || 1);
           const t = c + s.lag;
           const a = Math.abs(t);
           const out = Math.max(0, (a - s.start) / (1 - s.start));
@@ -382,7 +404,7 @@
           kid.style.setProperty('--fy', `${fy.toFixed(1)}px`);
           kid.style.setProperty('--fr', `${fr.toFixed(2)}deg`);
           kid.style.setProperty('--fs', `${Math.max(0.2, fs).toFixed(3)}`);
-          kid.style.setProperty('--fo', `${Math.max(0, Math.min(1, 1 - out * s.fade)).toFixed(3)}`);
+          kid.style.setProperty('--fo', (1 - clampS(out * s.fade) * 0.12).toFixed(3));
         }
     });
 
@@ -522,10 +544,44 @@
 
 
 
+  /* A bounded ambient canvas only draws on screen while the tab is visible. */
+  const animateCanvas = (element, draw) => {
+    let visible = !('IntersectionObserver' in window);
+    let pending = 0;
+    let lastDraw = -Infinity;
+
+    const frame = (now) => {
+      if (now - lastDraw >= 31) {
+        lastDraw = now;
+        draw(now);
+      }
+      pending = window.requestAnimationFrame(frame);
+    };
+
+    const update = () => {
+      if (visible && !document.hidden) {
+        if (!pending) pending = window.requestAnimationFrame(frame);
+      } else if (pending) {
+        window.cancelAnimationFrame(pending);
+        pending = 0;
+      }
+    };
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        update();
+      }).observe(element);
+    }
+    document.addEventListener('visibilitychange', update);
+    update();
+  };
+
   /* ---------------- 3d field ---------------- */
   const field = $('#field');
-  if (field && field.getContext) {
-    const ctx = field.getContext('2d');
+  const fieldContext = field?.getContext('2d');
+  if (fieldContext) {
+    const ctx = fieldContext;
     let W = 0;
     let H = 0;
     let DPR = 1;
@@ -533,13 +589,11 @@
     const resize = () => {
       W = field.clientWidth || window.innerWidth;
       H = field.clientHeight || window.innerHeight;
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
       field.width = Math.max(1, Math.round(W * DPR));
       field.height = Math.max(1, Math.round(H * DPR));
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     };
-    resize();
-    window.addEventListener('resize', resize);
 
     let seed = 90210;
     const rnd = () => {
@@ -580,13 +634,9 @@
     let rx = -0.16;
     let camZ = 0;
 
-    const project = (p, ay, ax) => {
-      const cyw = Math.cos(ay);
-      const syw = Math.sin(ay);
+    const project = (p, cyw, syw, cxp, sxp) => {
       const x1 = p[0] * cyw - p[2] * syw;
       const z1 = p[0] * syw + p[2] * cyw;
-      const cxp = Math.cos(ax);
-      const sxp = Math.sin(ax);
       const y1 = p[1] * cxp - z1 * sxp;
       const z2 = p[1] * sxp + z1 * cxp;
       const zz = z2 + 1280 - camZ;
@@ -607,13 +657,17 @@
       ctx.restore();
     };
 
-    const draw = (t) => {
+    const draw = () => {
       ctx.fillStyle = 'rgba(7,7,10,0.3)';
       ctx.fillRect(0, 0, W, H);
 
-      ry += 0.0016;
+      ry += 0.003;
       const ay = ry + (mx / window.innerWidth - 0.5) * 0.4;
       const ax = rx + (my / window.innerHeight - 0.5) * 0.16;
+      const cyw = Math.cos(ay);
+      const syw = Math.sin(ay);
+      const cxp = Math.cos(ax);
+      const sxp = Math.sin(ax);
       camZ += (Math.max(-240, Math.min(240, velocity * 1.6)) - camZ) * 0.06;
 
       ctx.globalCompositeOperation = 'lighter';
@@ -622,21 +676,21 @@
         ctx.beginPath();
         let started = false;
         for (let i = 0; i < ring.length; i++) {
-          const q = project(ring[i], ay, ax);
+          const q = project(ring[i], cyw, syw, cxp, sxp);
           if (!q) { started = false; continue; }
           if (!started) { ctx.moveTo(q[0], q[1]); started = true; }
           else ctx.lineTo(q[0], q[1]);
         }
         ctx.strokeStyle = idx === 1
-          ? 'rgba(169,156,255,0.30)'
-          : 'rgba(236,231,221,0.14)';
+          ? 'rgba(169,156,255,0.37)'
+          : 'rgba(144,239,223,0.21)';
         ctx.lineWidth = 1;
         ctx.stroke();
       });
 
       for (let i = 0; i < shell.length; i++) {
         const p = shell[i];
-        const q = project(p, ay, ax);
+        const q = project(p, cyw, syw, cxp, sxp);
         if (!q) continue;
         const depth = Math.max(0, Math.min(1, (1500 - q[2]) / 1500));
         const size = Math.max(0.4, p[3] * (0.5 + depth * 1.5));
@@ -652,20 +706,10 @@
       if (effort > 6 && Math.random() < 0.5) glitchBands(effort);
     };
 
-    if (reduce) {
-      draw(0);
-    } else {
-      let raf = 0;
-      const loop = (t) => {
-        raf = window.requestAnimationFrame(loop);
-        draw(t);
-      };
-      raf = window.requestAnimationFrame(loop);
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) window.cancelAnimationFrame(raf);
-        else raf = window.requestAnimationFrame(loop);
-      });
-    }
+    const sizeField = () => { resize(); draw(); };
+    window.addEventListener('resize', sizeField, { passive: true });
+    sizeField();
+    if (!reduce) animateCanvas(field, draw);
   }
 
   /* ---------------- cursor follow loop ---------------- */
@@ -684,11 +728,11 @@
 
   /* ---------------- live datamosh ---------------- */
   const mosh = $('#mosh');
-  if (mosh && mosh.getContext) {
-    const ctx = mosh.getContext('2d');
+  const moshContext = mosh?.getContext('2d');
+  if (moshContext) {
+    const ctx = moshContext;
     const wrap = $('#mosh-wrap');
     const img = new Image();
-    img.src = 'assets/04-heart.webp';
 
     let W = 0;
     let H = 0;
@@ -697,6 +741,7 @@
     let warm = null;
     let cold = null;
     let ready = false;
+    let vignette = null;
 
     let target = 0;
     let energy = 0;
@@ -737,46 +782,41 @@
       render(performance.now(), true);
     };
 
-    img.addEventListener('load', buildBuffers);
-    if (img.complete) buildBuffers();
-
     const size = () => {
       W = mosh.clientWidth || 640;
       H = mosh.clientHeight || 400;
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
       mosh.width = Math.max(1, Math.round(W * DPR));
       mosh.height = Math.max(1, Math.round(H * DPR));
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9);
+      vignette.addColorStop(0, 'rgba(5,5,10,0)');
+      vignette.addColorStop(1, 'rgba(5,5,10,0.7)');
       render(performance.now(), true);
     };
     window.addEventListener('resize', size);
     size();
 
-    if (wrap) {
-      wrap.addEventListener('pointermove', (e) => {
+    if (wrap && !reduce) {
+      const cursorMark = $('.mosh__cursor', wrap);
+      const aim = (e) => {
         const r = wrap.getBoundingClientRect();
         localX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
         localY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
         target = 1;
         lastMove = performance.now();
-      }, { passive: true });
-      wrap.addEventListener('pointerleave', () => { target = 0; });
-      const cursorMark = $('.mosh__cursor', wrap);
-      if (cursorMark) {
-        wrap.addEventListener('pointermove', (e) => {
-          const r = wrap.getBoundingClientRect();
-          cursorMark.style.left = `${((e.clientX - r.left) / r.width) * 100}%`;
-          cursorMark.style.top = `${((e.clientY - r.top) / r.height) * 100}%`;
-        }, { passive: true });
-      }
+        if (cursorMark) {
+          cursorMark.style.left = `${localX * 100}%`;
+          cursorMark.style.top = `${localY * 100}%`;
+        }
+      };
+      wrap.addEventListener('pointermove', aim, { passive: true });
+      wrap.addEventListener('pointerdown', aim, { passive: true });
+      wrap.addEventListener('pointerleave', () => { target = 0; }, { passive: true });
     }
 
     function render(t, still) {
-      if (!ready || !W || !H) {
-        ctx.fillStyle = '#05050a';
-        ctx.fillRect(0, 0, W, H);
-        return;
-      }
+      if (!ready || !W || !H) return;
 
       energy += (target - energy) * 0.07;
       if (performance.now() - lastMove > 1400) target = 0;
@@ -837,24 +877,13 @@
       ctx.globalCompositeOperation = 'source-over';
 
       // vignette
-      const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9);
-      g.addColorStop(0, 'rgba(5,5,10,0)');
-      g.addColorStop(1, 'rgba(5,5,10,0.7)');
-      ctx.fillStyle = g;
+      ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, W, H);
     }
 
-    if (reduce) {
-      const once = () => { if (ready) render(0, true); };
-      img.addEventListener('load', once);
-      if (ready) once();
-    } else {
-      const loop = (t) => {
-        render(t, false);
-        window.requestAnimationFrame(loop);
-      };
-      window.requestAnimationFrame(loop);
-    }
+    img.addEventListener('load', buildBuffers, { once: true });
+    img.src = 'assets/04-heart.webp';
+    if (!reduce) animateCanvas(mosh, (now) => render(now, false));
   }
 
   /* ---------------- counters ---------------- */
@@ -891,7 +920,8 @@
       const targetEl = document.querySelector(id);
       if (!targetEl) return;
       e.preventDefault();
-      const top = targetEl.getBoundingClientRect().top + window.scrollY - 64;
+      const headerOffset = Math.max(64, (nav?.offsetHeight ?? 0) + 8);
+      const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset;
       targetEl.focus({ preventScroll: true });
       window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
       history.replaceState(null, '', id);
