@@ -1,0 +1,13 @@
+diff --git a/peak-desktop/src/intro/StartupSequence.tsx b/peak-desktop/src/intro/StartupSequence.tsx
+index eb9f90e..528395c 100644
+--- a/peak-desktop/src/intro/StartupSequence.tsx
++++ b/peak-desktop/src/intro/StartupSequence.tsx
+@@ -609,7 +609,7 @@ export function StartupSequence() {
+       <div ref={flashRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-40 bg-[#fff4dc] opacity-0" />
+ 
+       {/* Top bar: wordmark, step, skip. */}
+-      <header className="drag absolute inset-x-0 top-0 z-30 flex h-16 items-center justify-between pr-6 pl-[96px]">
++      <header className="drag absolute inset-x-0 top-0 z-40 flex h-16 items-center justify-between pr-6 pl-[96px]">
+         <span className="flex items-baseline gap-1.5 text-ink">
+           <span className="font-mega text-[26px] leading-none tracking-[0.01em]">PEAK</span>
+           <span className="font-script text-[21px] italic leading-none">desktop</span>

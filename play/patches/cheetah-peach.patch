@@ -1,0 +1,324 @@
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 27d4b1c..8237421 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -92,7 +92,7 @@ export function App() {
+         <SignalDecayHud />
+         <AfterRainOverlays />
+         <EndingOverlay />
+-        <DebugPanel />
++        {import.meta.env.VITE_ENABLE_DEBUG_TOOLS === 'true' ? <DebugPanel /> : null}
+       </div>
+     </ErrorBoundary>
+   )
+diff --git a/src/app/CabinStage.tsx b/src/app/CabinStage.tsx
+index 6c74c24..d8c059c 100644
+--- a/src/app/CabinStage.tsx
++++ b/src/app/CabinStage.tsx
+@@ -4,12 +4,12 @@ import { useGame } from '../store/gameStore'
+ import { useStage } from '../store/stageStore'
+ import { audio } from '../systems/audio/audio'
+ 
+-export const ARRIVAL_MUSIC = '/hollow/arrival.wav'
+-export const LANTERN_CUE = '/hollow/lantern.wav'
+-export const CABIN_CUE = '/hollow/cabin.wav'
+-export const STORM_SOUND = '/hollow/storm.wav'
+-export const STORM_INSIDE = '/hollow/storm-inside.wav'
+-export const GUST_CUE = '/hollow/gust.wav'
++export const ARRIVAL_MUSIC = './hollow/arrival.mp3'
++export const LANTERN_CUE = './hollow/lantern.mp3'
++export const CABIN_CUE = './hollow/cabin.mp3'
++export const STORM_SOUND = './hollow/storm.mp3'
++export const STORM_INSIDE = './hollow/storm-inside.mp3'
++export const GUST_CUE = './hollow/gust.mp3'
+ 
+ // Growing the forest takes a moment, so it happens once per launch even when
+ // React mounts this twice.
+@@ -35,7 +35,7 @@ export function CabinStage() {
+     // The Mac app may play sound straight away; a browser waits for a click.
+     void audio.init()
+     for (const url of [ARRIVAL_MUSIC, LANTERN_CUE, CABIN_CUE, STORM_SOUND, STORM_INSIDE, GUST_CUE]) void audio.preloadOptional(url)
+-    growing ??= createStage('/hollow/')
++    growing ??= createStage('./hollow/')
+     growing.then(
+       (next) => {
+         if (gone) return
+diff --git a/src/content/finalMessage.ts b/src/content/finalMessage.ts
+index 826aca3..8a51677 100644
+--- a/src/content/finalMessage.ts
++++ b/src/content/finalMessage.ts
+@@ -38,15 +38,15 @@ export const FINAL_LINE = 'The beginning was waiting for them all along.'
+  */
+ export const FINAL_MEDIA = {
+   /** Small keepsake picture, shared with the forest memory. */
+-  photograph: '/memories/keepsake.png' as string | null,
++  photograph: './memories/keepsake.png' as string | null,
+   photographAlt: 'An illustrated keepsake card of a small cheetah sitting beside a peach.',
+   /** The picture shown at the end of the PEARL scene. */
+-  togetherPhotograph: '/memories/together-ending.png' as string | null,
++  togetherPhotograph: './memories/together-ending.png' as string | null,
+   togetherPhotographAlt:
+     'An illustration of Rowan and Wren standing together at dusk beside a white sedan.',
+-  /** e.g. '/audio/voice/message.mp3' — plays once the message begins. */
++  /** e.g. './audio/voice/message.mp3' — plays once the message begins. */
+   voiceRecording: null as string | null,
+-  /** e.g. '/audio/music/our-song.mp3' — replaces the generated ending music. */
++  /** e.g. './audio/music/our-song.mp3' — replaces the generated ending music. */
+   song: null as string | null,
+ }
+ 
+diff --git a/src/content/memories.ts b/src/content/memories.ts
+index e8a1020..faba6ed 100644
+--- a/src/content/memories.ts
++++ b/src/content/memories.ts
+@@ -15,7 +15,7 @@ export interface Memory {
+   /** What she thinks when she finds it. */
+   message: string
+   shape: MemoryShape
+-  /** Optional path under public/, e.g. '/memories/first-trip.jpg' */
++  /** Optional path under public/, e.g. './memories/first-trip.jpg' */
+   photo: string | null
+   /** Describes an available photograph without repeating the journal prose. */
+   photoAlt?: string
+@@ -37,7 +37,7 @@ export const MEMORIES: Memory[] = [
+     title: 'A photograph',
+     message: 'I did not know an ordinary day could become a beginning.',
+     shape: 'photo',
+-    photo: '/memories/keepsake.png',
++    photo: './memories/keepsake.png',
+     photoAlt: 'An illustrated keepsake card of a small cheetah sitting beside a peach.',
+     chapter: 'forest',
+   },
+diff --git a/src/content/sketchbook.ts b/src/content/sketchbook.ts
+index 8491162..07054ec 100644
+--- a/src/content/sketchbook.ts
++++ b/src/content/sketchbook.ts
+@@ -26,13 +26,13 @@ export interface SketchbookImagePage {
+ export type SketchbookPage = SketchbookDrawingPage | SketchbookImagePage
+ 
+ /** Served by Vite from `public/sketchbook/manifest.json`. */
+-export const SKETCHBOOK_MANIFEST = '/sketchbook/manifest.json'
++export const SKETCHBOOK_MANIFEST = './sketchbook/manifest.json'
+ 
+ export const DEFAULT_SKETCHBOOK_PAGES: readonly SketchbookImagePage[] = [
+   {
+     id: 'mountain-study',
+     kind: 'image',
+-    src: '/sketchbook/sketch1.png',
++    src: './sketchbook/sketch1.png',
+     alt: 'A pencil-style drawing on lined paper of a mountain ridge above a still lake.',
+     title: 'Mountain study',
+     caption: '',
+@@ -40,7 +40,7 @@ export const DEFAULT_SKETCHBOOK_PAGES: readonly SketchbookImagePage[] = [
+   {
+     id: 'garden-mantis',
+     kind: 'image',
+-    src: '/sketchbook/sketch2.png',
++    src: './sketchbook/sketch2.png',
+     alt: 'A lined-paper drawing of a long-limbed garden mantis standing on a leaf.',
+     title: 'Garden mantis',
+     caption: '',
+@@ -48,7 +48,7 @@ export const DEFAULT_SKETCHBOOK_PAGES: readonly SketchbookImagePage[] = [
+   {
+     id: 'two-mugs',
+     kind: 'image',
+-    src: '/sketchbook/sketch3.png',
++    src: './sketchbook/sketch3.png',
+     alt: 'A lined-paper drawing of two steaming mugs side by side on a windowsill.',
+     title: 'Two mugs',
+     caption: '',
+@@ -81,8 +81,8 @@ export function resolveSketchbookAsset(value: unknown): string | null {
+     return null
+   }
+ 
+-  const relative = input.startsWith('/sketchbook/')
+-    ? input.slice('/sketchbook/'.length)
++  const relative = input.startsWith('./sketchbook/')
++    ? input.slice('./sketchbook/'.length)
+     : input.startsWith('/')
+       ? ''
+       : input
+@@ -91,7 +91,7 @@ export function resolveSketchbookAsset(value: unknown): string | null {
+   const segments = relative.split('/')
+   if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return null
+ 
+-  return `/sketchbook/${relative}`
++  return `./sketchbook/${relative}`
+ }
+ 
+ /** Parse untrusted JSON without allowing it to affect anything beyond this viewer. */
+diff --git a/src/game/character/Rowan.tsx b/src/game/character/Rowan.tsx
+index 24cb889..e246fd1 100644
+--- a/src/game/character/Rowan.tsx
++++ b/src/game/character/Rowan.tsx
+@@ -18,7 +18,7 @@ export interface RowanProps {
+   castShadow?: boolean
+ }
+ 
+-export const NIGHTLOOP_LOGO_URL = '/textures/nightloop-logo.png'
++export const NIGHTLOOP_LOGO_URL = './textures/nightloop-logo.png'
+ 
+ /** Slightly taller than Girl (0.93) with broader, grounded skater proportions. */
+ const ROWAN_SCALE = 0.98
+diff --git a/src/scenes/cabin/CabinScene.tsx b/src/scenes/cabin/CabinScene.tsx
+index 74e36d8..2c20c66 100644
+--- a/src/scenes/cabin/CabinScene.tsx
++++ b/src/scenes/cabin/CabinScene.tsx
+@@ -346,7 +346,7 @@ export function CabinScene() {
+       window.dispatchEvent(
+         new CustomEvent('cheetah:inspect-photo', {
+           detail: {
+-            src: '/memories/table-drawing.png',
++            src: './memories/table-drawing.png',
+             caption: '"Tomorrow might be a softer day"',
+           },
+         }),
+diff --git a/src/scenes/cabin/room.tsx b/src/scenes/cabin/room.tsx
+index 524b223..e46a889 100644
+--- a/src/scenes/cabin/room.tsx
++++ b/src/scenes/cabin/room.tsx
+@@ -1472,7 +1472,7 @@ function CoffeeTable() {
+     let live = true
+     const loader = new THREE.TextureLoader()
+     loader.load(
+-      '/memories/table-drawing.png',
++      './memories/table-drawing.png',
+       (tex) => {
+         if (!live) {
+           tex.dispose()
+diff --git a/src/systems/audio/audio.ts b/src/systems/audio/audio.ts
+index 4c15900..9cd59db 100644
+--- a/src/systems/audio/audio.ts
++++ b/src/systems/audio/audio.ts
+@@ -56,31 +56,31 @@ export interface TrafficPassOptions {
+ 
+ /** Optional file overrides. Drop a file at the path and it takes over that slot. */
+ const FILE_SLOTS: Record<string, string> = {
+-  'music:title': '/audio/music/title.mp3',
+-  'music:cottage': '/audio/music/cottage.mp3',
+-  'music:town': '/audio/music/town.mp3',
+-  'music:stormRoad': '/audio/music/storm-road.mp3',
+-  'music:afterRain': '/audio/music/after-rain.mp3',
+-  'music:signalDecay': '/audio/music/signal-decay.mp3',
+-  'music:forest': '/audio/music/forest.mp3',
+-  'music:crossing': '/audio/music/crossing.mp3',
+-  'music:mountain': '/audio/music/mountain.mp3',
+-  'music:stars': '/audio/music/stars.mp3',
+-  'music:transition': '/audio/music/transition.mp3',
+-  'music:lot': '/audio/music/parking-lot.mp3',
+-  'music:ending': '/audio/music/ending.mp3',
+-  'ambience:bedroom': '/audio/ambience/bedroom.mp3',
+-  'ambience:cottage': '/audio/ambience/cottage.mp3',
+-  'ambience:town': '/audio/ambience/town.mp3',
+-  'ambience:stormRoad': '/audio/ambience/storm-road.mp3',
+-  'ambience:afterRain': '/audio/ambience/after-rain.mp3',
+-  'ambience:signalDecay': '/audio/ambience/signal-decay.mp3',
+-  'ambience:forest': '/audio/ambience/forest.mp3',
+-  'ambience:water': '/audio/ambience/water.mp3',
+-  'ambience:mountain': '/audio/ambience/mountain.mp3',
+-  'ambience:transition': '/audio/ambience/transition.mp3',
+-  'ambience:parkingLot': '/audio/ambience/parking-lot.mp3',
+-  'ambience:car': '/audio/ambience/car.mp3',
++  'music:title': './audio/music/title.mp3',
++  'music:cottage': './audio/music/cottage.mp3',
++  'music:town': './audio/music/town.mp3',
++  'music:stormRoad': './audio/music/storm-road.mp3',
++  'music:afterRain': './audio/music/after-rain.mp3',
++  'music:signalDecay': './audio/music/signal-decay.mp3',
++  'music:forest': './audio/music/forest.mp3',
++  'music:crossing': './audio/music/crossing.mp3',
++  'music:mountain': './audio/music/mountain.mp3',
++  'music:stars': './audio/music/stars.mp3',
++  'music:transition': './audio/music/transition.mp3',
++  'music:lot': './audio/music/parking-lot.mp3',
++  'music:ending': './audio/music/ending.mp3',
++  'ambience:bedroom': './audio/ambience/bedroom.mp3',
++  'ambience:cottage': './audio/ambience/cottage.mp3',
++  'ambience:town': './audio/ambience/town.mp3',
++  'ambience:stormRoad': './audio/ambience/storm-road.mp3',
++  'ambience:afterRain': './audio/ambience/after-rain.mp3',
++  'ambience:signalDecay': './audio/ambience/signal-decay.mp3',
++  'ambience:forest': './audio/ambience/forest.mp3',
++  'ambience:water': './audio/ambience/water.mp3',
++  'ambience:mountain': './audio/ambience/mountain.mp3',
++  'ambience:transition': './audio/ambience/transition.mp3',
++  'ambience:parkingLot': './audio/ambience/parking-lot.mp3',
++  'ambience:car': './audio/ambience/car.mp3',
+ }
+ 
+ const SEMITONE = Math.pow(2, 1 / 12)
+diff --git a/src/systems/environment/Terrain.tsx b/src/systems/environment/Terrain.tsx
+index a69d706..bb6c1b0 100644
+--- a/src/systems/environment/Terrain.tsx
++++ b/src/systems/environment/Terrain.tsx
+@@ -41,7 +41,7 @@ const dummyTex = (() => {
+  * Hollow-grade terrain mesh generated from an analytic height function.
+  *
+  * Combines palette vertex colours with normal-mapped Poly Haven soil & trail
+- * textures (/hollow/dirt, mud, height), procedural fallen-leaf carpets, baked
++ * textures (./hollow/dirt, mud, height), procedural fallen-leaf carpets, baked
+  * ground ambient occlusion under trees/structures, and a live contact shadow
+  * beneath the player's boots — all in a single draw call.
+  */
+diff --git a/src/systems/environment/hollowAssets.ts b/src/systems/environment/hollowAssets.ts
+index 4eca3c9..7dd55c4 100644
+--- a/src/systems/environment/hollowAssets.ts
++++ b/src/systems/environment/hollowAssets.ts
+@@ -8,7 +8,7 @@ import { mulberry32 } from '../../utils/math'
+  * Shared Hollow-grade rendering assets for the R3F story engine:
+  * - Seamless multi-octave procedural cloud/noise texture
+  * - Dynamic 1024x1024 baked Ground Ambient Occlusion (AO) contact shadow map
+- * - Poly Haven CC0 albedo + normal maps and photogrammetry scans (/hollow/*)
++ * - Poly Haven CC0 albedo + normal maps and photogrammetry scans (./hollow/*)
+  * - Procedural multi-limb furrowed-bark hardwood & spruce geometries
+  * ──────────────────────────────────────────────────────────────────────────── */
+ 
+@@ -147,7 +147,7 @@ export function stampGroundAO(x: number, z: number, radius: number, opacity = 0.
+   scheduleAOFlush()
+ }
+ 
+-/* ── Photogrammetry Scans & Normal/Albedo Textures (/hollow/*) ────────────── */
++/* ── Photogrammetry Scans & Normal/Albedo Textures (./hollow/*) ────────────── */
+ 
+ export interface HollowBundle {
+   textures: {
+@@ -201,7 +201,7 @@ async function loadScanGeometries(base: string, key: string): Promise<THREE.Buff
+   })
+ }
+ 
+-export function loadHollowBundle(base = '/hollow/'): Promise<HollowBundle | null> {
++export function loadHollowBundle(base = './hollow/'): Promise<HollowBundle | null> {
+   if (cachedBundle) return Promise.resolve(cachedBundle)
+   if (typeof window === 'undefined' || typeof fetch === 'undefined') return Promise.resolve(null)
+   if (bundlePromise) return bundlePromise
+diff --git a/src/systems/environment/nature.tsx b/src/systems/environment/nature.tsx
+index 19a15e5..4ffac1b 100644
+--- a/src/systems/environment/nature.tsx
++++ b/src/systems/environment/nature.tsx
+@@ -319,16 +319,16 @@ type TexturedTreeVariant = 'tree01' | 'tree04' | 'pine01' | 'birch01' | 'dead01'
+ const TEXTURED_TREE_STRIDE = 5
+ 
+ const TREE_ASSET_URLS = {
+-  tree01: '/models/trees/quaternius/tree-01.glb',
+-  tree04: '/models/trees/quaternius/tree-04.glb',
+-  pine01: '/models/trees/quaternius/pine-01.glb',
+-  birch01: '/models/trees/quaternius/birch-01.glb',
+-  dead01: '/models/trees/quaternius/dead-tree-01.glb',
+-  bark: '/models/trees/quaternius/textures/Tree_Bark.jpg',
+-  leaves: '/models/trees/quaternius/textures/Tree_Leaves.png',
+-  pineLeaves: '/models/trees/quaternius/textures/Pine_Leaves.png',
+-  birchBark: '/models/trees/quaternius/textures/Birch_Bark.png',
+-  birchLeaves: '/models/trees/quaternius/textures/Birch_Leaves_Green.png',
++  tree01: './models/trees/quaternius/tree-01.glb',
++  tree04: './models/trees/quaternius/tree-04.glb',
++  pine01: './models/trees/quaternius/pine-01.glb',
++  birch01: './models/trees/quaternius/birch-01.glb',
++  dead01: './models/trees/quaternius/dead-tree-01.glb',
++  bark: './models/trees/quaternius/textures/Tree_Bark.jpg',
++  leaves: './models/trees/quaternius/textures/Tree_Leaves.png',
++  pineLeaves: './models/trees/quaternius/textures/Pine_Leaves.png',
++  birchBark: './models/trees/quaternius/textures/Birch_Bark.png',
++  birchLeaves: './models/trees/quaternius/textures/Birch_Leaves_Green.png',
+ } as const
+ 
+ function texturedTreeVariant(tree: TreeSpec, index: number, fallback: TreeStyle): TexturedTreeVariant {

@@ -244,7 +244,7 @@ html.cfx-on .cfx-hud { display: flex; }
   100% { translate: 0 0; }
 }
 @media (max-width: 900px), (max-height: 560px) {
-  html.cfx-on .cfx-hud { display: none; }
+  html.cfx-on .nav .cfx-hud { display: none; }
 }
 
 /* ---------- perspective grid under the uplink ---------- */
