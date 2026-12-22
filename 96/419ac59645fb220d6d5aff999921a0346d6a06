@@ -1,0 +1,21 @@
+index.html
+  s_36acc4f333bb42::t_5850491b32f1df 269-275,561-598
+signal-polish.css
+  s_36acc4f333bb42::t_c08e9e730c9b72 201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96419ac59645fb220d6d5aff999921a0346d6a06",
+  "prompts": {},
+  "sessions": {
+    "s_36acc4f333bb42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8d872f6-fd85-45b8-bf0d-5b9dc13f48e4",
+        "model": "unknown"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
