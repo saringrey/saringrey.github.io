@@ -12,11 +12,23 @@
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 
-  /* ---------------- boot ---------------- */
+  /* ---------------- boot / splash ---------------- */
   const boot = $('.boot');
   if (boot) {
-    window.setTimeout(() => boot.classList.add('is-out'), reduce ? 200 : 1150);
-    window.setTimeout(() => boot.remove(), reduce ? 500 : 2000);
+    root.classList.add('splash-lock');
+    const enter = $('.boot__enter', boot);
+    const leave = () => {
+      if (boot.classList.contains('is-out')) return;
+      boot.classList.add('is-out');
+      root.classList.remove('splash-lock');
+      window.setTimeout(() => boot.remove(), reduce ? 200 : 900);
+    };
+    if (enter) {
+      enter.addEventListener('click', leave);
+      enter.focus({ preventScroll: true });
+    } else {
+      leave();
+    }
   }
 
   /* ---------------- clock (chicago) ---------------- */
