@@ -849,7 +849,7 @@
   }, { passive: true });
 
   /* ---------------- click / tap: impact ---------------- */
-  const SKIP_HIT = 'input, textarea, select, [contenteditable], dialog';
+  const SKIP_HIT = 'input, textarea, select, [contenteditable], dialog, .boot';
   document.addEventListener('pointerdown', (e) => {
     if (!on || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const t = e.target instanceof Element ? e.target : null;
@@ -870,7 +870,7 @@
   document.addEventListener('click', (e) => {
     if (!on || e.detail !== 0) return;
     const t = e.target instanceof Element ? e.target.closest('a, button') : null;
-    if (!t) return;
+    if (!t || t.closest('.boot')) return;
     const r = t.getBoundingClientRect();
     hits.spawn(r.left + r.width / 2, r.top + r.height / 2, 0.8);
   });
