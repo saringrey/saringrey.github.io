@@ -215,7 +215,12 @@ html.cfx-on .sec-head.cfx-stamped { animation: cfx-rule 900ms steps(8, end) both
 
 /* ---------- hud ---------- */
 .cfx-hud {
-  inset: auto auto 16px 22px;
+  inset: 78px 22px auto auto;
+  align-items: flex-end;
+  text-align: right;
+  border-left: 0;
+  border-right: 1px solid var(--signal-mint, var(--cyan));
+  background: linear-gradient(270deg, rgba(7, 7, 10, 0.72), rgba(7, 7, 10, 0));
   z-index: 75;
   display: none;
   flex-direction: column;
@@ -225,7 +230,6 @@ html.cfx-on .sec-head.cfx-stamped { animation: cfx-rule 900ms steps(8, end) both
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--signal-muted, rgba(236, 231, 221, 0.6));
-  border-left: 1px solid var(--signal-mint, var(--cyan));
   background: linear-gradient(90deg, rgba(7, 7, 10, 0.72), rgba(7, 7, 10, 0));
 }
 html.cfx-on .cfx-hud { display: flex; }

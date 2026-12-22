@@ -534,8 +534,10 @@
       px += (mx - px) * 0.12;
       py += (my - py) * 0.12;
             if (on) {
-        preview.style.left = `${px}px`;
-        preview.style.top = `${py}px`;
+        const parkX = Math.min(window.innerWidth - 28, Math.max(window.innerWidth * 0.72, px + 180));
+        const parkY = Math.min(window.innerHeight - 150, Math.max(150, py));
+        preview.style.left = `${parkX}px`;
+        preview.style.top = `${parkY}px`;
       }
       window.requestAnimationFrame(follow);
     };
@@ -923,7 +925,8 @@
       const headerOffset = Math.max(64, (nav?.offsetHeight ?? 0) + 8);
       const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset;
       targetEl.focus({ preventScroll: true });
-      window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+      const jump = id === '#artifacts' || Math.abs(top - window.scrollY) > window.innerHeight * 2;
+      window.scrollTo({ top, behavior: reduce || jump ? 'auto' : 'smooth' });
       history.replaceState(null, '', id);
     });
   });

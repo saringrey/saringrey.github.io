@@ -150,7 +150,7 @@
 
   /* ---------------- scramble: glyph decrypt, restored exactly ---------------- */
   const GLYPHS = 'ABCDEF0123456789#$%&@*+=/<>[]{}ΞΔΣ░▒▓█';
-  const NO_SCRAMBLE = '.nav__clock, #foot-clock, #zoom-count, [data-count], .stat__n, .wd, .descent__hud';
+  const NO_SCRAMBLE = '.nav__clock, #foot-clock, #zoom-count, [data-count], .stat__n, .wd, .descent__hud, .sec-head, .index__title, .index__row, .case__title, .case__no, .case__kicker, .meta, .uplink__addr, .uplink__mail, .nav__links, .hero__lede';
   const textCache = new WeakMap();
   const scrambles = new Map();
   const textNodes = (el) => {
@@ -785,8 +785,7 @@
   const arrive = (el) => {
     if (!on) return;
     if (el.classList.contains('case')) {
-      smear($('.case__title', el), 620, 1.25);
-      ['.case__no', '.case__kicker', '.meta'].forEach((s, i) => setTimeout(() => scramble($(s, el), 700 + i * 140), i * 90));
+      /* case titles, labels, and metadata stay readable */
       el.classList.add('cfx-minted');
       setTimeout(() => el.classList.remove('cfx-minted'), 2600);
       return;
@@ -794,18 +793,18 @@
     doBreach(el.id === 'signal-descent' || el.id === 'interlude' ? 1.4 : 1);
     const head = $('.sec-head', el);
     if (head) {
-      $$('span', head).forEach((s, i) => setTimeout(() => scramble(s, 760), i * 110));
+      /* section labels stay readable */
       head.classList.remove('cfx-stamped');
       void head.offsetWidth;
       head.classList.add('cfx-stamped');
       shake(head, 0.8);
     }
     const h = headingOf(el);
-    if (h) setTimeout(() => smear(h, 700, 1.2), 160);
+    if (h && !h.matches('.ph__line, .uplink__mail, .index, .case__title')) setTimeout(() => smear(h, 700, 1.2), 160);
     if (el.classList.contains('ticker')) smear(el, 420, 1);
     if (el.id === 'doctrine') $$('.doc__col', el).forEach((c, i) => setTimeout(() => { smear(c, 380, 0.9); scramble($('h3', c), 650); }, 200 + i * 160));
     if (el.id === 'transmission') setTimeout(() => scramble($('.tx__tags', el), 900), 300);
-    if (el.id === 'uplink') setTimeout(() => scramble($('.uplink__addr', el), 900), 260);
+    /* contact address stays readable */
   };
   const seen = new Set();
   const chapterIO = new IntersectionObserver((entries) => {
@@ -820,8 +819,8 @@
   $$('main > section, .ticker, article.case').forEach((el) => chapterIO.observe(el));
 
   /* ---------------- hover ---------------- */
-  const HOVER_SCRAMBLE = '.nav__links a, .nav__brand, .cue, .uplink__addr, .foot__row a, .tags li, .tx__tags li, .case__no, .cap, .meta dd, .index__desc, .index__num, .index__year, .hero__meta span, .facts dd, .doc__n, .ph__meta, .zoom__kicker, .skip';
-  const HOVER_SMEAR = '.case__title, .display, .uplink__mail, .hero__title, .ph__line, .index__title, .doc__col h3, .hero__sub, .stat__n, .margin-note, .tx__lede';
+  const HOVER_SCRAMBLE = '.nav__brand, .cue, .foot__row a, .tags li, .tx__tags li, .cap, .hero__meta span, .facts dd, .doc__n, .ph__meta, .zoom__kicker, .skip';
+  const HOVER_SMEAR = '.display, .hero__title, .doc__col h3, .hero__sub, .stat__n, .margin-note, .tx__lede';
   document.addEventListener('pointerover', (e) => {
     if (!on || e.pointerType !== 'mouse') return;
     const t = e.target;
@@ -830,8 +829,7 @@
     if (sc && !sc.contains(e.relatedTarget)) scramble(sc, 520);
     const row = t.closest('.index__row');
     if (row && !row.contains(e.relatedTarget)) {
-      $$('.index__num, .index__desc, .index__year', row).forEach((s) => scramble(s, 560));
-      smear($('.index__title', row), 400, 0.9, true);
+      /* project titles stay readable on hover */
     }
     const col = t.closest('.doc__col');
     if (col && !col.contains(e.relatedTarget)) scramble($('h3', col), 560);
@@ -876,7 +874,7 @@
 
   /* ---------------- ambient: something is always failing somewhere ---------------- */
   const AMBIENT = '.hero__title, .case__title, .display, .uplink__mail, .ph__line, .index__title, .doc__col h3, .zw, .ticker, .tx__lede, .hero__sigil, .stat__n';
-  const AMBIENT_TEXT = '.sec-head .label, .cap, .case__no, .facts dd, .hero__meta span, .zoom__kicker, .meta dd, .foot__row span';
+  const AMBIENT_TEXT = '.cap, .facts dd, .hero__meta span, .zoom__kicker, .foot__row span';
   const visible = new Set();
   const visIO = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -938,10 +936,8 @@
     if (!on) return;
     doBreach(1.6);
     const title = $('.hero__title');
-    smear(title, 1100, 1.6);
     smear($('.hero__sigil'), 900, 1.2);
     smear($('.hero__sub'), 700, 1);
-    $$('.hero__meta span, .facts dd').forEach((s, i) => setTimeout(() => scramble(s, 800), i * 70));
     const r = title ? title.getBoundingClientRect() : { left: HW / 2, top: HH / 2, width: 0, height: 0 };
     hits.spawn(r.left + r.width / 2, r.top + r.height / 2, 1.6, 'genesis block · signal acquired');
   };

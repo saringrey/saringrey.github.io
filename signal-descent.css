@@ -9,7 +9,7 @@
 }
 
 .descent.is-live {
-  height: 340svh;
+  height: 180svh;
   --descent-p: 0;
   --descent-kick: 0;
   --descent-loss: 0;
@@ -369,7 +369,7 @@
 }
 
 @media (max-width: 760px) {
-  .descent.is-live { height: 300svh; }
+  .descent.is-live { height: 160svh; }
   .descent__term {
     top: calc(clamp(78px, 12vh, 120px) + 1.65rem);
     left: var(--pad);
