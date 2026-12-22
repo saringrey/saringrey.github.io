@@ -216,23 +216,24 @@ html.cfx-on .sec-head.cfx-stamped { animation: cfx-rule 900ms steps(8, end) both
 
 /* ---------- hud ---------- */
 .cfx-hud {
-  inset: 78px 22px auto auto;
-  align-items: flex-end;
-  text-align: right;
-  border-left: 0;
-  border-right: 1px solid var(--signal-mint, var(--cyan));
-  background: linear-gradient(270deg, rgba(7, 7, 10, 0.72), rgba(7, 7, 10, 0));
-  z-index: 75;
+  position: static;
+  inset: auto;
+  z-index: auto;
   display: none;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px 8px 12px;
-  font: 8.5px/1.25 var(--mono);
-  letter-spacing: 0.16em;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 10px;
+  max-width: 280px;
+  padding: 0;
+  font: 10px/1.2 var(--mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--signal-muted, rgba(236, 231, 221, 0.6));
-  background: linear-gradient(90deg, rgba(7, 7, 10, 0.72), rgba(7, 7, 10, 0));
+  color: var(--signal-muted, rgba(236, 231, 221, 0.72));
+  border: 0;
+  background: none;
 }
+html.cfx-on .nav .cfx-hud { position: static; display: flex; }
 html.cfx-on .cfx-hud { display: flex; }
 .cfx-hud b { font-weight: 400; color: var(--signal-mint, var(--cyan)); }
 .cfx-hud__row { white-space: nowrap; }

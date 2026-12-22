@@ -146,7 +146,10 @@
     <span class="cfx-hud__row"><b>gas</b> <span data-k="gas">14</span> gwei</span>
     <span class="cfx-hud__row"><b>tx</b> <span data-k="tx">0x9fe2…a1c3</span></span>
     <span class="cfx-hud__row"><b>peers</b> <span data-k="peers">64</span> · <span data-k="state">synced</span></span>`;
-  document.body.append(defs, hitCanvas, flash, tears, breach, hud);
+  document.body.append(defs, hitCanvas, flash, tears, breach);
+  const navMeta = $('.nav__meta');
+  if (navMeta) navMeta.prepend(hud);
+  else document.body.append(hud);
 
   /* ---------------- scramble: glyph decrypt, restored exactly ---------------- */
   const GLYPHS = 'ABCDEF0123456789#$%&@*+=/<>[]{}ΞΔΣ░▒▓█';
