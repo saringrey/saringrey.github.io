@@ -105,6 +105,7 @@ html.cfx-on.cfx-fast .fx--scan { opacity: 0.6; }
 
 /* ---------- datamosh canvases over pictures ---------- */
 .cfx-mosh-host { position: relative; }
+.zoom__media.cfx-mosh-host { position: absolute; inset: -10%; }
 .cfx-mosh {
   position: absolute;
   left: 0;
