@@ -946,7 +946,7 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
     rotateY(var(--wr, 0deg))
     scale(var(--ws, 1));
   opacity: var(--wo, 0);
-  font-size: clamp(2.2rem, 11vw, 7.5rem);
+  font-size: clamp(2rem, 8vw, 5.5rem);
   line-height: 1;
   letter-spacing: -0.06em;
   white-space: nowrap;
@@ -1552,6 +1552,7 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
   .pair { grid-template-columns: 1fr; }
   .tx__side { grid-template-columns: 1fr; }
   .hero__sigil { width: clamp(180px, 56vw, 340px); }
+  .hero__meta { letter-spacing: 0.08em; gap: 8px 12px; max-width: 100%; }
   .hero__title { font-size: clamp(2.6rem, 18vw, 6.5rem); }
   .case__title { font-size: clamp(2.2rem, 12vw, 3.6rem); white-space: nowrap; }
   .index__title { white-space: nowrap; }
