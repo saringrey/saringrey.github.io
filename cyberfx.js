@@ -153,7 +153,7 @@
 
   /* ---------------- scramble: glyph decrypt, restored exactly ---------------- */
   const GLYPHS = 'ABCDEF0123456789#$%&@*+=/<>[]{}ΞΔΣ░▒▓█';
-  const NO_SCRAMBLE = '.nav__clock, #foot-clock, #zoom-count, [data-count], .stat__n, .wd, .descent__hud, .sec-head, .index__title, .index__row, .case__title, .case__no, .case__kicker, .meta, .uplink__addr, .uplink__mail, .nav__links, .hero__lede';
+  const NO_SCRAMBLE = '.nav__clock, #foot-clock, #zoom-count, [data-count], .stat__n, .wd, .descent__hud, .sec-head, .index__title, .index__row, .case__title, .case__no, .case__kicker, .case__repo, .meta, .uplink__addr, .uplink__mail, .nav__links, .hero__lede';
   const textCache = new WeakMap();
   const scrambles = new Map();
   const textNodes = (el) => {
