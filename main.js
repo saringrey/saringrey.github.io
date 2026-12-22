@@ -399,6 +399,9 @@
             fr = t * 2.5;
           }
 
+          if (kid.classList.contains('index__row')) {
+            fx = 0; fy = 0; fz = 0; fr = 0; fs = 1;
+          }
           kid.style.setProperty('--fx', `${fx.toFixed(2)}vw`);
           kid.style.setProperty('--fz', `${fz.toFixed(1)}px`);
           kid.style.setProperty('--fy', `${fy.toFixed(1)}px`);
@@ -435,7 +438,7 @@
         const t = p * (n - 1) - i;
         const ent = easeS(clampS((t + 0.55) / 0.55));
         const ext = easeS(clampS((t - 0.45) / 0.6));
-        const sc = 0.44 + 0.56 * ent + 1.7 * ext * ext;
+        const sc = Math.min(1, 0.62 + 0.38 * ent);
         const z = -860 * (1 - ent) + 620 * ext * ext;
         const op = ent * (1 - ext);
         const ry = (1 - ent) * -34 + ext * 18;
@@ -516,10 +519,12 @@
     let py = 0;
     let on = false;
 
+    let activeRow = null;
     $$('.index__row').forEach((row) => {
       const show = () => {
         if (row.dataset.preview) previewImg.src = row.dataset.preview;
         previewImg.alt = `${row.dataset.label || ''} preview`;
+        activeRow = row;
         on = true;
         preview.classList.add('is-on');
       };
@@ -534,8 +539,11 @@
       px += (mx - px) * 0.12;
       py += (my - py) * 0.12;
             if (on) {
-        preview.style.left = `${px}px`;
-        preview.style.top = `${py}px`;
+        const rr = activeRow ? activeRow.getBoundingClientRect() : null;
+        const parkX = window.innerWidth - 150;
+        const parkY = rr ? Math.max(130, rr.top - 150) : 160;
+        preview.style.left = `${parkX}px`;
+        preview.style.top = `${parkY}px`;
       }
       window.requestAnimationFrame(follow);
     };
@@ -923,7 +931,8 @@
       const headerOffset = Math.max(64, (nav?.offsetHeight ?? 0) + 8);
       const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset;
       targetEl.focus({ preventScroll: true });
-      window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+      const jump = id === '#artifacts' || Math.abs(top - window.scrollY) > window.innerHeight * 2;
+      window.scrollTo({ top, behavior: reduce || jump ? 'auto' : 'smooth' });
       history.replaceState(null, '', id);
     });
   });
