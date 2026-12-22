@@ -920,29 +920,10 @@
   /* ---------------- load: genesis ---------------- */
   const boot = $('.boot');
   let chainTimer = 0;
-  if (boot && !boot.classList.contains('is-out')) {
-    const inner = $('.boot__inner', boot);
-    if (inner) {
-      const chain = document.createElement('p');
-      chain.className = 'boot__line cfx-chain';
-      inner.append(chain);
-      let n = 0;
-      chainTimer = setInterval(() => {
-        n++;
-        chain.textContent = `blk ${19224301 + n} · 0x${hex(10)} · ${n % 3 ? 'verifying' : 'verified ✓'}`;
-        if (!boot.isConnected) clearInterval(chainTimer);
-      }, 55);
-    }
-  }
   const genesis = () => {
     clearInterval(chainTimer);
     if (!on) return;
-    doBreach(1.6);
-    const title = $('.hero__title');
-    smear($('.hero__sigil'), 900, 1.2);
-    smear($('.hero__sub'), 700, 1);
-    const r = title ? title.getBoundingClientRect() : { left: HW / 2, top: HH / 2, width: 0, height: 0 };
-    hits.spawn(r.left + r.width / 2, r.top + r.height / 2, 1.6, 'genesis block · signal acquired');
+    /* The splash already held the first frame. Enter the existing site quietly. */
   };
   if (boot && !boot.classList.contains('is-out')) {
     const mo = new MutationObserver(() => {
