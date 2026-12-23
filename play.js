@@ -152,6 +152,7 @@
 
   /* case studies whose project can run get a button beside the repo link */
   Object.entries(APPS).forEach(([id, app]) => {
+    if (document.querySelector(`[data-play="${id}"]`)) return;
     const repo = document.querySelector(`#${id} .case__repo`);
     if (!repo) return;
     const button = make('button', 'play', `Run ${app.title} here`);

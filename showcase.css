@@ -137,19 +137,17 @@ html.splash-lock body { overflow: hidden; }
 .boot__kit {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 22px;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
+  overflow: visible;
   pointer-events: auto;
-  padding-right: 48px;
-  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
 }
 .boot__kit[hidden] { display: none; }
 .boot__set { display: flex; gap: 3px; flex: none; }
 .boot__set button {
+  min-width: 44px;
   min-height: 48px;
   padding: 0 17px;
   border: 0;
@@ -265,8 +263,10 @@ html.splash-lock body { overflow: hidden; }
 .boot__acts button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: rgba(236, 231, 221, 0.68);
@@ -637,11 +637,29 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   .boot__break { gap: 2px 16px; }
   .boot__way,
   .boot__acts { grid-column: 1 / -1; }
-  .boot__kit { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad) 48px; gap: 8px 14px; }
-  .boot__way { gap: 18px; margin-top: 8px; }
-  .boot__way [data-splash-act] { padding: 0 14px; font-size: 13px; }
-  .boot__rail { gap: 18px; margin: 0; padding-inline: 0 40px; mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
-  .boot__acts { gap: 0 18px; }
+  .boot__kit { margin-inline: 0; padding-inline: 0; gap: 8px 10px; flex-wrap: wrap; overflow: visible; mask-image: none; }
+  .boot__way { gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .boot__way [data-splash-act] { padding: 0 14px; font-size: 13px; min-width: 44px; min-height: 44px; }
+  .boot__rail {
+    gap: 4px 10px;
+    margin: 0;
+    padding-inline: 0;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    mask-image: none;
+  }
+  .boot__rail::after {
+    content: "more in all projects";
+    flex: 1 0 100%;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    font: 12px/1 var(--mono);
+    color: rgba(236, 231, 221, 0.62);
+    letter-spacing: 0.08em;
+  }
+  .boot__acts { gap: 0 8px; flex-wrap: wrap; }
   .boot__rail button,
   .boot__acts button,
   .boot__photo { font-size: 13px; }

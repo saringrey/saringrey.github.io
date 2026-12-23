@@ -475,7 +475,7 @@
       tone: 130.8, back: 22, ink: ['#ff8a5c', '#5fe6ea', '#ffd23c'],
       kit: [{ id: 'look', pick: LOOKS }],
       panes: [
-        { art: site('peek/cheetah-peach'), w: 1.42, at: [-0.42, 0.1, 0.1], yaw: 0.26, ...mac },
+        { art: 'ink:chart', w: 1.42, at: [-0.42, 0.1, 0.1], yaw: 0.26, ...mac },
         { art: 'ink:chart', w: 0.92, at: [0.86, 0.02, 0.25], yaw: -0.42, ...mac }
       ]
     },
@@ -634,11 +634,11 @@
     }
   ];
 
-  /* most important first. The scroll shows the front ones; the all-projects
-     page shows every one of them, in this order. */
-  const FRONT = ['greyos', 'greyvision', 'sarinswarm', 'puff-wire', 'island', 'sarin-loop'];
+  /* selected work, same six as the artifacts index. The scroll shows the front
+     ones; the all-projects page shows every one of them, in this order. */
+  const FRONT = ['puff-wire', 'sarinswarm', 'greyos', 'greyvision', 'mari', 'sarinspot'];
   const REST = [
-    'sarin-wav', 'cheetah-peach', 'sarinkeys', 'crystal-tops', 'mari', 'sarinspot', 'grey-tape', 'grey-pulse', 'prism',
+    'island', 'sarin-loop', 'sarin-wav', 'cheetah-peach', 'sarinkeys', 'crystal-tops', 'grey-tape', 'grey-pulse', 'prism',
     'eyes', 'album-current', 'lut-pack', 'watch-faces', 'watchpad', 'tokenwatch', 'sweeps', 'greyfood'
   ];
   const ORDER = ['home', ...FRONT, ...REST];
