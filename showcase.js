@@ -1463,13 +1463,14 @@
     }
     if (length < 0.5 || !W) return;
     const soft = subject === journey && STOPS[stop].soft; /* things to play, not to wreck */
-    const force = hover ? 0.35 : soft ? 0.4 : 1;
+    const playing = !hover && atKeys(); /* the keyboard holds still while it is played */
+    const force = playing ? 0.12 : hover ? 0.35 : soft ? 0.4 : 1;
     const radius = (hover || soft ? 44 : 92) * scale;
     const steps = Math.ceil(length / (radius * 0.6));
     for (let s = 1; s <= steps; s++) {
       smear(a.x + (dx * s) / steps, a.y + (dy * s) / steps, (dx / steps) * force * 1.6, (dy / steps) * force * 1.6, radius);
     }
-    if (!hover && from) subject?.model?.turn(dx / scale, dy / scale);
+    if (!hover && from && !playing) subject?.model?.turn(dx / scale, dy / scale);
     wake();
   });
   const blow = (x, y, power) => {
