@@ -183,7 +183,7 @@
         const tall = h > w;
         const high = tall ? Math.min(h * 0.7, w * 1.5) : h * 0.86;
         const wide = high * (shape || 1);
-        const eye = h * (tall ? 0.52 : 0.43); /* the middle of the name, MIDDLE in showcase.js */
+        const eye = h * 0.52; /* the middle of the name, MIDDLE in showcase.js */
         const zoom = (depth) => Math.max(0.02, (depth + far) / depth);
         const [zn, zf] = [zoom(3.5), zoom(6)];
         gl.uniform2f(u('uRes'), w, h);

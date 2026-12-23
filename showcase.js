@@ -15,11 +15,13 @@
    - Holding charges a pull towards the pointer; letting go releases it.
    - Damage drains the signal. At zero the stage goes dark, then reboots and
      flies to the next stop.
-   - Flying: scroll, flick, arrow keys, the project strip or the "next" door.
+   - Flying: scroll, flick, arrow keys or the all-projects page.
      One gesture is one stop. The camera goes straight through what it leaves.
    - At stops that are loopers, what a visitor plays comes round again.
-   - Every stop has buttons of its own. worlds.js lists them, groove.js keeps
-     the beat for the musical ones, and press() below is what they do.
+   - Every stop shows what it can do by itself, one option every few seconds,
+     and the indicator on the deck names the current one. A press there, or on
+     keys 1 to 9, skips ahead. worlds.js lists the options, groove.js keeps the
+     beat for the musical ones, and press() below is what they do.
    - "all projects" opens a list of every stop over the stage.
    - A lens or a colour look is laid over the finished picture, so it reaches
      photos, the camera, saved pictures and clips too. "mend" takes it off.
@@ -246,7 +248,7 @@
   const makeMuse = () => { try { return window.sarinMuse?.stage() || null; } catch (error) { console.warn(error); return null; } };
   const muse = makeMuse();
   const nameLayer = document.createElement('canvas');
-  const MIDDLE = () => (H > W ? 0.52 : 0.43); /* how far down the name sits */
+  const MIDDLE = () => 0.52; /* how far down the name sits */
   const BESIDE = () => Math.min(1, W / H / 1.6); /* the object shrinks to fit between the words */
   const word = (pen, lines, share) => {
     const tall = H > W;
@@ -370,6 +372,7 @@
   const flying = () => flight.from !== flight.to;
   let heldOpen = !reduced; /* first paint holds a readable name, then the smash */
   let openedAt = 0;
+  let swap = null;         /* one object is taking another's place on home */
   const elapsed = () => (openedAt ? (performance.now() - openedAt) / 1000 : 0);
   let since = 9;       /* seconds since the last landing */
   let time = 0;
@@ -380,16 +383,23 @@
   let heat = 0;        /* how hard the visitor has been at it lately */
 
   const models = {};
-  const modelOf = (index) => {
-    const { model: wanted = index ? null : 'macbook', dial } = STOPS[index];
-    const name = typeof wanted === 'function' ? wanted(dial) : wanted;
+  const modelNamed = (name) => {
     if (!name || !window.sarinObjects) return null;
     if (!models[name]) {
       const model = window.sarinObjects.stage(name);
       models[name] = { model, on: false };
-      model.ready.then(() => { models[name].on = true; since = 0; redraw = true; wake(); }, () => {});
+      model.ready.then(() => {
+        models[name].on = true;
+        if (modelOf(stop) === models[name]) since = 0;
+        redraw = true;
+        wake();
+      }, () => {});
     }
     return models[name];
+  };
+  const modelOf = (index) => {
+    const { model: wanted = index ? null : 'macbook', dial } = STOPS[index];
+    return modelNamed(typeof wanted === 'function' ? wanted(dial) : wanted);
   };
 
   /* a project's own screen on the MacBook's display */
@@ -425,12 +435,12 @@
     const shake = charge * 9 * scale;
     return () => pen.drawImage(model.canvas,
       lean.x * 26 * scale + (Math.random() - 0.5) * shake,
-      lean.y * 16 * scale + (Math.random() - 0.5) * shake + H * (index ? -0.05 : H > W ? MIDDLE() - 0.5 : 0.01));
+      lean.y * 16 * scale + (Math.random() - 0.5) * shake + H * (index ? (H > W ? 0.12 : -0.01) : MIDDLE() - (H > W ? 0.5 : 0.42)));
   };
 
   /* flying drags the whole picture outwards, or back in */
   const rush = (speed) => {
-    const cy = H * (H > W ? 0.33 : 0.43);
+    const cy = H * 0.46;
     const reach = Math.hypot(W, H) / 2;
     for (let i = 0; i < hurt.length; i++) {
       if (Math.random() > 0.11) continue; /* the rest shows what is flying past */
@@ -456,14 +466,14 @@
     feed,
     eye: wall,
     hand: spot.near ? { x: clamp(spot.x / W, 0, 1), y: clamp(spot.y / H / 0.62, 0, 1) } : { x: 0.5 + Math.sin(time) * 0.2, y: 0.5 + Math.cos(time * 0.7) * 0.2 },
-    point: { x: ((spot.x / W) * 2 - 1) * (W / H), y: 1 - (spot.y / H) * 2 - (H > W ? 0.34 : 0.14) }
+    point: { x: ((spot.x / W) * 2 - 1) * (W / H), y: 1 - (spot.y / H) * 2 - (H > W ? -0.02 : 0.06) }
   });
 
   const land = () => {
     flight.from = flight.to;
     since = 0;
     tune();
-    burst(W / 2, H * 0.43, 1.4, 0.45); /* short, so the project shows */
+    burst(W / 2, H * 0.47, 1.4, 0.45); /* short, so the project shows */
     emit('sarin:hit', { power: 0.65 });
     const late = pressed;
     pressed = null;
@@ -476,7 +486,7 @@
   const journey = {
     get kind() { return STOPS[stop].key; },
     live: true,
-    arrive() { if (!reduced && !flying() && stop === 0) { heldOpen = true; openedAt = performance.now(); } },
+    arrive() { if (!reduced && !flying() && stop === 0) { swap = null; heldOpen = true; openedAt = performance.now(); } },
     model: {
       turn(dx, dy) { modelOf(stop)?.model.turn(dx, dy); if (stop) worlds.turn(dx, dy); },
       shatter(power) { modelOf(stop)?.model.shatter(power); if (stop) worlds.shatter(power); },
@@ -516,8 +526,9 @@
         if (!holding && heldOpen && age >= SMASH && place) {
           since = 0;
           heldOpen = false;
-          burst(W / 2, H * 0.43, 2.1);
-          emit('sarin:hit', { power: 0.9 });
+          burst(W / 2, H * MIDDLE(), swap ? 0.6 : 2.1, swap ? 0.2 : 1);
+          if (!swap?.alone) emit('sarin:hit', { power: 0.9 });
+          swap = null;
         }
         if (!holding && !place && !reduced) openedAt = performance.now() - NAME_HOLD * 1000; /* it waits for the model */
         const behind = holding || (heldOpen && age < SMASH);
@@ -617,17 +628,6 @@
     pen.drawImage(worlds.canvas, 0, 0);
   };
 
-  /* what a door leads to, shown while the pointer rests on it */
-  const peeks = {};
-  let peek = null;
-  const peekScreen = () => {
-    ground();
-    const s = Math.max(W / peek.naturalWidth, H / peek.naturalHeight);
-    const w = peek.naturalWidth * s;
-    const h = peek.naturalHeight * s;
-    pen.drawImage(peek, (W - w) / 2, (H - h) * 0.35, w, h);
-  };
-
   /* one Lucas-Kanade step per block, on a copy with one pixel per block */
   const small = document.createElement('canvas');
   const smallPen = small.getContext('2d', { willReadFrequently: true });
@@ -725,7 +725,6 @@
   };
 
   /* ---------------- signal ---------------- */
-  const meter = $('.boot__signal b');
   let signal = 100;
   let calm = 0;
   let lost = false;
@@ -847,8 +846,7 @@
     lean.y += (lean.ty - lean.y) * 0.07;
     calm += dt;
     if (calm > 1500 && signal < 100 && !lost) signal = Math.min(100, signal + dt * 0.006);
-    const reading = lost ? '--' : `${Math.ceil(signal)}%`;
-    if (meter.textContent !== reading) meter.textContent = reading;
+    advance(Math.min(gap, 400)); /* real time, so a slow device keeps the pace */
 
     /* the beat, as the picture sees it */
     thump *= Math.exp(-dt / 150);
@@ -864,11 +862,10 @@
     if (mic && !reduced) hear();
     const echo = loop.length > 0 && replay(now);
     const live = subject.live || browse !== null;
-    if (heldOpen && elapsed() < SMASH && subject === journey && stop === 0 && !flying()) clean = true;
+    if (heldOpen && !swap && elapsed() < SMASH && subject === journey && stop === 0 && !flying()) clean = true;
     if (live || clean || redraw) {
       if (lost) lostScreen();
       else if (browse !== null) browseScreen(dt / 1000);
-      else if (peek) peekScreen();
       else subject.draw(dt / 1000);
       upload(srcTex, 1, plate);
       redraw = false;
@@ -963,13 +960,9 @@
     camera: 'Move. Nothing is uploaded.'
   };
 
-  const rail = $('.boot__rail');
-  const homeDoors = splash.querySelectorAll('[data-home]');
-  const act = $('[data-splash-door="act"]');
-  const onward = $('[data-splash-door="next"]');
   const sayStop = () => (stop ? [STOPS[stop].line, STOPS[stop].tip].filter(Boolean).join(' ') : HINT.home);
 
-  /* ---------------- buttons ---------------- */
+  /* ---------------- what a stop can do ---------------- */
   const groove = window.sarinGroove || null;
   const SCORE = { 'grey-tape': 'tape', 'sarin-loop': 'loop', 'sarin-wav': 'wav' };
   if (reduced) STOPS.forEach(({ kit = [], dial }) => kit.forEach(({ many, id }) => { if (many) dial[id].clear(); }));
@@ -983,9 +976,7 @@
   /* photos and the camera get the lenses */
   const lensKit = (STOPS.find((s) => s.key === 'greyvision')?.kit || []).filter((g) => g.id === 'lens');
   const bench = { dial: { lens: 'off' }, kit: lensKit };
-  const kitBox = $('.boot__kit');
   const owner = () => (subject === journey || !subject ? STOPS[stop] : subject.kind === 'plain' ? {} : bench);
-  let shown = null;
 
   /* dark inks are lifted until dark lettering reads on them */
   const legible = (hex = '#a99cff') => {
@@ -994,55 +985,143 @@
     const k = Math.max(0, (0.5 - light) / (1 - light));
     return `rgb(${c.map((v) => Math.round(v + (255 - v) * k)).join(' ')})`;
   };
-  const markKit = () => {
-    const { kit = [], dial, tint, ink } = owner();
-    kitBox.style.setProperty('--ink', legible((tint?.(dial) || ink)?.[0]));
-    kitBox.querySelectorAll('[data-group]').forEach((b) => {
-      const { id, pick, many } = kit[b.dataset.group];
-      if (pick) b.setAttribute('aria-pressed', String(dial[id] === b.choice));
-      if (many) b.setAttribute('aria-pressed', String(dial[id].has(b.choice)));
-    });
-    /* on a narrow screen the row scrolls: keep the chosen one in sight */
-    const on = kitBox.querySelector('[aria-pressed="true"]:focus') || [...kitBox.querySelectorAll('[aria-pressed="true"]')].pop();
-    if (!on || kitBox.scrollWidth <= kitBox.clientWidth) return;
-    const box = kitBox.getBoundingClientRect();
-    const at = on.getBoundingClientRect();
-    if (at.left < box.left) kitBox.scrollLeft += at.left - box.left - 12;
-    else if (at.right > box.right - 48) kitBox.scrollLeft += at.right - box.right + 56;
+
+  /* A stop runs through its options by itself: DWELL seconds each, one thin bar
+     per option, and a name for the one that is on. It waits while a visitor is
+     dragging, resting on the indicator or looking at something else. */
+  const DWELL = 5;
+  const cycle = $('.boot__cycle');
+  const which = $('.boot__which');
+  const bars = $('.boot__bars');
+  const lines = [...splash.querySelectorAll('.boot__me p')];
+  const single = matchMedia('(max-width: 1150px), (max-height: 760px)'); /* one line at a time, as in showcase.css */
+  const hovers = matchMedia('(hover: hover)');
+  const optionsOf = ({ pick, many, tap }, dial) => pick || many || (typeof tap === 'function' ? tap(dial) : tap);
+  const tours = new Map();
+  const tourOf = (of) => {
+    if (!tours.has(of)) {
+      const steps = (of.kit || []).filter(({ own }) => !own).flatMap((group) => optionsOf(group, of.dial)
+        .map(([text, value], i) => ({ group, value, i, text: group.many && i ? `+ ${text}` : text })));
+      tours.set(of, { steps, n: 0, t: 0, fresh: false });
+    }
+    return tours.get(of);
   };
-  const showKit = (again) => {
+  let shown = null;
+  let hushed = false; /* the stop is changing by itself: nothing makes a noise */
+  let rest = 0;       /* a visitor just played: give the picture a moment */
+
+  const markTour = () => {
     const of = owner();
-    if (of === shown && !again) { markKit(); return; }
-    const focus = again ? [...kitBox.querySelectorAll('[data-group]')].indexOf(document.activeElement) : -1;
-    shown = of;
-    kitBox.replaceChildren(...(of.kit || []).map((group, g) => {
-      const set = document.createElement('div');
-      set.className = `boot__set${group.quiet ? ' is-quiet' : ''}`;
-      const options = group.pick || group.many || (typeof group.tap === 'function' ? group.tap(of.dial) : group.tap);
-      set.append(...options.map(([text, value]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = text;
-        b.dataset.group = g;
-        b.choice = value;
-        b.addEventListener('click', () => press(group, value, b));
-        return b;
-      }));
-      return set;
-    }));
-    const links = Object.entries(of.links || {}).map(([kind, to]) => {
-      const a = document.createElement(kind === 'read' ? 'button' : 'a');
-      a.textContent = kind === 'read' ? 'how it was made' : 'code';
-      if (kind === 'read') { a.type = 'button'; a.className = 'boot__out'; a.addEventListener('click', () => readCase(to)); }
-      else Object.assign(a, { className: 'boot__out', href: to, target: '_blank', rel: 'noopener' });
-      return a;
+    const { steps, n } = tourOf(of);
+    if (!steps.length) return;
+    const { group, text } = steps[n];
+    const name = group.tell ? group.tell(of.dial) : text;
+    if (which.textContent !== name) {
+      which.textContent = name;
+      cycle.setAttribute('aria-label', `Showing ${name}. Show the next one`);
+    }
+    cycle.style.setProperty('--ink', legible((of.tint?.(of.dial) || of.ink)?.[0]));
+    [...bars.children].forEach((bar, i) => bar.classList.toggle('is-on', i === n));
+    more.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(b.isOn())));
+    /* on small screens the words about sarin turn with the objects */
+    if (of !== STOPS[0]) return;
+    lines.forEach((line, i) => {
+      const on = i === n % lines.length;
+      if (on && !line.classList.contains('is-on') && single.matches) tear(1, 700, true, line);
+      line.classList.toggle('is-on', on);
     });
-    kitBox.append(...links);
-    kitBox.hidden = !kitBox.children.length;
-    kitBox.scrollLeft = 0;
-    kitBox.setAttribute('aria-label', of === bench ? 'Effects' : `Controls for ${of.label || of.name || 'the stage'}`);
-    markKit();
-    if (focus >= 0) kitBox.querySelectorAll('[data-group]')[focus]?.focus();
+  };
+  const showTour = () => {
+    const of = owner();
+    const tour = tourOf(of);
+    if (of !== shown) {
+      shown = of;
+      const { steps } = tour;
+      const [first] = steps;
+      bars.replaceChildren(...steps.map(() => document.createElement('i')));
+      cycle.hidden = steps.length < 2;
+      tour.t = 0;
+      tour.n = Math.max(0, steps.findIndex(({ group, value }) => group.pick && of.dial[group.id] === value));
+      /* an effect has to happen once to be seen; a mix starts from its first layer */
+      tour.fresh = Boolean(first && (first.group.tap || first.group.id === 'pads'));
+      if (first?.group.many && !reduced) { of.dial[first.group.id].clear(); of.dial[first.group.id].add(first.value); }
+    }
+    showMore();
+    markTour();
+  };
+  const runStep = (n, alone) => {
+    const of = owner();
+    const tour = tourOf(of);
+    if (!tour.steps.length || flying() || lost) return;
+    tour.n = (n + tour.steps.length) % tour.steps.length;
+    tour.t = 0;
+    tour.fresh = tour.ready = false;
+    const { group, value, i } = tour.steps[tour.n];
+    hushed = alone;
+    if (group.many) {
+      const set = of.dial[group.id];
+      set.clear();
+      group.many.slice(0, i + 1).forEach(([, layer]) => set.add(layer));
+      changed(group.id, set);
+    } else press(group, value);
+    /* a pad kit and a synth patch are nothing to look at until they play */
+    if (group.id === 'pads') {
+      if (!i) groove?.clear();
+      const pads = of.kit.find(({ tap }) => typeof tap === 'function').tap(of.dial);
+      tapped(pads[i % pads.length][1], of.dial);
+    }
+    if (group.id === 'patch') strike(2 + Math.floor(Math.random() * 8));
+    hushed = false;
+    markTour();
+  };
+  const advance = (dt) => {
+    if (reduced || subject !== journey) return;
+    const tour = tourOf(owner());
+    const { steps, n } = tour;
+    rest = from ? 2200 : Math.max(0, rest - dt);
+    if (steps.length < 2 || rest || flying() || lost || browse !== null || (heldOpen && !swap)) return;
+    if (cycle.matches(':focus-visible') || (hovers.matches && cycle.matches(':hover'))) return;
+    tour.t += dt / 1000;
+    if (tour.fresh) { if (tour.t > 0.6) runStep(n, true); return; }
+    const after = steps[(n + 1) % steps.length];
+    if (!tour.ready && tour.t > 1.5) { /* have the next one waiting */
+      tour.ready = true;
+      if (after.group.id === 'object' || after.group.id === 'top') modelNamed(after.value);
+      if (after.group.id === 'screen') panelOf(site(after.value));
+    }
+    bars.children[n]?.style.setProperty('--p', Math.min(1, tour.t / DWELL).toFixed(3));
+    if (tour.t >= DWELL) runStep(n + 1, true);
+  };
+  cycle.addEventListener('click', () => runStep(tourOf(owner()).n + 1));
+  $('.boot__me').addEventListener('click', () => { if (single.matches) runStep(tourOf(owner()).n + 1); });
+
+  /* at most one way in per project; a photo or the camera gets its own three */
+  const more = $('.boot__more');
+  const showMore = () => {
+    const { act, kit = [], dial } = STOPS[stop];
+    const out = [];
+    const add = (text, run) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
+      if (run) b.addEventListener('click', run);
+      out.push(b);
+      return b;
+    };
+    if (subject !== journey) {
+      if (subject.kind !== 'plain') { add('save', save); add('mend', mend); add('close', toJourney); }
+    } else {
+      if (act) {
+        const [kind, id, text = 'how it was made'] = act;
+        if (kind === 'play') add(text).dataset.play = id; /* play.js opens it */
+        else add(text, () => readCase(id));
+      }
+      kit.filter(({ ask }) => ask).forEach((group) => {
+        const [[text, value]] = group.many;
+        const b = add(text, () => press(group, value));
+        b.isOn = () => dial[group.id].has(value);
+        b.setAttribute('aria-pressed', String(b.isOn()));
+      });
+    }
+    more.replaceChildren(...out);
   };
 
   const readCase = (id) => {
@@ -1072,17 +1151,20 @@
       if (dial[group.id] === value) return;
       dial[group.id] = value;
       changed(group.id, value);
-      if (group.id === 'pads') showKit(true);
     } else if (group.many) {
       const set = dial[group.id];
       if (set.has(value)) set.delete(value); else set.add(value);
       changed(group.id, set);
     } else tapped(value, dial);
-    markKit();
+    const tour = tourOf(owner());
+    const at = tour.steps.findIndex((step) => !group.many && step.group === group && step.value === value);
+    if (at >= 0) { tour.n = at; tour.t = 0; }
+    markTour();
     redraw = true;
     wake();
   };
 
+  const noise = (name, detail) => { if (!hushed) emit(name, detail); };
   const changed = (id, value) => {
     if (id === 'layers' || id === 'run') { groove?.set(value); jolt(); return; }
     if (id === 'ear') { listen(value.has('mic')); return; }
@@ -1092,10 +1174,16 @@
     if (id === 'screen') { panelOf(site(value)); painted = 0; }
     if (id === 'object') {
       modelOf(0);
-      if (!reduced) { heldOpen = true; openedAt = performance.now(); return; } /* it comes through the name again */
+      if (reduced) return;
+      /* the last one breaks up and this one comes through the name */
+      burst(W / 2, H * MIDDLE(), 1.5, 0.4);
+      swap = { alone: hushed };
+      heldOpen = true;
+      openedAt = performance.now() - (NAME_HOLD - 0.25) * 1000;
+      return;
     }
-    if (id === 'top') { modelOf(stop); since = 0; emit('sarin:hit', { power: 0.6 }); jolt(1); return; }
-    emit('sarin:note', { voice: 'pluck', hz: 220 * 2 ** (Math.floor(Math.random() * 5) / 5), power: 0.7 });
+    if (id === 'top') { modelOf(stop); since = 0; noise('sarin:hit', { power: 0.6 }); jolt(1); return; }
+    noise('sarin:note', { voice: 'pluck', hz: 220 * 2 ** (Math.floor(Math.random() * 5) / 5), power: 0.7 });
     jolt();
   };
   const site = (name) => `assets/${name}.webp`;
@@ -1113,15 +1201,11 @@
     }
     if (name === 'clear') { groove?.clear(); return; }
     if (name === 'panic') { panic = true; signal = 0; lose(); return; }
-    if (name === 'agents') {
-      dial.agents = arg === '0' ? 3 : Math.min(999, (dial.agents || 3) + Number(arg));
-      say(arg === '0' ? 'All back but three.' : `${dial.agents} agents out.`);
-    }
+    if (name === 'agents') dial.agents = arg === '0' ? 3 : Math.min(999, (dial.agents || 3) + Number(arg));
     if (name === 'preset') { dial.preset = (dial.preset || 0) + 1; melt(300); }
     if (name === 'burn') torn += 10000;
-    if (name === 'heat') say('Heating up.');
-    if (/^(click|scroll|drag|sweep|close)$/.test(name)) { emit('sarin:note', { voice: name === 'close' ? 'bell' : 'rim', hz: 440, power: 0.8 }); return; }
-    emit('sarin:hit', { power: name === 'fx' ? 0.45 : 0.35 });
+    if (/^(click|scroll|drag|sweep|close)$/.test(name)) { noise('sarin:note', { voice: name === 'close' ? 'bell' : 'rim', hz: 440, power: 0.8 }); return; }
+    noise('sarin:hit', { power: name === 'fx' ? 0.45 : 0.35 });
     if (name !== 'fx') jolt(1.4);
   };
 
@@ -1137,20 +1221,16 @@
   const atKeys = () => subject === journey && !flying() && STOPS[stop].key === 'sarinkeys';
   const keyUnder = (x) => Math.floor(clamp(x / W, 0, 0.999) * 13);
 
-  /* the strip, the doors and the line follow the stop */
+  /* the deck follows the stop */
   const label = () => {
     const here = subject === journey;
     const at = STOPS[stop];
     splash.dataset.subject = subject.kind;
-    splash.querySelectorAll('[data-subject-key]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.subjectKey === subject.kind)));
-    [...rail.children].forEach((b, i) => {
-      b.hidden = i > FRONT && i !== stop;
+    [...list.children].forEach(({ firstChild: b }, i) => {
       if (here && i === stop) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
-    const tab = rail.children[stop];
-    if (tab) rail.scrollTo({ left: tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
-    showKit();
+    showTour();
     const away = here && stop > 0;
     splash.classList.toggle('is-away', !here || away);
     const title = $('.boot__name');
@@ -1162,20 +1242,6 @@
         $('.boot__hint').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 600, delay: 220, easing, fill: 'backwards' });
       }
     }
-    homeDoors.forEach((d) => { d.hidden = away; });
-    onward.hidden = !away;
-    act.hidden = !away || !at.act;
-    if (!away) return;
-    const following = STOPS[(stop + 1) % STOPS.length];
-    const last = stop === FRONT;
-    onward.querySelector('b').textContent = last ? 'all projects' : following.label || following.name;
-    onward.querySelector('span').textContent = last ? `see all ${STOPS.length - 1}` : 'fly on';
-    if (!at.act) return;
-    const [kind, id, verb = 'read how it was made'] = at.act;
-    act.querySelector('b').textContent = at.name;
-    act.querySelector('span').textContent = verb;
-    if (kind === 'play') act.dataset.play = id; else delete act.dataset.play;
-    act.dataset.read = kind === 'read' ? id : '';
   };
 
   const stopCamera = () => {
@@ -1218,6 +1284,7 @@
     if (wall) stopCamera();
     stopMic();
     if (STOPS[start].key === 'greyvision') lens = STOPS[start].dial.lens = 'off';
+    if (STOPS[start].key === 'lut-pack') setLook(STOPS[start].dial.look = 0);
     stop = index;
     modelOf(index);
     if (STOPS[index].panel) panelOf(STOPS[index].panel(STOPS[index].dial));
@@ -1298,7 +1365,7 @@
       say('Listening. Clap, talk, play something. Nothing is recorded.');
     } catch (error) {
       dial.ear.clear();
-      markKit();
+      markTour();
       say(error?.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in the address bar.' : 'No microphone found.');
     }
   };
@@ -1313,16 +1380,17 @@
     thump = Math.max(thump, Math.min(1, rise * 3.2));
   };
   const watchWall = async (yes) => {
-    if (!yes) { stopCamera(); say(sayStop()); markKit(); return; }
+    if (!yes) { stopCamera(); say(sayStop()); markTour(); return; }
     const here = stop;
     const got = await openCamera(() => stop === here && subject === journey);
     if (got) { wall = true; say('That’s you. Nothing is uploaded.'); STOPS[here].dial.eye.add('camera'); }
     else if (stop === here) STOPS[here].dial.eye.clear();
-    markKit();
+    markTour();
   };
 
   const usePhoto = async (file) => {
     if (!file) return;
+    showIndex(false);
     try {
       const full = await createImageBitmap(file, { imageOrientation: 'from-image' });
       const s = Math.min(1, 2000 / Math.max(full.width, full.height));
@@ -1339,23 +1407,7 @@
     }
   };
 
-  splash.querySelectorAll('[data-subject-key]').forEach((b) => {
-    b.addEventListener('click', () => { if (subject.kind === 'camera') toJourney(); else { asked = 'camera'; useCamera(); } });
-  });
-
-  STOPS.forEach(({ name, label: short }, i) => {
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.textContent = short || name;
-    tab.addEventListener('click', () => fly(i));
-    rail.append(tab);
-  });
-  if (STOPS.length < 2) rail.remove();
-  onward.addEventListener('click', () => move(1));
-  act.addEventListener('click', () => {
-    if (!act.dataset.read) return; /* play.js opens the apps */
-    readCase(act.dataset.read);
-  });
+  $('[data-subject-key]').addEventListener('click', () => { showIndex(false); asked = 'camera'; useCamera(); });
 
   /* ---------------- every project at once ---------------- */
   const panel = $('.boot__index');
@@ -1384,7 +1436,7 @@
     li.append(b);
     list.append(li);
   });
-  const showIndex = (yes) => {
+  const showIndex = (yes, cut) => {
     if (yes === !panel.hidden) return;
     panel.hidden = !yes;
     splash.classList.toggle('is-index', yes);
@@ -1395,7 +1447,7 @@
     } else {
       browse = null;
       opener.focus({ preventScroll: true });
-      melt(200);
+      if (cut) refresh(); else melt(200);
       tune();
     }
   };
@@ -1407,9 +1459,6 @@
   splash.addEventListener('wheel', (e) => {
     if (e.ctrlKey || STOPS.length < 2 || browse !== null) return;
     const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    if (sideways && e.target.closest('.boot__rail, .boot__kit')) return;
-    const controls = e.target.closest('.boot__break');
-    if (!sideways && controls && controls.scrollHeight > controls.clientHeight) return;
     e.preventDefault();
     const d = (sideways ? e.deltaX : e.deltaY) * (e.deltaMode ? 32 : 1);
     const now = e.timeStamp; /* when it happened, not when a busy page got to it */
@@ -1445,7 +1494,12 @@
       const note = 'asdfghjk'.indexOf(e.key.toLowerCase());
       if (note >= 0) { strike(note); return; }
     }
-    if (/^[1-9]$/.test(e.key)) { kitBox.querySelectorAll('[data-group]')[e.key - 1]?.click(); return; }
+    if (/^[1-9]$/.test(e.key)) {
+      const { kit = [], dial } = owner();
+      const [group, value] = kit.flatMap((g) => optionsOf(g, dial).map(([, v]) => [g, v]))[e.key - 1] || [];
+      if (group) press(group, value);
+      return;
+    }
     const way = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
     if (!way) return;
     e.preventDefault();
@@ -1571,16 +1625,13 @@
   };
 
   /* ---------------- save and mend ---------------- */
-  $('[data-splash-act="mend"]').addEventListener('click', () => {
+  const mend = () => {
     hurt.fill(-1e6);
     lens = bench.dial.lens = 'off';
-    grade = 0;
-    STOPS.forEach(({ dial = {} }) => { if ('lens' in dial) dial.lens = 'off'; if ('look' in dial) dial.look = 0; });
-    markKit();
+    shown = null;
+    showTour();
     refresh();
-  });
-
-  $('[data-splash-act="blast"]').addEventListener('click', () => { heldOpen = false; if (W && !lost) blow(W / 2, H * 0.43, 2); });
+  };
 
   const mark = (c, w, h) => {
     const size = Math.max(14, Math.round(Math.min(w, h) * 0.032));
@@ -1605,7 +1656,9 @@
     say('Saved.');
   };
 
-  $('[data-splash-act="save"]').addEventListener('click', () => {
+  /* the all-projects page steps aside first, without a melt */
+  const onStage = (run) => () => { showIndex(false, true); requestAnimationFrame(() => requestAnimationFrame(run)); };
+  const save = () => {
     if (!W) return;
     present(); /* draw and read in one task: the buffer is not preserved */
     const f = subject.frame || whole();
@@ -1619,7 +1672,8 @@
       if (blob) handOver(blob, 'broken-by-me-s4rin.png');
       else say('Couldn’t save that.');
     }, 'image/png');
-  });
+  };
+  $('[data-splash-act="save"]').addEventListener('click', onStage(save));
 
   /* a five second clip of the stage, with sound when it is on */
   const CLIP = 5;
@@ -1647,46 +1701,21 @@
         c.drawImage(canvas, f.x, f.y, f.w, f.h, 0, 0, out.width, out.height);
         mark(c, out.width, out.height);
         if (left <= 0) this.stop();
-        else if (clip.textContent !== `rec ${left}`) clip.textContent = `rec ${left}`;
+        else say(`Recording. ${left}`);
       }
     };
     recorder.addEventListener('dataavailable', (e) => { if (e.data.size) parts.push(e.data); });
     recorder.addEventListener('stop', () => {
       film = null;
-      clip.textContent = 'clip';
-      clip.removeAttribute('data-on');
+      say(sayStop());
       tracks.forEach((track) => track.stop());
       const type = format.split(';')[0];
       if (parts.length) handOver(new Blob(parts, { type }), `broken-by-me-s4rin.${type.slice(6)}`);
     });
-    clip.setAttribute('data-on', '');
     recorder.start();
     wake();
   };
-  clip.addEventListener('click', () => { if (film) film.stop(); else if (W) record(); });
-
-  /* resting on a door melts the stage into what is behind it */
-  {
-    splash.querySelectorAll('[data-peek]').forEach((door) => {
-      const look = async (e) => {
-        if (reduced || e.pointerType !== 'mouse') return;
-        const image = peeks[door.dataset.peek] ||= Object.assign(new Image(), { src: door.dataset.peek });
-        door.dataset.looking = '';
-        try { await image.decode(); } catch { return; }
-        if (!('looking' in door.dataset) || reduced || lost || film) return;
-        peek = image;
-        melt(360);
-      };
-      const away = () => {
-        delete door.dataset.looking;
-        if (!peek) return;
-        peek = null;
-        melt(360);
-      };
-      door.addEventListener('pointerenter', look);
-      door.addEventListener('pointerleave', away);
-    });
-  }
+  clip.addEventListener('click', onStage(() => { if (W && !film) record(); }));
 
   /* ---------------- life cycle ---------------- */
   window.addEventListener('portfolio:motion', (event) => {
@@ -1694,7 +1723,7 @@
     if (reduced) {
       heldOpen = false;
       flight.from = flight.to = stop;
-      next = pressed = peek = null;
+      next = pressed = swap = null;
       loop = [];
       charge = thump = 0;
       lean.x = lean.tx = lean.y = lean.ty = 0;
@@ -1719,7 +1748,8 @@
       return;
     }
     if (sizeStage()) clean = true;
-    if (e.detail.subject) (e.detail.subject === 'photo' ? file : rail.children[stop])?.focus();
+    if (e.detail.subject === 'photo') file.click();
+    if (e.detail.subject) opener.focus();
     refresh();
     tune();
     subject.arrive?.();
@@ -1727,12 +1757,18 @@
   window.addEventListener('sarin:pause', (e) => {
     paused = e.detail;
     if (paused) stopMic();
-    if (paused && wall) { stopCamera(); markKit(); }
+    if (paused && wall) { stopCamera(); markTour(); }
     if (paused && stream) toJourney();
-    if (paused) { film?.stop(); worlds?.rest(); peek = null; quiet(); } else { redraw = true; wake(); }
+    if (paused) { film?.stop(); worlds?.rest(); quiet(); } else { redraw = true; wake(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  /* some iPhone browsers float their bar over the page and report no inset for
+     it; the page is then nearly as tall as the screen */
+  const clearBar = () => splash.classList.toggle('is-under',
+    /iPhone/.test(navigator.userAgent) && !navigator.standalone && innerHeight > innerWidth && window.screen.height - innerHeight < 70);
+  clearBar();
   const sizing = new ResizeObserver(() => {
+    clearBar();
     if (open && (sizeStage() || subject?.frame)) refresh();
   });
   sizing.observe(canvas);
@@ -1746,7 +1782,7 @@
   const walk = document.createTreeWalker(bio, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode;
-    if (node.data.trim()) letters.push({ node, text: node.data, until: new Float64Array(node.data.length) });
+    if (node.data.trim()) letters.push({ node, line: node.parentElement, text: node.data, until: new Float64Array(node.data.length) });
   }
   let decoding = 0;
   const decode = () => {
@@ -1766,10 +1802,11 @@
     if (!left) { clearInterval(decoding); decoding = 0; }
   };
   /* share: how much of the text breaks. sweep: it comes back from left to right */
-  const tear = (share, last, sweep) => {
+  const tear = (share, last, sweep, only) => {
     if (reduced || splash.classList.contains('is-away')) return;
     const now = performance.now();
-    for (const { text, until } of letters) {
+    for (const { line, text, until } of letters) {
+      if (only && line !== only) continue;
       for (let i = 0; i < text.length; i++) {
         if (Math.random() < share) until[i] = now + last * (sweep ? 0.25 + (0.75 * i) / text.length : Math.random());
       }

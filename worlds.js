@@ -16,14 +16,17 @@
    To add a project: add an entry to LIST. To remove one: delete its entry and
    its files in assets/worlds. Nothing else refers to them.
 
-   A stop's buttons are its `kit`, a list of groups:
+   What a stop can do is its `kit`, a list of groups:
      { id, pick: [[label, value]…], start }   one of these at a time
      { id, many: [[label, value]…], start }   any of these, on or off
      { tap: [[label, value]…] }               happens once
+   The stop shows all of it by itself, one option after another; showcase.js
+   runs that and the small indicator. `many` groups build up one by one. A
+   group marked `own` waits for the visitor (keys 1 to 9 reach every option),
+   and `ask` puts it on the deck as a link. `tell` words the indicator.
    What is chosen lives in `stop.dial`, which showcase.js writes. Here it steers
    `tint` (the three inks), `rate` (how fast the background runs), `knob` (one
    number for the shader), `arrange` (where panes go) and the live drawings.
-   `links` are the ways out: `code` is a repository, `read` a case study.
 
    Images load for the current stop and its neighbours only. */
 (() => {
@@ -360,9 +363,9 @@
   const site = (name) => `assets/${name}.webp`;
 
   /* effects laid over the whole stage; showcase.js draws them */
-  const LENSES = [['off', 'off'], ['kaleidoscope', 'kaleidoscope'], ['pixel sort', 'sort'], ['point smear', 'points'], ['halftone', 'halftone'], ['thermal', 'thermal'], ['edges', 'edges'], ['analog', 'analog']];
+  const LENSES = [['no effect', 'off'], ['kaleidoscope', 'kaleidoscope'], ['pixel sort', 'sort'], ['point smear', 'points'], ['halftone', 'halftone'], ['thermal', 'thermal'], ['edges', 'edges'], ['analog', 'analog']];
   /* nine of the pack's own .cube files, in the order they sit in looks.bin.gz */
-  const LOOKS = ['off', 'Golden Hour', 'Rose Gold', 'Teal Ember', 'Cyanosis', 'Violet Drift', 'Acid Bloom', 'Decay Protocol', 'Chromatic Ruin', 'Solarized Dream'].map((name, i) => [name, i]);
+  const LOOKS = ['no look', 'Golden Hour', 'Rose Gold', 'Teal Ember', 'Cyanosis', 'Violet Drift', 'Acid Bloom', 'Decay Protocol', 'Chromatic Ruin', 'Solarized Dream'].map((name, i) => [name, i]);
   /* grey.tape's four pad kits */
   const PADS = {
     dark808: ['808', 'hat', 'fm m7', 'zap'], industrial: ['clang', 'shard', 'drone', 'static'],
@@ -378,7 +381,6 @@
     {
       key: 'grey-pulse', name: 'grey.pulse', line: 'Your heartbeat runs the music. Apple Watch.',
       tone: 98, back: 0, ink: ['#a99cff', '#8df7ff', '#ff4a9e'], beat: true,
-      tip: 'Pick a pace.',
       kit: [{ id: 'pace', pick: [['still', 62], ['walk', 98], ['run', 144], ['sprint', 182]] }],
       panes: [
         { art: 'pulse', uv: (env) => cell(Math.min(3, Math.floor(env.heat * 4)), 4), w: 0.98, at: [0, 0.02, 0.25], yaw: -0.28, ...watch },
@@ -389,11 +391,10 @@
     {
       key: 'grey-tape', name: 'grey.tape', line: 'A four-track live looper for watch, iPhone and Mac.', loops: true,
       tone: 116.5, back: 1, ink: ['#ece7dd', '#8df7ff', '#ff3b6b'],
-      tip: 'Hit the pads. They loop.',
       kit: [
-        { id: 'pads', pick: [['dark 808', 'dark808'], ['industrial', 'industrial'], ['dub fm', 'dubfm'], ['glitch', 'glitch']], quiet: true },
-        { tap: (dial) => PADS[dial.pads].map((name) => [name, `pad:${name}`]) },
-        { tap: [['clear', 'clear']], quiet: true }
+        { id: 'pads', pick: [['dark 808', 'dark808'], ['industrial', 'industrial'], ['dub fm', 'dubfm'], ['glitch', 'glitch']] },
+        { tap: (dial) => PADS[dial.pads].map((name) => [name, `pad:${name}`]), own: true },
+        { tap: [['clear', 'clear']], own: true }
       ],
       panes: [
         { art: 'tape-mac', w: 1.75, at: [0.32, 0.1, -0.35], yaw: -0.3, ...mac },
@@ -404,7 +405,6 @@
     {
       key: 'island', name: 'Island', line: 'The Mac’s notch, alive. With effects for every window, cursor and desktop.',
       tone: 130.8, back: 5, ink: ['#38e0ff', '#a24bff', '#ff4ad2'],
-      tip: 'Close a window.',
       kit: [{ tap: [['burn', 'fx:burn'], ['melt', 'fx:melt'], ['shatter', 'fx:shatter'], ['glitch', 'fx:glitch'], ['pixelate', 'fx:pixelate'], ['black hole', 'fx:hole'], ['tv off', 'fx:tv'], ['suck to notch', 'fx:notch']] }],
       panes: [
         { art: 'island.mp4', w: 1.34, at: [-0.28, 0.06, 0.05], yaw: 0.24, ...mac },
@@ -415,7 +415,6 @@
     {
       key: 'sarin-loop', name: 'sarin.loop', line: 'Keyboard, live looper and effects rack for Mac.', loops: true,
       tone: 110, back: 2, ink: ['#5fe6ea', '#8d7bff', '#e07bc4'],
-      tip: 'Layer the loops.',
       kit: [{ id: 'layers', many: [['drums', 'drums'], ['bass', 'bass'], ['chords', 'chords'], ['melody', 'melody'], ['vocals', 'vocals']], start: ['drums', 'chords'] }],
       panes: [
         { art: 'loop-launch', w: 1.62, at: [0, 0.03, 0.3], yaw: 0.06, glass: 0.8, ...mac },
@@ -440,7 +439,7 @@
       tone: 123.5, back: 4, ink: ['#ff2fd0', '#38ff8a', '#3aa0ff'],
       knob: (dial) => (dial.light === 'all' ? 0 : 1),
       tint: (dial) => ({ all: null, rose: ['#ff2f7d', '#ffb0d0', '#ff2fd0'], acid: ['#b8ff5c', '#29bd85', '#ffd23c'], ice: ['#8df7ff', '#3a6bff', '#ece7dd'] })[dial.light],
-      kit: [{ id: 'light', pick: [['spectrum', 'all'], ['rose', 'rose'], ['acid', 'acid'], ['ice', 'ice']] }, { id: 'ear', many: [['listen to the room', 'mic']] }],
+      kit: [{ id: 'light', pick: [['spectrum', 'all'], ['rose', 'rose'], ['acid', 'acid'], ['ice', 'ice']] }, { id: 'ear', many: [['listen to the room', 'mic']], own: true, ask: true }],
       panes: [
         { art: 'ink:prism', w: 0.66, at: [0.5, 0.02, 0], yaw: -0.36, ...phone },
         { art: 'figure', w: 0.98, at: [-0.34, 0.02, 0.35], yaw: 0.2, ...loose }
@@ -449,9 +448,8 @@
     {
       key: 'sarinswarm', name: 'SarinSwarm', line: 'Any model, any agent. One swarm.', act: ['read', 'sarinswarm'],
       tone: 98, back: 8, ink: ['#8effb6', '#a99cff', '#60e1ff'], model: 'swarm',
-      links: { code: 'https://github.com/saringrey/SarinSwarm' },
       knob: (dial) => 2 + Math.log2(dial.agents || 3),
-      kit: [{ tap: [['+1 agent', 'agents:1'], ['+8', 'agents:8'], ['+64', 'agents:64'], ['recall', 'agents:0']] }],
+      kit: [{ tap: [['+1 agent', 'agents:1'], ['+8', 'agents:8'], ['+64', 'agents:64'], ['recall', 'agents:0']], tell: (dial) => `${dial.agents || 3} agents` }],
       panes: [
         { art: 'swarm-splash', w: 1.3, at: [-0.98, 0.2, -0.5], yaw: 0.5, ...mac },
         { art: site('shots/swarm-cockpit'), w: 1.3, at: [0.98, 0.14, -0.5], yaw: -0.5, ...mac }
@@ -460,8 +458,6 @@
     {
       key: 'greyvision', name: 'greyVISION', line: 'Tears images apart and rebuilds them, live. iPhone.', act: ['read', 'greyvision'],
       tone: 130.8, back: 9, ink: ['#b8ff5c', '#ece7dd', '#60e1ff'], model: 'eye',
-      links: { code: 'https://github.com/saringrey/greyVISION' },
-      tip: 'Look through an effect.',
       kit: [{ id: 'lens', pick: LENSES }],
       panes: [
         { art: site('shots/vision-fx-horizon'), w: 0.72, at: [-0.98, 0.04, 0.05], yaw: 0.42, ...phone },
@@ -471,7 +467,7 @@
       ]
     },
     {
-      key: 'lut-pack', name: 'LUT pack', line: 'Colour looks for Blackmagic Camera.', tip: 'Pick one. It stays on while you fly.',
+      key: 'lut-pack', name: 'LUT pack', line: 'Colour looks for Blackmagic Camera.',
       tone: 130.8, back: 22, ink: ['#ff8a5c', '#5fe6ea', '#ffd23c'],
       kit: [{ id: 'look', pick: LOOKS }],
       panes: [
@@ -482,9 +478,8 @@
     {
       key: 'sarin-wav', name: 'sarin.wav', line: 'An audio workstation you play live. Mac.', loops: true,
       tone: 87.3, back: 3, ink: ['#ece7dd', '#ff4a9e', '#8df7ff'],
-      tip: 'Throw a pad effect on it.',
       kit: [
-        { id: 'run', many: [['play', 'play']], start: ['play'] },
+        { id: 'run', many: [['play', 'play']], start: ['play'], own: true },
         { tap: [['beat repeat', 'pad-fx:repeat'], ['slice shuffle', 'pad-fx:shuffle'], ['reverse', 'pad-fx:reverse'], ['halftime', 'pad-fx:half'], ['trance gate', 'pad-fx:gate'], ['filter sweep', 'pad-fx:sweep'], ['tape stop', 'pad-fx:stop']] }
       ],
       panes: [{ art: 'wav-icon', w: 1.24, at: [0, 0.02, 0.25], yaw: 0, ...loose }]
@@ -492,7 +487,6 @@
     {
       key: 'puff-wire', name: 'puff.wire', line: 'Control and light a Puffco Peak Pro over Bluetooth.', act: ['play', 'puff-wire', 'run the app'],
       tone: 110, back: 11, ink: ['#38d6c8', '#a24bff', '#ff9a5c'],
-      links: { read: 'puff-wire', code: 'https://github.com/saringrey/puff.wire' },
       tint: (dial) => ({ teal: null, violet: ['#7a4bff', '#ff4ad2', '#a99cff'], ember: ['#ff5a2c', '#ffb03c', '#ff2f5c'], ice: ['#e8f4ff', '#7fb6ff', '#ffffff'] })[dial.light],
       knob: (dial) => { const act = recent(dial, 5); return act.name ? Math.sin((act.t / 5) * Math.PI) * 0.6 : 0; },
       kit: [
@@ -505,7 +499,7 @@
       ]
     },
     {
-      key: 'crystal-tops', name: 'crystal tops', line: 'Puffco Peak Pro tops, sculpted for the 3D printer.', tip: 'Pick one. Spin it, break it.',
+      key: 'crystal-tops', name: 'crystal tops', line: 'Puffco Peak Pro tops, sculpted for the 3D printer.', tip: 'Spin it, break it.',
       tone: 164.8, back: 21, ink: ['#a99cff', '#ff9ec4', '#8df7ff'],
       model: (dial) => dial.top,
       tint: (dial) => ({ cathedral: null, bloom: ['#5fe6c8', '#29879c', '#ece7dd'], relic: ['#e0b862', '#b5562b', '#ffe2b8'], moonstone: ['#ff9ec4', '#8a4b9c', '#ffd6e6'], crescent: ['#7fb0ff', '#3a4bc0', '#ece7dd'] })[dial.top],
@@ -516,7 +510,7 @@
       tone: 82.4, back: 10, ink: ['#ff3b6b', '#a99cff', '#ece7dd'], model: 'macbook', panel: (dial) => site(dial.screen),
       kit: [
         { id: 'screen', pick: [['desktop', 'shots/greyos-vm-desktop'], ['login', 'shots/greyos-greeter'], ['settings', 'shots/greyos-vm-settings'], ['boot', 'shots/greyos-grub']] },
-        { tap: [['panic', 'panic']] }
+        { tap: [['panic', 'panic']], own: true }
       ],
       panes: [
         { art: site('08-greyos'), w: 1.15, at: [-1.14, 0.24, -0.5], yaw: 0.55, ...mac },
@@ -526,7 +520,6 @@
     {
       key: 'sarinspot', name: 'SarinSpot', line: 'A Spotify theme with a live MilkDrop visualizer.', act: ['read', 'sarinspot'],
       tone: 146.8, back: 13, ink: ['#38ff8a', '#ff2fd0', '#ffd23c'], model: 'prism',
-      links: { code: 'https://github.com/saringrey/SarinSpot' },
       knob: (dial) => dial.folds + (dial.preset || 0) * 100,
       kit: [
         { id: 'folds', pick: [['3 folds', 3], ['6', 6], ['9', 9], ['16', 16]], start: 6 },
@@ -538,7 +531,7 @@
       ]
     },
     {
-      key: 'album-current', name: 'Album Current', line: 'Paints the Mac’s menu bar from the album cover, to the beat.', tip: 'Pick a cover.',
+      key: 'album-current', name: 'Album Current', line: 'Paints the Mac’s menu bar from the album cover, to the beat.',
       tone: 123.5, back: 20, ink: ['#30388c', '#a64d8c', '#29879c'], beat: true,
       tint: (dial) => colours(dial),
       kit: [{ id: 'cover', pick: [['violet / cyan', 'violet'], ['jade / amber', 'jade'], ['figure', 'figure'], ['neon', 'neon'], ['peach', 'peach'], ['milkdrop', 'milkdrop']] }],
@@ -547,7 +540,6 @@
     {
       key: 'cheetah-peach', name: 'Cheetah & Peach', line: 'A small world to walk through.', act: ['play', 'cheetah-peach', 'play the game'],
       tone: 164.8, back: 12, ink: ['#ffb08a', '#ff7f9e', '#ffe2b8'],
-      links: { code: 'https://github.com/saringrey/the-cheetah-and-the-peach' },
       tint: (dial) => ({ dusk: null, dawn: ['#ffd9b0', '#8fb6d9', '#ff9e9e'], noon: ['#ffe2a0', '#5fc3e8', '#ffffff'], night: ['#cfd6ff', '#2a2f7a', '#a99cff'] })[dial.sky],
       knob: (dial) => ({ dawn: -0.22, noon: 0.42, dusk: 0.1, night: 0.34 })[dial.sky],
       kit: [{ id: 'sky', pick: [['dawn', 'dawn'], ['noon', 'noon'], ['dusk', 'dusk'], ['night', 'night']], start: 'dusk' }],
@@ -558,7 +550,7 @@
       tone: 73.4, back: 7, ink: ['#ece7dd', '#ff3b3b', '#38ff8a'],
       kit: [
         { id: 'grid', pick: [['1 × 1', 1], ['2 × 2', 2], ['3 × 3', 3], ['4 × 4', 4], ['focus', 0]], start: 3 },
-        { id: 'eye', many: [['use my camera', 'camera']] }
+        { id: 'eye', many: [['use my camera', 'camera']], own: true, ask: true }
       ],
       arrange(i, { grid }, env) {
         const n = grid || 4;
@@ -580,7 +572,6 @@
     {
       key: 'watchpad', name: 'Watchpad', line: 'Your watch as the Mac’s trackpad.',
       soft: true, tone: 123.5, back: 15, ink: ['#8df7ff', '#a99cff', '#ece7dd'],
-      tip: 'Work the desktop.',
       kit: [{ tap: [['click', 'click'], ['scroll', 'scroll'], ['drag', 'drag']] }],
       panes: [
         { art: 'ink:pointer', w: 1.5, at: [0.42, 0.12, -0.25], yaw: -0.26, ...mac },
@@ -597,7 +588,6 @@
     {
       key: 'mari', name: 'Mari', line: 'Uncensored agentic coding. Zero refusals, zero lectures. You say it, it ships.', act: ['read', 'mari'],
       tone: 116.5, back: 16, ink: ['#ff9ec4', '#ffd6e6', '#a99cff'],
-      links: { code: 'https://github.com/saringrey/Mari' },
       rate: (dial) => dial.wind,
       kit: [{ id: 'wind', pick: [['still', 0.12], ['breeze', 1], ['gust', 3.5], ['storm', 8]], start: 1 }],
       panes: [{ art: site('projects/mari'), w: 1.36, at: [0, 0.04, 0.1], yaw: -0.24, ...mac }]
@@ -1235,7 +1225,7 @@
 
         const a = LIST[from];
         const b = LIST[to];
-        const lift = H > W ? 0.34 : 0.14;
+        const lift = H > W ? -0.02 : 0.06; /* how far above the middle things sit; showcase.js aims by it too */
         for (const stop of new Set([a, b])) live(stop, dt);
         gl.viewport(0, 0, W, H);
         gl.bindVertexArray(vao);
