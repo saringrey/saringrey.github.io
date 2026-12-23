@@ -37,6 +37,10 @@
   grid-column: span 3;
   grid-row: auto;
 }
+/* an odd leftover, as on Cheetah & Peach, fills the last desktop row */
+.shots:not(:has(.specimen)) > .shots__shot:last-of-type:nth-of-type(odd) {
+  grid-column: 1 / -1;
+}
 
 .shots__shot img {
   display: block;

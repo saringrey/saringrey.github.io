@@ -1065,6 +1065,7 @@
     window.addEventListener('resize', queueMoshSize, { passive: true });
     size();
 
+    let held = false;
     if (wrap) {
       const cursorMark = $('.mosh__cursor', wrap);
       const aim = (e) => {
@@ -1082,8 +1083,12 @@
       };
       wrap.addEventListener('pointerenter', () => { wrapRect = null; }, { passive: true });
       wrap.addEventListener('pointermove', aim, { passive: true });
-      wrap.addEventListener('pointerdown', aim, { passive: true });
+      wrap.addEventListener('pointerdown', (e) => {
+        held = true;
+        aim(e);
+      }, { passive: true });
       wrap.addEventListener('pointerup', (e) => {
+        held = false;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') lastMove = performance.now();
       }, { passive: true });
       wrap.addEventListener('pointerleave', (e) => {
@@ -1091,7 +1096,7 @@
         target = 0;
         wrapRect = null;
       }, { passive: true });
-      wrap.addEventListener('pointercancel', () => { target = 0; wrapRect = null; }, { passive: true });
+      wrap.addEventListener('pointercancel', () => { held = false; target = 0; wrapRect = null; }, { passive: true });
       window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
 
@@ -1104,14 +1109,14 @@
       /* phones and other hoverless pointers never rest a cursor on the canvas,
          so the piece runs its own pass until a tap or drag takes over */
       if (!hover.matches && !reduce) {
-        const idle = t - lastMove > 1400;
+        const idle = !held && t - lastMove > 1400;
         if (idle) {
           const time = t * 0.001;
           localX = 0.5 + Math.sin(time * 0.7) * 0.34;
           localY = 0.5 + Math.cos(time * 0.52) * 0.28;
           target = 1;
         }
-      } else if (t - lastMove > 1400) {
+      } else if (!held && t - lastMove > 1400) {
         target = 0;
       }
       energy += (target - energy) * ease(0.93, dt);
@@ -1189,11 +1194,19 @@
   const clips = $$('video.case__clip');
   const syncClips = () => {
     clips.forEach((clip) => {
-      if (reduce) clip.pause();
-      else clip.play().catch(() => {});
+      if (reduce) {
+        clip.autoplay = false;
+        clip.pause();
+      } else {
+        clip.autoplay = true;
+        clip.play().catch(() => {});
+      }
     });
   };
   if (clips.length) {
+    clips.forEach((clip) => {
+      clip.addEventListener('play', () => { if (reduce) clip.pause(); });
+    });
     syncClips();
     window.addEventListener('portfolio:motion', syncClips);
   }
