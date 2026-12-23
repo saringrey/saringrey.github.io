@@ -1,0 +1,31 @@
+index.html
+  s_0f17390fd6ec56::t_4f9db9087e4ba4 11,64
+  s_0f17390fd6ec56::t_748be64d85e42b 250,298,351
+  s_0f17390fd6ec56::t_3b9be372f20c7f 422
+main.js
+  s_0f17390fd6ec56::t_d142a6b7564b29 101-119
+  s_0f17390fd6ec56::t_748be64d85e42b 407
+  s_0f17390fd6ec56::t_3b9be372f20c7f 152,154,180-181,364
+  s_0f17390fd6ec56::t_5685b9d5ca374a 11,99-100,120-121,547-579,582-584,592,637,660,664,667-670,679,685-686,693,709-712,731-733,744,788,792-794,800-802,808-815,819,880,884-886,923-924
+signal-polish.css
+  s_0f17390fd6ec56::t_d142a6b7564b29 209
+  s_0f17390fd6ec56::t_878f32781d7eff 7,18,138-150,246,253
+  s_0f17390fd6ec56::t_4f9db9087e4ba4 1-6,8-16,19-109,118-137,151-208,210-245,247-252,254-260
+  s_0f17390fd6ec56::t_3b9be372f20c7f 17,110-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3977f986d63f5faac4efb61962ba56b808689fdc",
+  "prompts": {},
+  "sessions": {
+    "s_0f17390fd6ec56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "fcb71854-1c63-49ad-aaed-11b000514a43",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
