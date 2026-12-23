@@ -246,6 +246,8 @@
   const makeMuse = () => { try { return window.sarinMuse?.stage() || null; } catch (error) { console.warn(error); return null; } };
   const muse = makeMuse();
   const nameLayer = document.createElement('canvas');
+  const MIDDLE = () => (H > W ? 0.52 : 0.43); /* how far down the name sits */
+  const BESIDE = () => Math.min(1, W / H / 1.6); /* the object shrinks to fit between the words */
   const word = (pen, lines, share) => {
     const tall = H > W;
     pen.fillStyle = '#ece7dd';
@@ -261,10 +263,30 @@
     lines.forEach((l, i) => pen.fillText(l, W / 2 - size * 0.0175, top + i * lead));
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
   };
+  /* the name leaves its middle to the object: a word either side of it, or one
+     above and one below when the stage is tall */
+  const nameplate = (pen) => {
+    const tall = H > W;
+    pen.fillStyle = '#ece7dd';
+    pen.textBaseline = 'alphabetic';
+    pen.font = `400 100px ${serif}`;
+    if ('letterSpacing' in pen) pen.letterSpacing = '-3.5px';
+    const [first, last] = ['sarin', 'grey'].map((t) => pen.measureText(t).width);
+    const gap = tall ? 0 : H * 0.32 * BESIDE();
+    const size = Math.min(((tall ? W * 0.9 : W * 0.94 - gap) / (tall ? first : 2 * Math.max(first, last))) * 100, H * (tall ? 0.24 : 0.62));
+    pen.font = `400 ${size}px ${serif}`;
+    if ('letterSpacing' in pen) pen.letterSpacing = `${-size * 0.035}px`;
+    const mid = H * MIDDLE() + size * 0.24;
+    pen.textAlign = tall ? 'center' : 'right';
+    pen.fillText('sarin', tall ? W / 2 : (W - gap) / 2, mid - (tall ? size * 0.72 : 0));
+    pen.textAlign = tall ? 'center' : 'left';
+    pen.fillText('grey', tall ? W / 2 : (W + gap) / 2, mid + (tall ? size * 0.72 : 0));
+    if ('letterSpacing' in pen) pen.letterSpacing = '0px';
+  };
   const paintLayers = () => {
     nameLayer.width = W;
     nameLayer.height = H;
-    word(nameLayer.getContext('2d'), H > W ? ['sarin', 'grey'] : ['sarin grey'], 0.93);
+    nameplate(nameLayer.getContext('2d'));
     muse?.name(nameLayer);
   };
 
@@ -393,7 +415,7 @@
     const away = index === 0 && u < 0
       ? 30 * (1 - Math.pow(arriveT / ARRIVE, 1.7))
       : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
-    model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62) * (1 + thump * 0.05) * (1 - charge * 0.3));
+    model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62 * (H > W ? 0.82 : BESIDE())) * (1 + thump * 0.05) * (1 - charge * 0.3));
     const now = performance.now();
     if (now - painted > (index ? 400 : 80)) {
       if (!index) { if (held === models.macbook) model.panel(paintScreen(now)); }
@@ -403,7 +425,7 @@
     const shake = charge * 9 * scale;
     return () => pen.drawImage(model.canvas,
       lean.x * 26 * scale + (Math.random() - 0.5) * shake,
-      lean.y * 16 * scale + (Math.random() - 0.5) * shake + H * (index ? -0.05 : 0.165));
+      lean.y * 16 * scale + (Math.random() - 0.5) * shake + H * (index ? -0.05 : H > W ? MIDDLE() - 0.5 : 0.01));
   };
 
   /* flying drags the whole picture outwards, or back in */
@@ -1715,6 +1737,50 @@
   });
   sizing.observe(canvas);
   sizing.observe(deck);
+
+  /* the corner text decodes itself on the way in, and comes apart again when
+     the stage is hit. A letter is swapped for one about as wide, so lines hold. */
+  const bio = $('.boot__bio');
+  const GLYPHS = [['iljtfr', "il1!|/:;[]tfr'"], ['mwMW', '#%&@WM'], ['ABCDEFGHIKLMNOPQRSTUVXYZ', 'XKZ#&$VNH'], ['', 'aeszxuonvck3795$?+=']];
+  const letters = [];
+  const walk = document.createTreeWalker(bio, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    if (node.data.trim()) letters.push({ node, text: node.data, until: new Float64Array(node.data.length) });
+  }
+  let decoding = 0;
+  const decode = () => {
+    const now = performance.now();
+    let left = false;
+    for (const { node, text, until } of letters) {
+      let out = '';
+      for (let i = 0; i < text.length; i++) {
+        if (until[i] <= now || !/[\w]/.test(text[i])) { out += text[i]; continue; }
+        const [, set] = GLYPHS.find(([like]) => !like || like.includes(text[i]));
+        out += set[Math.floor(Math.random() * set.length)];
+        left = true;
+      }
+      if (node.data !== out) node.data = out;
+    }
+    bio.classList.toggle('is-torn', left);
+    if (!left) { clearInterval(decoding); decoding = 0; }
+  };
+  /* share: how much of the text breaks. sweep: it comes back from left to right */
+  const tear = (share, last, sweep) => {
+    if (reduced || splash.classList.contains('is-away')) return;
+    const now = performance.now();
+    for (const { text, until } of letters) {
+      for (let i = 0; i < text.length; i++) {
+        if (Math.random() < share) until[i] = now + last * (sweep ? 0.25 + (0.75 * i) / text.length : Math.random());
+      }
+    }
+    decoding ||= setInterval(decode, 45);
+    decode();
+  };
+  window.addEventListener('sarin:hit', (e) => { if (e.detail.power >= 0.5) tear(Math.min(0.7, e.detail.power * 0.4), 700); });
+  bio.addEventListener('pointerover', () => tear(0.5, 500));
+  tear(1, 1300, true);
+
   canvas.addEventListener('webglcontextlost', () => {
     open = false;
     splash.classList.remove('has-stage');

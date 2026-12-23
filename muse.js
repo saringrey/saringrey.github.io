@@ -104,7 +104,7 @@
 
       /* the name */
       vec2 nat = eye + (px - eye) * uZoom.x + uLean * vec2(9., 5.) * k;
-      if (abs(nat.y - uEye) < uRes.y * .3) {
+      if (abs(nat.y - uEye) < uRes.y * .36) {
         float row = floor(nat.y / (7. * k));
         float tear = step(.994 - uHurt * .3, hash(vec2(row, beat + 5.))) * (hash(vec2(row, beat)) - .5) * (22. + uHurt * 130.) * k;
         vec2 n = (nat + vec2(tear, 0.)) / uRes;
@@ -183,7 +183,7 @@
         const tall = h > w;
         const high = tall ? Math.min(h * 0.7, w * 1.5) : h * 0.86;
         const wide = high * (shape || 1);
-        const eye = h * (tall ? 0.425 : 0.43);
+        const eye = h * (tall ? 0.52 : 0.43); /* the middle of the name, MIDDLE in showcase.js */
         const zoom = (depth) => Math.max(0.02, (depth + far) / depth);
         const [zn, zf] = [zoom(3.5), zoom(6)];
         gl.uniform2f(u('uRes'), w, h);

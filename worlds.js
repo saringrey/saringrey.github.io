@@ -634,11 +634,11 @@
     }
   ];
 
-  /* selected work, same six as the artifacts index. The scroll shows the front
-     ones; the all-projects page shows every one of them, in this order. */
-  const FRONT = ['puff-wire', 'sarinswarm', 'greyos', 'greyvision', 'mari', 'sarinspot'];
+  /* most important first. The scroll shows the front ones; the all-projects
+     page shows every one of them, in this order. */
+  const FRONT = ['greyos', 'greyvision', 'sarinswarm', 'puff-wire', 'island', 'sarin-loop'];
   const REST = [
-    'island', 'sarin-loop', 'sarin-wav', 'cheetah-peach', 'sarinkeys', 'crystal-tops', 'grey-tape', 'grey-pulse', 'prism',
+    'sarin-wav', 'cheetah-peach', 'sarinkeys', 'crystal-tops', 'mari', 'sarinspot', 'grey-tape', 'grey-pulse', 'prism',
     'eyes', 'album-current', 'lut-pack', 'watch-faces', 'watchpad', 'tokenwatch', 'sweeps', 'greyfood'
   ];
   const ORDER = ['home', ...FRONT, ...REST];
