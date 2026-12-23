@@ -1085,18 +1085,22 @@
       wrap.addEventListener('pointermove', aim, { passive: true });
       wrap.addEventListener('pointerdown', (e) => {
         held = true;
+        try { wrap.setPointerCapture(e.pointerId); } catch {}
         aim(e);
       }, { passive: true });
-      wrap.addEventListener('pointerup', (e) => {
+      const release = (e) => {
         held = false;
-        if (e.pointerType === 'touch' || e.pointerType === 'pen') lastMove = performance.now();
-      }, { passive: true });
+        if (e && (e.pointerType === 'touch' || e.pointerType === 'pen')) lastMove = performance.now();
+      };
+      wrap.addEventListener('pointerup', release, { passive: true });
+      window.addEventListener('pointerup', release, { passive: true });
       wrap.addEventListener('pointerleave', (e) => {
         if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
-        target = 0;
+        if (!held) target = 0;
         wrapRect = null;
       }, { passive: true });
       wrap.addEventListener('pointercancel', () => { held = false; target = 0; wrapRect = null; }, { passive: true });
+      window.addEventListener('pointercancel', () => { held = false; }, { passive: true });
       window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
 
