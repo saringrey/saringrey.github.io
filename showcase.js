@@ -341,6 +341,8 @@
   const flying = () => flight.from !== flight.to;
   let intro = reduced ? 9 : 0;
   let heldOpen = !reduced; /* first paint holds a readable name, then the smash */
+  let openedAt = 0;
+  const elapsed = () => (openedAt ? (performance.now() - openedAt) / 1000 : 0);
   let since = 9;       /* seconds since the last landing */
   let time = 0;
   let frame = 0;
@@ -380,9 +382,10 @@
     const held = modelOf(index);
     if (!held?.on || delta < -0.4) return;
     const { model } = held;
-    const u = intro - ARRIVE;
+    const arriveT = Math.max(0, elapsed() - (index === 0 ? NAME_HOLD : 0));
+    const u = arriveT - ARRIVE;
     const away = index === 0 && u < 0
-      ? 30 * (1 - Math.pow(intro / ARRIVE, 1.7))
+      ? 30 * (1 - Math.pow(arriveT / ARRIVE, 1.7))
       : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
     model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62) * (1 + thump * 0.05) * (1 - charge * 0.3));
     const now = performance.now();
@@ -445,7 +448,7 @@
   const journey = {
     get kind() { return STOPS[stop].key; },
     live: true,
-    arrive() { if (!reduced && !flying() && stop === 0) { intro = 0; heldOpen = true; } },
+    arrive() { if (!reduced && !flying() && stop === 0) { intro = 0; heldOpen = true; openedAt = performance.now(); } },
     model: {
       turn(dx, dy) { modelOf(stop)?.model.turn(dx, dy); if (stop) worlds.turn(dx, dy); },
       shatter(power) { modelOf(stop)?.model.shatter(power); if (stop) worlds.shatter(power); },
@@ -479,17 +482,21 @@
       const { from: a, to: b, way } = flight;
       const atHome = !flying() && a === 0;
       if (atHome) {
-        const holding = !reduced && heldOpen && intro < NAME_HOLD;
+        if (!openedAt) openedAt = performance.now();
+        const age = elapsed();
+        const holding = !reduced && heldOpen && age < NAME_HOLD;
+        if (holding) modelOf(0);
         const place = holding ? null : drawModel(0, 0, dt);
-        if (!holding && before < SMASH && intro >= SMASH && place) {
+        if (!holding && heldOpen && age >= SMASH && place) {
           since = 0;
           heldOpen = false;
           burst(W / 2, H * 0.43, 2.1);
           emit('sarin:hit', { power: 0.9 });
         }
-        if (!holding && !place && !reduced) intro = NAME_HOLD; /* it waits for the model */
+        if (!holding && !place && !reduced) openedAt = performance.now() - NAME_HOLD * 1000; /* it waits for the model */
+        const behind = holding || (heldOpen && age < SMASH);
         backdrop();
-        if (!holding) place?.();
+        if (!behind) place?.();
       } else {
         const home = a === 0 ? -t * way : b === 0 ? (1 - t) * way : null;
         if (home === null) ground(); else backdrop(home * DEPTH);
@@ -832,7 +839,7 @@
     if (mic && !reduced) hear();
     const echo = loop.length > 0 && replay(now);
     const live = subject.live || browse !== null;
-    if (heldOpen && intro < SMASH && subject === journey && stop === 0 && !flying()) clean = true;
+    if (heldOpen && elapsed() < SMASH && subject === journey && stop === 0 && !flying()) clean = true;
     if (live || clean || redraw) {
       if (lost) lostScreen();
       else if (browse !== null) browseScreen(dt / 1000);
@@ -1060,7 +1067,7 @@
     if (id === 'screen') { panelOf(site(value)); painted = 0; }
     if (id === 'object') {
       modelOf(0);
-      if (!reduced) { intro = 0; heldOpen = true; return; } /* it comes through the name again */
+      if (!reduced) { intro = 0; heldOpen = true; openedAt = performance.now(); return; } /* it comes through the name again */
     }
     if (id === 'top') { modelOf(stop); since = 0; emit('sarin:hit', { power: 0.6 }); jolt(1); return; }
     emit('sarin:note', { voice: 'pluck', hz: 220 * 2 ** (Math.floor(Math.random() * 5) / 5), power: 0.7 });

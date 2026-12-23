@@ -153,7 +153,7 @@
 
   /* ---------------- scramble: glyph decrypt, restored exactly ---------------- */
   const GLYPHS = 'ABCDEF0123456789#$%&@*+=/<>[]{}ΞΔΣ░▒▓█';
-  const NO_SCRAMBLE = '.nav__clock, #foot-clock, #zoom-count, [data-count], .stat__n, .wd, .descent__hud, .sec-head, .index__title, .index__row, .case__title, .case__no, .case__kicker, .case__repo, .meta, .uplink__addr, .uplink__mail, .nav__links, .hero__lede';
+  const NO_SCRAMBLE = '.nav__clock, #foot-clock, #zoom-count, [data-count], .stat__n, .wd, .descent__hud, .sec-head, .index__title, .index__row, .case__title, .case__no, .case__kicker, .case__repo, .meta, .uplink__addr, .uplink__mail, .nav__links, .hero__lede, .cap';
   const textCache = new WeakMap();
   const scrambles = new Map();
   const textNodes = (el) => {
@@ -822,7 +822,7 @@
   $$('main > section, .ticker, article.case').forEach((el) => chapterIO.observe(el));
 
   /* ---------------- hover ---------------- */
-  const HOVER_SCRAMBLE = '.nav__brand, .cue, .foot__row a, .tags li, .tx__tags li, .cap, .hero__meta span, .facts dd, .doc__n, .ph__meta, .zoom__kicker, .skip';
+  const HOVER_SCRAMBLE = '.nav__brand, .cue, .foot__row a, .tags li, .tx__tags li, .hero__meta span, .facts dd, .doc__n, .ph__meta, .zoom__kicker, .skip';
   const HOVER_SMEAR = '.display, .hero__title, .doc__col h3, .hero__sub, .stat__n, .margin-note, .tx__lede';
   document.addEventListener('pointerover', (e) => {
     if (!on || e.pointerType !== 'mouse') return;
@@ -877,7 +877,7 @@
 
   /* ---------------- ambient: something is always failing somewhere ---------------- */
   const AMBIENT = '.hero__title, .display, .uplink__mail, .ph__line, .index__title, .doc__col h3, .zw, .ticker, .tx__lede, .hero__sigil, .stat__n';
-  const AMBIENT_TEXT = '.cap, .facts dd, .hero__meta span, .zoom__kicker, .foot__row span';
+  const AMBIENT_TEXT = '.facts dd, .hero__meta span, .zoom__kicker, .foot__row span';
   const visible = new Set();
   const visIO = new IntersectionObserver((entries) => {
     for (const entry of entries) {

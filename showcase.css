@@ -145,7 +145,7 @@ html.splash-lock body { overflow: hidden; }
   pointer-events: auto;
 }
 .boot__kit[hidden] { display: none; }
-.boot__set { display: flex; gap: 3px; flex: none; }
+.boot__set { display: flex; flex-wrap: wrap; gap: 3px; flex: none; }
 .boot__set button {
   min-width: 44px;
   min-height: 48px;
@@ -638,6 +638,8 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   .boot__way,
   .boot__acts { grid-column: 1 / -1; }
   .boot__kit { margin-inline: 0; padding-inline: 0; gap: 8px 10px; flex-wrap: wrap; overflow: visible; mask-image: none; }
+  .boot__set { flex: 1 1 100%; }
+  .boot__set button { flex: 1 1 auto; }
   .boot__way { gap: 12px; margin-top: 8px; flex-wrap: wrap; }
   .boot__way [data-splash-act] { padding: 0 14px; font-size: 13px; min-width: 44px; min-height: 44px; }
   .boot__rail {
