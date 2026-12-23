@@ -4,8 +4,8 @@ Serve the repository root with a static HTTP server. The page has no build step.
 
 ## Input and layout
 
-- The opening keeps its 0.85 second arrival and 1.25 second flights. The six featured stops follow home. The project list also works with arrow keys, Enter and Escape.
-- A quick vertical flick on the opening canvas changes stops. Horizontal strokes turn or tear the artwork. The two button strips scroll horizontally on their own. After entry, the page uses native scrolling.
+- The opening holds the name for 1.2 seconds, then uses a 0.85 second arrival and 1.25 second flights. The six featured stops follow home in Artifacts order. The project list also works with arrow keys, Enter and Escape.
+- A quick vertical flick on the opening canvas changes stops. Horizontal strokes turn or tear the artwork. Tall phones wrap the featured stops. The button strips scroll horizontally when space runs out. After entry, the page uses native scrolling.
 - In short landscape windows, `--boot-tools-width` in `showcase.css` sets the width of the control column. When browser bars reduce the height to 305 CSS pixels or less, the description sits over the lower edge of the art. `showcase.js` measures the canvas and deck when they resize.
 - At widths up to 860 CSS pixels or when any pointer is coarse, the six Artifacts links contain inline thumbnails. Keep the media query in `styles.css` and `compactLayout` in `main.js` aligned. A trackpad can coexist with touch. A wide desktop with a mouse keeps its floating preview.
 - Each row has one anchor and a decorative image with fixed dimensions. Activation updates the fragment and transfers focus to the case. Narrow windows stack each image and description. Above 740 CSS pixels the case columns sit side by side.

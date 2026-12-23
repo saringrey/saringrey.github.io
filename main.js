@@ -23,7 +23,7 @@
   const boot = $('.boot');
   if (boot) {
     const rest = Array.from(document.body.children)
-      .filter((el) => el !== boot && !/^(SCRIPT|DIALOG)$/.test(el.tagName) && !el.matches('.cursor'));
+      .filter((el) => el !== boot && !/^(SCRIPT|DIALOG)$/.test(el.tagName) && !el.matches('.cursor, .skip'));
     const enter = $('.boot__enter', boot);
     let away = 0;
     let opener = null;
@@ -50,6 +50,15 @@
     window.sarinLeaveSplash = leave;
 
     enter.addEventListener('click', leave);
+    $('.skip')?.addEventListener('click', (e) => {
+      if (boot.classList.contains('is-out')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      leave();
+      const artifacts = $('#artifacts');
+      artifacts?.focus({ preventScroll: true });
+      artifacts?.scrollIntoView({ block: 'start' });
+    }, true);
     $$('[data-splash-open]').forEach((button) => button.addEventListener('click', () => {
       opener = button;
       setSplash(true, button.dataset.splashOpen);
@@ -412,7 +421,7 @@
     velocity = y - lastY;
 
     if (nav) {
-      nav.classList.toggle('is-hidden', y > lastY && y > 340);
+      nav.classList.toggle('is-hidden', !reduce && !root.classList.contains('splash-lock') && y > lastY && y > 340);
       nav.classList.toggle('is-solid', y > 40);
     }
     lastY = y;
@@ -466,7 +475,9 @@
       const top = r.top + delta;
       if (r.bottom < -320 || top > vh + 320) continue;
 
-      const k = parseFloat(el.dataset.tilt) || 1;
+      const raw = parseFloat(el.dataset.tilt) || 1;
+      const shot = el.closest('.shots');
+      const k = (shot ? raw * 0.28 : raw) * (Math.abs(delta) > 28 ? 0.18 : 1);
       const c = mid(top, r.height);
       const dist = Math.abs(c);
       setStyle(el, '--ryS', `${(c * 17 * k).toFixed(2)}deg`);
@@ -555,10 +566,10 @@
       for (let i = 0; i < n; i++) {
         const w = group.words[i];
         const t = c + w.wLag;
-        const sp = (n > 1 ? (i - denom) / denom : 0) * w.wRate * (compact ? 0.28 : 1);
-        setStyle(w, '--wy', `${(t * 30 * sp).toFixed(1)}px`);
-        setStyle(w, '--wz2', `${(-Math.abs(t) * 150 * Math.abs(sp)).toFixed(1)}px`);
-        setStyle(w, '--wrz', `${(t * 3.6 * sp).toFixed(2)}deg`);
+        const sp = dist < 0.22 || compact ? 0 : (n > 1 ? (i - denom) / denom : 0) * w.wRate;
+        setStyle(w, '--wy', `${(t * 18 * sp).toFixed(1)}px`);
+        setStyle(w, '--wz2', `${(-Math.abs(t) * 80 * Math.abs(sp)).toFixed(1)}px`);
+        setStyle(w, '--wrz', `${(t * 2.2 * sp).toFixed(2)}deg`);
       }
     });
 
@@ -740,8 +751,8 @@
     const placePreview = () => {
       if (!on || !activeRow) return;
       const rr = activeRow.getBoundingClientRect();
-      const parkX = window.innerWidth - 150;
-      const parkY = Math.max(130, rr.top - 150);
+      const parkX = Math.min(168, window.innerWidth * 0.18);
+      const parkY = Math.max(130, rr.top + rr.height / 2);
       setStyle(preview, 'left', `${parkX}px`);
       setStyle(preview, 'top', `${parkY}px`);
     };
@@ -1237,6 +1248,7 @@
   const applyMotion = () => {
     reduce = motionSystem.matches || paused;
     root.dataset.motion = reduce ? 'reduced' : 'full';
+    if (reduce) nav?.classList.remove('is-hidden');
     updatePointer();
     if (motionButton) {
       motionButton.hidden = false;

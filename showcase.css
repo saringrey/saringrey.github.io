@@ -137,19 +137,17 @@ html[data-motion="reduced"] .boot__signal { visibility: hidden; }
 .boot__kit {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 22px;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
+  overflow: visible;
   pointer-events: auto;
-  padding-right: 48px;
-  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
 }
 .boot__kit[hidden] { display: none; }
-.boot__set { display: flex; gap: 3px; flex: none; }
+.boot__set { display: flex; flex-wrap: wrap; gap: 3px; flex: none; }
 .boot__set button {
+  min-width: 44px;
   min-height: 48px;
   padding: 0 17px;
   border: 0;
@@ -265,8 +263,10 @@ html[data-motion="reduced"] .boot__signal { visibility: hidden; }
 .boot__acts button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: rgba(236, 231, 221, 0.68);
@@ -682,9 +682,16 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   .boot__hint { font-size: 16px; }
   .boot__name { font-size: 23px; }
   .boot__signal { font-size: 11px; }
-  .boot__kit { gap: 12px; }
+  .boot__kit {
+    flex-wrap: nowrap;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .boot__set { flex-wrap: nowrap; }
   .boot__set button, .boot__out { min-height: 44px; font-size: 12px; }
-  .boot__set button { min-width: 44px; padding-inline: 13px; }
+  .boot__set button { padding-inline: 10px; }
   .boot__way { gap: 10px; }
   .boot__way [data-splash-act] { padding-inline: 12px; font-size: 12px; }
   .boot__rail {
@@ -695,8 +702,7 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   }
   .boot__acts { flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
   .boot__rail button, .boot__acts button, .boot__photo {
-    justify-content: center;
-    min-width: 44px;
+    padding-inline: 0;
     font-size: 12px;
   }
   .boot__doors button { min-height: 60px; padding: 8px 12px; gap: 3px; }
@@ -725,11 +731,22 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   .boot__say { padding-bottom: 6px; gap: 2px 9px; }
   .boot__signal { font-size: 10px; }
   .boot__signal b { min-width: 0; }
+  .boot__set { flex: 1 0 auto; }
+  .boot__set button { flex: 1 0 auto; padding-inline: 3px; }
   .boot__acts button, .boot__photo { font-size: 11px; }
   .boot__doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .boot__doors button { min-height: 52px; padding: 6px 9px; }
   .boot__doors b, .boot__doors .boot__enter { font-size: 17px; }
   .boot__doors span { font-size: 10px; }
+}
+
+/* A tall phone can show all six cases at once. Keep All projects in reach. */
+@media (min-width: 375px) and (max-width: 700px) and (min-height: 700px) {
+  .boot__kit:has(.boot__out) { flex-wrap: wrap; row-gap: 2px; }
+  .boot__kit:has(.boot__out) .boot__set { flex-grow: 0; }
+  .boot__rail { flex: 1; flex-wrap: wrap; gap: 0 5px; padding: 0; mask-image: none; }
+  .boot__rail button { flex-grow: 1; }
+  .boot__way [data-splash-act] { padding-inline: 7px; }
 }
 
 @media (max-width: 600px), (max-height: 520px) {

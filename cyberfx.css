@@ -51,7 +51,7 @@ html.cfx-on .cfx-layer { display: block; }
   left: var(--cfx-tx, 10%);
   top: 50%;
   translate: 0 -50%;
-  font: 8px/1 var(--mono);
+  font: 12px/1 var(--mono);
   letter-spacing: 0.24em;
   color: rgba(144, 239, 223, 0.85);
   white-space: nowrap;
@@ -84,7 +84,7 @@ html.cfx-on.cfx-fast .fx--scan { opacity: 0.6; }
   position: absolute;
   right: 14vw;
   top: 6px;
-  font: 8px/1 var(--mono);
+  font: 12px/1 var(--mono);
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: rgba(236, 231, 221, 0.55);
@@ -183,7 +183,7 @@ html.cfx-on .sec-head::after {
   position: absolute;
   right: 0;
   top: -19px;
-  font: 8px/1 var(--mono);
+  font: 12px/1 var(--mono);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--signal-accent, var(--violet));
@@ -207,7 +207,7 @@ html.cfx-on .sec-head.cfx-stamped { animation: cfx-rule 900ms steps(8, end) both
 
 /* ---------- boot: hash chain under the bar ---------- */
 .cfx-chain {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   color: var(--signal-mint, var(--cyan));
   white-space: nowrap;
@@ -227,7 +227,7 @@ html.cfx-on .sec-head.cfx-stamped { animation: cfx-rule 900ms steps(8, end) both
   gap: 0 10px;
   max-width: 280px;
   padding: 0;
-  font: 10px/1.2 var(--mono);
+  font: 12px/1.2 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--signal-muted, rgba(236, 231, 221, 0.72));
@@ -244,7 +244,7 @@ html.cfx-on .cfx-hud { display: flex; }
   50% { translate: 3px 0; }
   100% { translate: 0 0; }
 }
-@media (max-width: 1200px), (max-height: 560px) {
+@media (max-width: 1320px), (max-height: 560px) {
   html.cfx-on .nav .cfx-hud { display: none; }
 }
 
