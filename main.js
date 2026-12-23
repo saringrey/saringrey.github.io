@@ -83,6 +83,8 @@
   let my = window.innerHeight / 2;
   let cx = mx;
   let cy = my;
+  let press = 0;
+  let pressTarget = 0;
 
   const cursor = $('.cursor');
   const ring = $('.cursor__ring');
@@ -95,16 +97,22 @@
     mx = e.clientX;
     my = e.clientY;
 
-    if (fine && dot) {
-      dot.style.left = `${mx}px`;
-      dot.style.top = `${my}px`;
-    }
+    if (fine && dot) placeCursor(dot, mx, my);
 
     /* the frame loop eases the hero and panel tilt toward the pointer */
-    needsApply = true;
+    if (!reduce) {
+      pointerDirty = true;
+      if (fine && ring) cursorLive = true;
+      kick();
+    }
   }, { passive: true });
 
-  window.addEventListener('pointerleave', () => { needsApply = true; }, { passive: true });
+  window.addEventListener('pointerleave', () => {
+    if (!reduce) {
+      pointerDirty = true;
+      kick();
+    }
+  }, { passive: true });
 
   if (fine && cursor) {
     const hoverables = 'a, button, .index__row, .tilt, .doc__col, .tags li';
@@ -184,6 +192,34 @@
   };
 
   const rand = (a, b) => a + Math.random() * (b - a);
+
+  /* Compare before writing: the same value never re-invalidates style. */
+  const written = new WeakMap();
+  const setStyle = (el, prop, value) => {
+    let map = written.get(el);
+    if (!map) written.set(el, (map = new Map()));
+    if (map.get(prop) === value) return;
+    map.set(prop, value);
+    el.style.setProperty(prop, value);
+  };
+
+  /* Cursor follows on the transform channel: no left/top layout writes. */
+  const placeCursor = (el, x, y, scale = 1) => {
+    setStyle(el, 'transform', `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`);
+  };
+  if (fine && ring) placeCursor(ring, cx, cy);
+  if (fine && dot) placeCursor(dot, mx, my);
+
+  if (fine && ring) {
+    const setPress = (value) => {
+      pressTarget = value;
+      cursorLive = true;
+      kick();
+    };
+    window.addEventListener('pointerdown', () => setPress(1), { passive: true });
+    window.addEventListener('pointerup', () => setPress(0), { passive: true });
+    window.addEventListener('pointercancel', () => setPress(0), { passive: true });
+  }
 
   /* Once the entrance ends, let opacity follow scroll directly. */
   const settle = (el) => {
@@ -267,6 +303,63 @@
   const zoomMedia = $('.zoom__media');
 
   /* ------------------------------------------------------------------
+     Layout cache + write cache.
+
+     Positions only change on resize, so they are measured then and
+     derived from scrollY while scrolling. Style values are also compared
+     before writing, so a slow scroll stops re-invalidating the same text.
+     ------------------------------------------------------------------ */
+  const boxes = new WeakMap();
+  let maxScroll = 0;
+  /* Shared scratch rect: every caller reads it before the next lookup. */
+  const viewRect = { top: 0, bottom: 0, left: 0, width: 0, height: 0 };
+  const viewBox = (el, y) => {
+    const b = boxes.get(el);
+    if (!b) return null;
+    const top = b.top - y;
+    viewRect.top = top;
+    viewRect.bottom = top + b.height;
+    viewRect.left = b.left;
+    viewRect.width = b.width;
+    viewRect.height = b.height;
+    return viewRect;
+  };
+  const measureBoxes = () => {
+    const y = window.scrollY;
+    const put = (el) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      boxes.set(el, { top: r.top + y, left: r.left, width: r.width, height: r.height });
+    };
+    put(hero);
+    tiltEls.forEach(put);
+    fragGroups.forEach((group) => put(group.el));
+    splitGroups.forEach((group) => put(group.el));
+    put(zoomSection);
+    maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  };
+  measureBoxes();
+
+  let measureQueued = false;
+  const queueMeasure = () => {
+    if (measureQueued) return;
+    measureQueued = true;
+    window.requestAnimationFrame(() => {
+      measureQueued = false;
+      measureBoxes();
+      if (reduce) {
+        chrome(window.scrollY);
+        return;
+      }
+      needsApply = true;
+      pointerDirty = true;
+      kick();
+    });
+  };
+  window.addEventListener('resize', queueMeasure, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(queueMeasure).observe(document.body);
+
+  /* ------------------------------------------------------------------
      One clock for every scroll-driven value. `smoothY` eases toward the
      real offset; everything below resolves depth against it, so a group is
      whole at the centre of the screen and separates as it leaves.
@@ -276,15 +369,18 @@
   let velocity = 0;
   let lastFrameAt = 0;
   let needsApply = true;
+  let pointerDirty = true;
   let tiltLive = false;
+  let raf = 0;
+  let cursorLive = false;
 
   /* fraction of the remaining distance to cover this frame, at any refresh rate */
   const ease = (base, dt) => 1 - Math.pow(base, dt / 16.7);
 
   const chrome = (y) => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
-    if (bar) bar.style.height = `${p * 100}%`;
+    if (!maxScroll) maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const p = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+    if (bar) setStyle(bar, 'height', `${p * 100}%`);
     if (pct) {
       const t = String(Math.round(p * 100)).padStart(2, '0');
       if (pct.textContent !== t) pct.textContent = t;
@@ -315,6 +411,8 @@
       chrome(y);
       depth(16.7);
       needsApply = false;
+    } else {
+      kick();
     }
   };
 
@@ -323,67 +421,44 @@
 
   const depth = (dt) => {
     const vh = window.innerHeight;
-    const delta = window.scrollY - smoothY;
+    const y = window.scrollY;
+    const delta = y - smoothY;
     /* -1 above the fold, 0 centred, 1 below */
     const mid = (top, h) => Math.max(-1, Math.min(1, (top + h / 2 - vh / 2) / (vh / 2)));
-    let live = false;
 
     if (hero && heroScene) {
-      const hr = hero.getBoundingClientRect();
-      const top = hr.top + delta;
-      if (top < vh && hr.bottom > 0) {
-        const hp = Math.min(1, Math.max(0, -top / Math.max(1, hr.height * 0.92)));
-        heroScene.style.setProperty('--hxS', `${(hp * 18).toFixed(2)}deg`);
-        heroScene.style.setProperty('--hzS', `${(-hp * 260).toFixed(1)}px`);
-        heroScene.style.setProperty('--hsS', `${(1 - hp * 0.16).toFixed(3)}`);
-
-        const hk = ease(0.78, dt);
-        heroTilt.x += (-(my / window.innerHeight - 0.5) * 6 - heroTilt.x) * hk;
-        heroTilt.y += ((mx / window.innerWidth - 0.5) * 8 - heroTilt.y) * hk;
-        heroScene.style.setProperty('--hx', `${heroTilt.x.toFixed(2)}deg`);
-        heroScene.style.setProperty('--hy', `${heroTilt.y.toFixed(2)}deg`);
+      const hr = viewBox(hero, y);
+      if (hr) {
+        const top = hr.top + delta;
+        if (top < vh && hr.bottom > 0) {
+          const hp = Math.min(1, Math.max(0, -top / Math.max(1, hr.height * 0.92)));
+          setStyle(heroScene, '--hxS', `${(hp * 18).toFixed(2)}deg`);
+          setStyle(heroScene, '--hzS', `${(-hp * 260).toFixed(1)}px`);
+          setStyle(heroScene, '--hsS', `${(1 - hp * 0.16).toFixed(3)}`);
+        }
       }
     }
 
-    const tk = ease(0.8, dt);
-    tiltEls.forEach((el) => {
-      const r = el.getBoundingClientRect();
+    for (const el of tiltEls) {
+      const r = viewBox(el, y);
+      if (!r) continue;
       const top = r.top + delta;
-      if (r.bottom < -320 || top > vh + 320) return;
-
-      let st = tiltPointer.get(el);
-      if (!st) {
-        st = { rx: 0, ry: 0 };
-        tiltPointer.set(el, st);
-      }
-      let tx = 0;
-      let ty = 0;
-      if (fine && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom) {
-        tx = -((my - r.top) / Math.max(1, r.height) - 0.5) * 8;
-        ty = ((mx - r.left) / Math.max(1, r.width) - 0.5) * 9;
-      }
-      st.rx += (tx - st.rx) * tk;
-      st.ry += (ty - st.ry) * tk;
-      if (Math.abs(st.rx) < 0.02) st.rx = 0;
-      if (Math.abs(st.ry) < 0.02) st.ry = 0;
-      if (st.rx || st.ry) live = true;
+      if (r.bottom < -320 || top > vh + 320) continue;
 
       const k = parseFloat(el.dataset.tilt) || 1;
       const c = mid(top, r.height);
       const dist = Math.abs(c);
-      el.style.setProperty('--rxP', `${st.rx.toFixed(2)}deg`);
-      el.style.setProperty('--ryP', `${st.ry.toFixed(2)}deg`);
-      el.style.setProperty('--ryS', `${(c * 17 * k).toFixed(2)}deg`);
-      el.style.setProperty('--rxS', `${(c * -7 * k).toFixed(2)}deg`);
-      el.style.setProperty('--rzS', `${(c * 1.6 * k).toFixed(2)}deg`);
-      el.style.setProperty('--pyS', `${(-c * 52 * k).toFixed(1)}px`);
-      el.style.setProperty('--tzS', `${(-dist * 240 * k).toFixed(1)}px`);
-      el.style.setProperty('--scS', `${(1 - dist * 0.09 * k).toFixed(3)}`);
-    });
-    tiltLive = live;
+      setStyle(el, '--ryS', `${(c * 17 * k).toFixed(2)}deg`);
+      setStyle(el, '--rxS', `${(c * -7 * k).toFixed(2)}deg`);
+      setStyle(el, '--rzS', `${(c * 1.6 * k).toFixed(2)}deg`);
+      setStyle(el, '--pyS', `${(-c * 52 * k).toFixed(1)}px`);
+      setStyle(el, '--tzS', `${(-dist * 240 * k).toFixed(1)}px`);
+      setStyle(el, '--scS', `${(1 - dist * 0.09 * k).toFixed(3)}`);
+    }
 
     fragGroups.forEach((group) => {
-      const r = group.el.getBoundingClientRect();
+      const r = viewBox(group.el, y);
+      if (!r) return;
       if (r.bottom < -vh * 0.55 || r.top > vh * 1.7) return;
       if (r.top < vh && r.bottom > 0) {
         group.kids.forEach((kid) => {
@@ -392,7 +467,7 @@
           settle(kid);
         });
       }
-              const c = mid(r.top + delta, r.height);
+      const c = mid(r.top + delta, r.height);
         const n = group.kids.length;
         for (let i = 0; i < n; i++) {
           const kid = group.kids[i];
@@ -438,17 +513,18 @@
           if (kid.classList.contains('index__row')) {
             fx = 0; fy = 0; fz = 0; fr = 0; fs = 1;
           }
-          kid.style.setProperty('--fx', `${fx.toFixed(2)}vw`);
-          kid.style.setProperty('--fz', `${fz.toFixed(1)}px`);
-          kid.style.setProperty('--fy', `${fy.toFixed(1)}px`);
-          kid.style.setProperty('--fr', `${fr.toFixed(2)}deg`);
-          kid.style.setProperty('--fs', `${Math.max(0.2, fs).toFixed(3)}`);
-          kid.style.setProperty('--fo', (1 - clampS(out * s.fade) * 0.12).toFixed(3));
+          setStyle(kid, '--fx', `${fx.toFixed(2)}vw`);
+          setStyle(kid, '--fz', `${fz.toFixed(1)}px`);
+          setStyle(kid, '--fy', `${fy.toFixed(1)}px`);
+          setStyle(kid, '--fr', `${fr.toFixed(2)}deg`);
+          setStyle(kid, '--fs', `${Math.max(0.2, fs).toFixed(3)}`);
+          setStyle(kid, '--fo', (1 - clampS(out * s.fade) * 0.12).toFixed(3));
         }
     });
 
     splitGroups.forEach((group) => {
-      const r = group.el.getBoundingClientRect();
+      const r = viewBox(group.el, y);
+      if (!r) return;
       if (r.bottom < -vh * 0.4 || r.top > vh * 1.5) return;
       const c = mid(r.top + delta, r.height);
       const dist = Math.abs(c);
@@ -458,16 +534,17 @@
         const w = group.words[i];
         const t = c + w.wLag;
         const sp = (n > 1 ? (i - denom) / denom : 0) * w.wRate;
-        w.style.setProperty('--wy', `${(t * 30 * sp).toFixed(1)}px`);
-        w.style.setProperty('--wz2', `${(-Math.abs(t) * 150 * Math.abs(sp)).toFixed(1)}px`);
-        w.style.setProperty('--wrz', `${(t * 3.6 * sp).toFixed(2)}deg`);
+        setStyle(w, '--wy', `${(t * 30 * sp).toFixed(1)}px`);
+        setStyle(w, '--wz2', `${(-Math.abs(t) * 150 * Math.abs(sp)).toFixed(1)}px`);
+        setStyle(w, '--wrz', `${(t * 3.6 * sp).toFixed(2)}deg`);
       }
     });
 
     if (zoomSection && zoomWords.length) {
-      const r = zoomSection.getBoundingClientRect();
+      const r = viewBox(zoomSection, y);
+      if (!r) return;
       if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) return;
-      const span = Math.max(1, zoomSection.offsetHeight - vh);
+      const span = Math.max(1, r.height - vh);
       const p = Math.max(0, Math.min(1, -(r.top + delta) / span));
       const n = zoomWords.length;
       for (let i = 0; i < n; i++) {
@@ -479,34 +556,89 @@
         const op = ent * (1 - ext);
         const ry = (1 - ent) * -34 + ext * 18;
         const w = zoomWords[i];
-        w.style.setProperty('--ws', sc.toFixed(3));
-        w.style.setProperty('--wz', `${z.toFixed(1)}px`);
-        w.style.setProperty('--wo', op.toFixed(3));
-        w.style.setProperty('--wr', `${ry.toFixed(2)}deg`);
+        setStyle(w, '--ws', sc.toFixed(3));
+        setStyle(w, '--wz', `${z.toFixed(1)}px`);
+        setStyle(w, '--wo', op.toFixed(3));
+        setStyle(w, '--wr', `${ry.toFixed(2)}deg`);
       }
       if (zoomCount) {
         const cur = Math.min(n, Math.round(p * (n - 1)) + 1);
         const txt = `${String(cur).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
         if (zoomCount.textContent !== txt) zoomCount.textContent = txt;
       }
-      if (zoomBar) zoomBar.style.transform = `scaleX(${p.toFixed(4)})`;
+      if (zoomBar) setStyle(zoomBar, 'transform', `scaleX(${p.toFixed(4)})`);
       if (zoomMedia) {
-        zoomMedia.style.transform =
-          `translate3d(0, ${((0.5 - p) * 90).toFixed(1)}px, 0) scale(${(1.04 + p * 0.12).toFixed(3)})`;
+        setStyle(
+          zoomMedia,
+          'transform',
+          `translate3d(0, ${((0.5 - p) * 90).toFixed(1)}px, 0) scale(${(1.04 + p * 0.12).toFixed(3)})`
+        );
       }
     }
   };
 
+  /* Pointer-driven tilt only: moving the mouse no longer re-resolves every
+     scroll fracture group. Scroll frames still refresh it, so a panel sliding
+     under a stationary pointer keeps tracking correctly. */
+  const aimDepth = (dt) => {
+    const vh = window.innerHeight;
+    let live = false;
+
+    if (hero && heroScene) {
+      const hr = viewBox(hero, smoothY);
+      if (hr && hr.top < vh && hr.bottom > 0) {
+        const hk = ease(0.78, dt);
+        const hTargetX = -(my / Math.max(1, vh) - 0.5) * 6;
+        const hTargetY = (mx / Math.max(1, window.innerWidth) - 0.5) * 8;
+        heroTilt.x += (hTargetX - heroTilt.x) * hk;
+        heroTilt.y += (hTargetY - heroTilt.y) * hk;
+        if (Math.abs(hTargetX - heroTilt.x) + Math.abs(hTargetY - heroTilt.y) > 0.02) live = true;
+        setStyle(heroScene, '--hx', `${heroTilt.x.toFixed(2)}deg`);
+        setStyle(heroScene, '--hy', `${heroTilt.y.toFixed(2)}deg`);
+      }
+    }
+
+    const tk = ease(0.8, dt);
+    for (const el of tiltEls) {
+      const r = viewBox(el, smoothY);
+      if (!r) continue;
+      if (r.bottom < -320 || r.top > vh + 320) continue;
+
+      let st = tiltPointer.get(el);
+      if (!st) {
+        st = { rx: 0, ry: 0 };
+        tiltPointer.set(el, st);
+      }
+      let tx = 0;
+      let ty = 0;
+      if (fine && mx >= r.left && mx <= r.left + r.width && my >= r.top && my <= r.bottom) {
+        tx = -((my - r.top) / Math.max(1, r.height) - 0.5) * 8;
+        ty = ((mx - r.left) / Math.max(1, r.width) - 0.5) * 9;
+      }
+      st.rx += (tx - st.rx) * tk;
+      st.ry += (ty - st.ry) * tk;
+      if (Math.abs(st.rx) < 0.02) st.rx = 0;
+      if (Math.abs(st.ry) < 0.02) st.ry = 0;
+      if (Math.abs(tx - st.rx) > 0.02 || Math.abs(ty - st.ry) > 0.02) live = true;
+      setStyle(el, '--rxP', `${st.rx.toFixed(2)}deg`);
+      setStyle(el, '--ryP', `${st.ry.toFixed(2)}deg`);
+    }
+    tiltLive = live;
+  };
+
   const frame = (now) => {
+    raf = 0;
     const dt = lastFrameAt ? Math.min(64, now - lastFrameAt) : 16.7;
     lastFrameAt = now;
 
     const y = window.scrollY;
     const diff = y - smoothY;
+    let easing = false;
     if (Math.abs(diff) > 0.4) {
       /* snappy: a wheel notch lands within a couple of frames */
       smoothY += diff * ease(0.7, dt);
       needsApply = true;
+      easing = true;
     } else if (smoothY !== y) {
       smoothY = y;
       needsApply = true;
@@ -514,13 +646,34 @@
 
     velocity *= ease(0.9, dt);
 
-    if (needsApply || tiltLive) {
+    if (needsApply) {
       needsApply = false;
       chrome(smoothY);
       depth(dt);
+      pointerDirty = true;
+    }
+    if (pointerDirty || tiltLive) {
+      pointerDirty = false;
+      aimDepth(dt);
     }
 
-    window.requestAnimationFrame(frame);
+    if (cursorLive && ring) {
+      const ck = ease(0.82, dt);
+      cx += (mx - cx) * ck;
+      cy += (my - cy) * ck;
+      press += (pressTarget - press) * ease(0.72, dt);
+      if (Math.abs(pressTarget - press) < 0.005) press = pressTarget;
+      placeCursor(ring, cx.toFixed(1), cy.toFixed(1), (1 - press * 0.18).toFixed(3));
+      if (Math.abs(mx - cx) + Math.abs(my - cy) < 0.3 && press === pressTarget) cursorLive = false;
+    }
+
+    if (easing || tiltLive || cursorLive) raf = window.requestAnimationFrame(frame);
+  };
+
+  const kick = () => {
+    if (raf) return;
+    lastFrameAt = 0;
+    raf = window.requestAnimationFrame(frame);
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -551,17 +704,27 @@
   const previewImg = preview ? $('img', preview) : null;
 
   if (fine && preview && previewImg) {
-    let px = 0;
-    let py = 0;
+    let activeRow = null;
     let on = false;
 
-    let activeRow = null;
+    const placePreview = () => {
+      if (!on || !activeRow) return;
+      const rr = activeRow.getBoundingClientRect();
+      const parkX = window.innerWidth - 150;
+      const parkY = Math.max(130, rr.top - 150);
+      setStyle(preview, 'left', `${parkX}px`);
+      setStyle(preview, 'top', `${parkY}px`);
+    };
+
     $$('.index__row').forEach((row) => {
       const show = () => {
-        if (row.dataset.preview) previewImg.src = row.dataset.preview;
-        previewImg.alt = `${row.dataset.label || ''} preview`;
+        const src = row.dataset.preview;
+        if (src && previewImg.getAttribute('src') !== src) previewImg.src = src;
+        const alt = `${row.dataset.label || ''} preview`;
+        if (previewImg.alt !== alt) previewImg.alt = alt;
         activeRow = row;
         on = true;
+        placePreview();
         preview.classList.add('is-on');
       };
       row.addEventListener('pointerenter', show);
@@ -571,19 +734,8 @@
       });
     });
 
-    const follow = () => {
-      px += (mx - px) * 0.12;
-      py += (my - py) * 0.12;
-            if (on) {
-        const rr = activeRow ? activeRow.getBoundingClientRect() : null;
-        const parkX = window.innerWidth - 150;
-        const parkY = rr ? Math.max(130, rr.top - 150) : 160;
-        preview.style.left = `${parkX}px`;
-        preview.style.top = `${parkY}px`;
-      }
-      window.requestAnimationFrame(follow);
-    };
-    if (!reduce) follow();
+    window.addEventListener('scroll', placePreview, { passive: true });
+    window.addEventListener('resize', placePreview, { passive: true });
   }
 
 
@@ -677,16 +829,27 @@
     let ry = 0;
     let rx = -0.16;
     let camZ = 0;
+    let aimX = 0;
+    let aimY = 0;
+    let lastAt = 0;
+    const projected = [0, 0, 0, 0];
+    const boneShades = Array.from({ length: 12 }, (_, i) => `rgba(236,231,221,${(0.06 + (i / 11) * 0.42).toFixed(2)})`);
+    const cyanShades = Array.from({ length: 12 }, (_, i) => `rgba(111,233,255,${(0.18 + (i / 11) * 0.35).toFixed(2)})`);
 
-    const project = (p, cyw, syw, cxp, sxp) => {
+    /* Writes into a shared tuple instead of allocating one per point. */
+    const project = (p, cyw, syw, cxp, sxp, out) => {
       const x1 = p[0] * cyw - p[2] * syw;
       const z1 = p[0] * syw + p[2] * cyw;
       const y1 = p[1] * cxp - z1 * sxp;
       const z2 = p[1] * sxp + z1 * cxp;
       const zz = z2 + 1280 - camZ;
-      if (zz < 60) return null;
+      if (zz < 60) return false;
       const s = 900 / zz;
-      return [W / 2 + x1 * s, H * 0.45 + y1 * s, zz, s];
+      out[0] = W / 2 + x1 * s;
+      out[1] = H * 0.45 + y1 * s;
+      out[2] = zz;
+      out[3] = s;
+      return true;
     };
 
     const glitchBands = (amount) => {
@@ -701,18 +864,24 @@
       ctx.restore();
     };
 
-    const draw = () => {
+    const draw = (now = performance.now()) => {
+      const dt = lastAt ? Math.min(64, now - lastAt) : 16.7;
+      lastAt = now;
+
       ctx.fillStyle = 'rgba(7,7,10,0.3)';
       ctx.fillRect(0, 0, W, H);
 
-      ry += 0.003;
-      const ay = ry + (mx / window.innerWidth - 0.5) * 0.4;
-      const ax = rx + (my / window.innerHeight - 0.5) * 0.16;
+      ry += 0.003 * (dt / 16.7);
+      const pk = ease(0.86, dt);
+      aimX += (mx / Math.max(1, window.innerWidth) - 0.5 - aimX) * pk;
+      aimY += (my / Math.max(1, window.innerHeight) - 0.5 - aimY) * pk;
+      const ay = ry + aimX * 0.4;
+      const ax = rx + aimY * 0.16;
       const cyw = Math.cos(ay);
       const syw = Math.sin(ay);
       const cxp = Math.cos(ax);
       const sxp = Math.sin(ax);
-      camZ += (Math.max(-240, Math.min(240, velocity * 1.6)) - camZ) * 0.06;
+      camZ += (Math.max(-240, Math.min(240, velocity * 1.6)) - camZ) * ease(0.94, dt);
 
       ctx.globalCompositeOperation = 'lighter';
 
@@ -720,10 +889,9 @@
         ctx.beginPath();
         let started = false;
         for (let i = 0; i < ring.length; i++) {
-          const q = project(ring[i], cyw, syw, cxp, sxp);
-          if (!q) { started = false; continue; }
-          if (!started) { ctx.moveTo(q[0], q[1]); started = true; }
-          else ctx.lineTo(q[0], q[1]);
+          if (!project(ring[i], cyw, syw, cxp, sxp, projected)) { started = false; continue; }
+          if (!started) { ctx.moveTo(projected[0], projected[1]); started = true; }
+          else ctx.lineTo(projected[0], projected[1]);
         }
         ctx.strokeStyle = idx === 1
           ? 'rgba(169,156,255,0.37)'
@@ -732,16 +900,19 @@
         ctx.stroke();
       });
 
+      let fill = '';
       for (let i = 0; i < shell.length; i++) {
         const p = shell[i];
-        const q = project(p, cyw, syw, cxp, sxp);
-        if (!q) continue;
-        const depth = Math.max(0, Math.min(1, (1500 - q[2]) / 1500));
+        if (!project(p, cyw, syw, cxp, sxp, projected)) continue;
+        const depth = Math.max(0, Math.min(1, (1500 - projected[2]) / 1500));
         const size = Math.max(0.4, p[3] * (0.5 + depth * 1.5));
-        ctx.fillStyle = i % 7 === 0
-          ? `rgba(111,233,255,${0.18 + depth * 0.35})`
-          : `rgba(236,231,221,${0.06 + depth * 0.42})`;
-        ctx.fillRect(q[0], q[1], size, size);
+        const bucket = Math.min(11, Math.max(0, Math.round(depth * 11)));
+        const color = i % 7 === 0 ? cyanShades[bucket] : boneShades[bucket];
+        if (color !== fill) {
+          fill = color;
+          ctx.fillStyle = color;
+        }
+        ctx.fillRect(projected[0], projected[1], size, size);
       }
 
       ctx.globalCompositeOperation = 'source-over';
@@ -751,24 +922,23 @@
     };
 
     const sizeField = () => { resize(); draw(); };
-    window.addEventListener('resize', sizeField, { passive: true });
+    let fieldResize = 0;
+    const queueFieldSize = () => {
+      if (fieldResize) return;
+      fieldResize = window.requestAnimationFrame(() => {
+        fieldResize = 0;
+        sizeField();
+      });
+    };
+    window.addEventListener('resize', queueFieldSize, { passive: true });
     sizeField();
     if (!reduce) animateCanvas(field, draw);
   }
 
-  /* ---------------- cursor follow loop ---------------- */
-  if (fine && cursor && !reduce) {
-    const loop = () => {
-      cx += (mx - cx) * 0.18;
-      cy += (my - cy) * 0.18;
-      if (ring) {
-        ring.style.left = `${cx}px`;
-        ring.style.top = `${cy}px`;
-      }
-      window.requestAnimationFrame(loop);
-    };
-    loop();
-  }
+  /* ---------------- cursor ring ---------------- */
+  /* The ring eases inside the shared frame loop, which only runs while
+     something is actually moving. */
+  if (fine && ring && !reduce) cursorLive = true;
 
   /* ---------------- live datamosh ---------------- */
   const mosh = $('#mosh');
@@ -791,7 +961,11 @@
     let energy = 0;
     let localX = 0.5;
     let localY = 0.5;
+    let aimX = 0.5;
+    let aimY = 0.5;
     let lastMove = 0;
+    let lastAt = 0;
+    let wrapRect = null;
 
     const bw = 720;
 
@@ -836,37 +1010,55 @@
       vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9);
       vignette.addColorStop(0, 'rgba(5,5,10,0)');
       vignette.addColorStop(1, 'rgba(5,5,10,0.7)');
+      wrapRect = null;
       render(performance.now(), true);
     };
-    window.addEventListener('resize', size);
+    let moshResize = 0;
+    const queueMoshSize = () => {
+      if (moshResize) return;
+      moshResize = window.requestAnimationFrame(() => {
+        moshResize = 0;
+        size();
+      });
+    };
+    window.addEventListener('resize', queueMoshSize, { passive: true });
     size();
 
     if (wrap && !reduce) {
       const cursorMark = $('.mosh__cursor', wrap);
       const aim = (e) => {
-        const r = wrap.getBoundingClientRect();
-        localX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        localY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+        if (!wrapRect) wrapRect = wrap.getBoundingClientRect();
+        const r = wrapRect;
+        localX = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+        localY = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
         target = 1;
         lastMove = performance.now();
         if (cursorMark) {
-          cursorMark.style.left = `${localX * 100}%`;
-          cursorMark.style.top = `${localY * 100}%`;
+          setStyle(cursorMark, 'left', `${(localX * 100).toFixed(2)}%`);
+          setStyle(cursorMark, 'top', `${(localY * 100).toFixed(2)}%`);
         }
       };
+      wrap.addEventListener('pointerenter', () => { wrapRect = null; }, { passive: true });
       wrap.addEventListener('pointermove', aim, { passive: true });
       wrap.addEventListener('pointerdown', aim, { passive: true });
-      wrap.addEventListener('pointerleave', () => { target = 0; }, { passive: true });
+      wrap.addEventListener('pointerleave', () => { target = 0; wrapRect = null; }, { passive: true });
+      window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
 
     function render(t, still) {
       if (!ready || !W || !H) return;
 
-      energy += (target - energy) * 0.07;
-      if (performance.now() - lastMove > 1400) target = 0;
+      const dt = lastAt ? Math.min(64, t - lastAt) : 16.7;
+      lastAt = t;
+
+      if (t - lastMove > 1400) target = 0;
+      energy += (target - energy) * ease(0.93, dt);
 
       const e = still ? 0.12 : energy;
       const time = t * 0.001;
+      const ak = ease(0.86, dt);
+      aimX += (localX - aimX) * ak;
+      aimY += (localY - aimY) * ak;
 
       ctx.clearRect(0, 0, W, H);
 
@@ -880,7 +1072,7 @@
         const by = (n + (Math.sin(time * 0.4 + i) * 0.02)) * H;
         const bh = H / bands;
         const wave = Math.sin(time * 1.4 + i * 1.9) * (2 + e * 26);
-        const pull = (localY - 0.5) * 40 * e * Math.sin(i * 2.1 + time);
+        const pull = (aimY - 0.5) * 40 * e * Math.sin(i * 2.1 + time);
         const sy = (by / H) * base.height;
         ctx.drawImage(
           base,
@@ -893,8 +1085,8 @@
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = 0.28 + e * 0.34;
       const split = 3 + e * 16;
-      ctx.drawImage(warm, -split + (localX - 0.5) * 12 * e, 0, W, H);
-      ctx.drawImage(cold, split + (localX - 0.5) * 12 * e, e * 3, W, H);
+      ctx.drawImage(warm, -split + (aimX - 0.5) * 12 * e, 0, W, H);
+      ctx.drawImage(cold, split + (aimX - 0.5) * 12 * e, e * 3, W, H);
       ctx.globalAlpha = 1;
 
       // vertical tears
@@ -925,6 +1117,7 @@
       ctx.fillRect(0, 0, W, H);
     }
 
+    img.decoding = 'async';
     img.addEventListener('load', buildBuffers, { once: true });
     img.src = 'assets/04-heart.webp';
     if (!reduce) animateCanvas(mosh, (now) => render(now, false));
@@ -932,25 +1125,40 @@
 
   /* ---------------- counters ---------------- */
   const counters = $$('[data-count]');
-  if (counters.length && 'IntersectionObserver' in window && !reduce) {
+  const counterText = (el, value) =>
+    `${el.dataset.prefix || ''}${value}${el.dataset.suffix || ''}`;
+
+  if (reduce || !('IntersectionObserver' in window)) {
+    counters.forEach((el) => {
+      el.textContent = counterText(el, parseFloat(el.dataset.count) || 0);
+    });
+  } else if (counters.length) {
+    /* One loop for every counter: separate rAF chains would keep scheduling
+       after the section has left the viewport. */
+    const running = new Set();
+    let counterRaf = 0;
+    const stepCounters = (now) => {
+      counterRaf = 0;
+      for (const item of running) {
+        const p = Math.min((now - item.start) / 1300, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const text = counterText(item.el, Math.round(item.target * eased));
+        if (item.el.textContent !== text) item.el.textContent = text;
+        if (p >= 1) running.delete(item);
+      }
+      if (running.size) counterRaf = window.requestAnimationFrame(stepCounters);
+    };
     const cio = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
         const el = entry.target;
-        const targetVal = parseFloat(el.dataset.count);
-        const suffix = el.dataset.suffix || '';
-        const prefix = el.dataset.prefix || '';
-        const start = performance.now();
-        const dur = 1300;
-
-        const step = (now) => {
-          const p = Math.min((now - start) / dur, 1);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = `${prefix}${Math.round(targetVal * eased)}${suffix}`;
-          if (p < 1) window.requestAnimationFrame(step);
-        };
-        window.requestAnimationFrame(step);
         cio.unobserve(el);
+        running.add({
+          el,
+          start: performance.now(),
+          target: parseFloat(el.dataset.count) || 0
+        });
+        if (!counterRaf) counterRaf = window.requestAnimationFrame(stepCounters);
       });
     }, { threshold: 0.6 });
     counters.forEach((el) => cio.observe(el));
@@ -989,5 +1197,5 @@
 
   root.dataset.motion = reduce ? 'reduced' : 'full';
   onScroll();
-  if (!reduce) window.requestAnimationFrame(frame);
+  if (!reduce) kick();
 })();
