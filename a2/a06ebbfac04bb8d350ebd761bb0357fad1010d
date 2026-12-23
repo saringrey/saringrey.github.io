@@ -1,0 +1,41 @@
+cyberfx.css
+  s_90d21c8f4d7238::t_d3e93ecd39a26d 54,87,186,210,230,247
+main.js
+  s_90d21c8f4d7238::t_d3e93ecd39a26d 26,53-61,424,478-480,569-572,754-755,1251
+showcase.css
+  s_90d21c8f4d7238::t_420c84c840ab9b 140,144,148,150,266-267,269,685-692,694,705,734-735,743-744,747-749
+  s_90d21c8f4d7238::t_d3e93ecd39a26d 745-746
+  s_90d21c8f4d7238::t_2a6a52ecf25a22 750-751
+showcase.js
+  s_90d21c8f4d7238::t_420c84c840ab9b 339,342,349-351,391-392,394,457,489-494,496,500-501,503,845,1073,1461,1561,1673
+docs/03-scroll-and-motion.md
+  s_90d21c8f4d7238::t_420c84c840ab9b 7-8
+signal-polish.css
+  s_a7bf259a468967::t_ead1a1abe9bf1a 272
+styles.css
+  s_a7bf259a468967::t_bc848938d09def 172,222,239,286,308,334,656,665,716,726,769,829,940,1078-1079,1094-1096,1102-1128,1150,1210,1260,1318,1478,1553,1616
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2a06ebbfac04bb8d350ebd761bb0357fad1010d",
+  "prompts": {},
+  "sessions": {
+    "s_90d21c8f4d7238": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1bd-ef5c-7f92-985e-68f31a59022d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    },
+    "s_a7bf259a468967": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1c1-d1c7-7903-a670-2d60eb3bfb4a",
+        "model": "unknown"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
