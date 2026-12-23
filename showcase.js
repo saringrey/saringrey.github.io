@@ -526,7 +526,7 @@
         if (!holding && heldOpen && age >= SMASH && place) {
           since = 0;
           heldOpen = false;
-          burst(W / 2, H * MIDDLE(), swap ? 0.9 : 2.1, swap ? 0.4 : 1);
+          burst(W / 2, H * MIDDLE(), swap ? 0.6 : 2.1, swap ? 0.2 : 1);
           if (!swap?.alone) emit('sarin:hit', { power: 0.9 });
           swap = null;
         }
@@ -1176,7 +1176,7 @@
       modelOf(0);
       if (reduced) return;
       /* the last one breaks up and this one comes through the name */
-      burst(W / 2, H * MIDDLE(), 1.5, 0.5);
+      burst(W / 2, H * MIDDLE(), 1.5, 0.4);
       swap = { alone: hushed };
       heldOpen = true;
       openedAt = performance.now() - (NAME_HOLD - 0.25) * 1000;
