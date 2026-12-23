@@ -876,7 +876,7 @@
   });
 
   /* ---------------- ambient: something is always failing somewhere ---------------- */
-  const AMBIENT = '.hero__title, .case__title, .display, .uplink__mail, .ph__line, .index__title, .doc__col h3, .zw, .ticker, .tx__lede, .hero__sigil, .stat__n';
+  const AMBIENT = '.hero__title, .display, .uplink__mail, .ph__line, .index__title, .doc__col h3, .zw, .ticker, .tx__lede, .hero__sigil, .stat__n';
   const AMBIENT_TEXT = '.cap, .facts dd, .hero__meta span, .zoom__kicker, .foot__row span';
   const visible = new Set();
   const visIO = new IntersectionObserver((entries) => {

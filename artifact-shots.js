@@ -1,13 +1,13 @@
 /* Artifact shots — live 3D specimens in each case study's gallery strip.
    Each .specimen[data-specimen] gets one of the signal-corridor models:
      swarm      five drones       (SarinSwarm)
-     cyberdeck  scanned laptop    (greyOS, assets/descent/cyberdeck.mesh.gz)
+     macbook    space black MacBook Pro (greyOS; also the splash)
      eye        mechanical optic  (greyVISION)
      prism      three glass panes (SarinSpot)
    The splash also stages the crystal tops: assets/tops/*.mesh.gz, made from the
    print files.
    The hardware forms are built here from boxes and arcs in the same SGM1
-   vertex layout as the scanned cyberdeck, so one shader draws all of them.
+   vertex layout as the print files, so one shader draws all of them.
 
    Contract:
    - One offscreen WebGL2 context and one rAF loop for every specimen. Each
@@ -63,7 +63,18 @@
       const point = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
       solid([point(inner, from), point(outer, from), point(outer, to), point(inner, to)], z, depth, color);
     };
-    makeParts(box, arc);
+    /* any flat outline, given a thickness, standing wherever `put` places it */
+    const plate = (outline, low, high, color, put) => {
+      const top = outline.map(([a, b]) => put(a, b, high));
+      const foot = outline.map(([a, b]) => put(a, b, low));
+      for (let i = 1; i < outline.length - 1; i++) triangles.push({ corners: [top[0], top[i], top[i + 1]], color });
+      outline.forEach((_, i) => {
+        const j = (i + 1) % outline.length;
+        face([foot[i], foot[j], top[j], top[i]], color);
+      });
+      for (let i = 1; i < outline.length - 1; i++) triangles.push({ corners: [foot[0], foot[i + 1], foot[i]], color });
+    };
+    makeParts(box, arc, plate);
 
     const count = triangles.length * 3;
     const out = new DataView(new ArrayBuffer(count * 24));
@@ -99,6 +110,8 @@
   const blue = [96, 225, 255];
   const ice = [184, 239, 252];
   const turn = Math.PI * 2;
+  /* where the MacBook's hinge is, how far its lid leans, and its display on the lid */
+  const MAC = { y: -0.4, z: -0.45, cos: Math.cos(0.34), sin: Math.sin(0.34), w: 1.6, h: 1.035, b: 0.055, out: 0.007 };
 
   const builders = {
     swarm: () => buildHardware((box) => {
@@ -153,7 +166,74 @@
       }
       box(0.32, 0.095, 0.27, 0.11, 0.057, 0.043, mint);
     }),
-    cyberdeck: () => loadMesh('assets/descent/cyberdeck.mesh.gz')
+    /* a 14-inch MacBook Pro in space black, open. 1 unit is about 18.6 cm. */
+    macbook: () => buildHardware((box, arc, plate) => {
+      const shell = [46, 46, 50];
+      const groove = [17, 17, 19];
+      const key = [15, 15, 18];
+      const mark = [150, 150, 158];
+      const glass = [7, 7, 9];
+      const rounded = (x0, y0, x1, y1, r, steps = 5) => {
+        const out = [];
+        [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, 1], [x0 + r, y0 + r, 2], [x1 - r, y0 + r, 3]].forEach(([cx, cy, q]) => {
+          for (let i = 0; i <= steps; i++) {
+            const a = (q + i / steps) * turn / 4;
+            out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+          }
+        });
+        return out;
+      };
+      /* the deck lies flat: b runs from the hinge to the front edge */
+      const deck = (a, b, h) => [a, MAC.y + h, MAC.z + b];
+      plate(rounded(-0.84, 0, 0.84, 1.19, 0.075), -0.068, 0, shell, deck);
+      plate(rounded(-0.79, 0.05, 0.79, 1.14, 0.07), -0.078, -0.068, groove, deck);
+      plate(rounded(-0.695, 0.09, 0.695, 0.7, 0.022, 3), 0, 0.0025, groove, deck);
+      plate(rounded(-0.37, 0.745, 0.37, 1.16, 0.024, 3), 0, 0.0018, groove, deck);
+      plate(rounded(-0.366, 0.749, 0.366, 1.156, 0.021, 3), 0.0018, 0.0036, [60, 60, 67], deck);
+      plate(rounded(-0.15, 1.172, 0.15, 1.196, 0.01, 3), -0.022, 0.0012, groove, deck);
+
+      const unit = 1.372 / 14.5;
+      const ones = (n) => Array(n).fill(1);
+      [
+        [1.5, ...ones(13)], [...ones(13), 1.5], [1.5, ...ones(13)], [1.75, ...ones(11), 1.75], [2.25, ...ones(10), 2.25],
+        [1, 1, 1, 1.25, 5, 1.25, 1]
+      ].forEach((row, line) => {
+        let x = -0.686;
+        const b = 0.098 + line * 0.0995;
+        row.forEach((wide, i) => {
+          plate(rounded(x + 0.005, b, x + wide * unit - 0.005, b + 0.0895, 0.01, 2), 0.0025, 0.0115, key, deck);
+          if (wide < 2 && !(line === 0 && i === 13)) {
+            const m = x + wide * unit / 2;
+            plate([[m - 0.007, b + 0.036], [m + 0.007, b + 0.036], [m + 0.007, b + 0.054], [m - 0.007, b + 0.054]], 0.0115, 0.0119, mark, deck);
+          }
+          x += wide * unit;
+        });
+        if (line < 5) return;
+        [[0, 0.047, 0.0425], [1, 0, 0.0425], [1, 0.047, 0.0425], [2, 0.047, 0.0425]].forEach(([col, down, deep]) => {
+          plate(rounded(x + col * unit + 0.005, b + down, x + (col + 1) * unit - 0.005, b + down + deep, 0.008, 2), 0.0025, 0.0115, key, deck);
+        });
+      });
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 30; j++) {
+          const x = side * (0.722 + i * 0.022);
+          const b = 0.1 + j * 0.02;
+          plate([[x - 0.0055, b], [x, b - 0.0055], [x + 0.0055, b], [x, b + 0.0055]], 0, 0.0012, groove, deck);
+        }
+        const edge = (a, b, h) => [side * (0.8385 + h), MAC.y + b, MAC.z + a];
+        (side < 0 ? [[0.13, 0.12], [0.31, 0.05], [0.42, 0.05], [0.53, 0.026]] : [[0.13, 0.1], [0.31, 0.05], [0.43, 0.15]]).forEach(([a, long]) => {
+          plate(rounded(a, -0.044, a + long, -0.02, 0.011, 3), 0, 0.0022, glass, edge);
+        });
+      }
+      plate(rounded(-0.6, -0.018, 0.6, 0.03, 0.012, 3), -0.03, 0.006, groove, deck);
+
+      /* the lid leans back from the hinge: b runs up it, h towards the visitor */
+      const lid = (a, b, h) => [a, MAC.y + 0.012 + b * MAC.cos + h * MAC.sin, MAC.z - b * MAC.sin + h * MAC.cos];
+      plate(rounded(-0.84, 0, 0.84, 1.13, 0.075), -0.03, 0, shell, lid);
+      plate(rounded(-0.828, 0.012, 0.828, 1.118, 0.066), 0, 0.004, glass, lid);
+      plate(rounded(-MAC.w / 2, MAC.b, MAC.w / 2, MAC.b + MAC.h, 0.022, 4), 0.004, MAC.out, glass, lid);
+      plate(rounded(-0.1, MAC.b + MAC.h - 0.042, 0.1, MAC.b + MAC.h + 0.006, 0.014, 3), 0.004, 0.0085, glass, lid);
+      plate(rounded(-0.008, MAC.b + MAC.h - 0.028, 0.008, MAC.b + MAC.h - 0.012, 0.007, 3), 0.0085, 0.0095, [26, 30, 52], lid);
+    })
   };
   const TOPS = ['cathedral', 'bloom', 'relic', 'moonstone', 'crescent'];
   TOPS.forEach((name) => { builders[name] = () => loadMesh(`assets/tops/${name}.mesh.gz`); });
@@ -184,9 +264,8 @@
       { mesh: 'swarm', x: 1.05, y: 0.95, z: -1.1, size: 0.42, yaw: -0.88, roll: -0.14, orbit: 0.36 },
       { mesh: 'swarm', x: -0.95, y: -0.95, z: -0.95, size: 0.4, yaw: 0.81, roll: 0.21, orbit: 0.28 }
     ] },
-    cyberdeck: { accent: '--acid', distance: 3.9, poses: [
-      { mesh: 'cyberdeck', size: 1.05, yaw: 0.5, pitch: 0.42, roll: -0.08, spin: 0.22 },
-      { mesh: 'chip', x: 1.05, y: 0.82, z: -0.9, size: 0.42, yaw: -0.61, pitch: 0.28, roll: 0.51, orbit: 0.4 }
+    macbook: { accent: '--violet', distance: 3.9, screen: 'assets/shots/greyos-vm-desktop.webp', poses: [
+      { mesh: 'macbook', size: 1.05, yaw: 0.36, pitch: 0.34, roll: -0.03, spin: 0.22 }
     ] },
     eye: { accent: '--cyan', distance: 3.9, poses: [
       { mesh: 'eye', size: 1.05, yaw: -0.27, pitch: 0.11, roll: 0.27, spin: 0.18 }
@@ -256,7 +335,7 @@
     in vec3 vNormal, vColor, vPosition, vLocal;
     in float vFragment;
     uniform vec3 uAccent;
-    uniform float uTime, uLive;
+    uniform float uTime, uLive, uGloss;
     uniform sampler2D uPanel;
     out vec4 color;
     void main() {
@@ -269,11 +348,18 @@
       float scan = exp(-abs(fract(vPosition.y * 0.5 + uTime * 0.28) - 0.5) * 38.);
       lit += uAccent * scan * 0.12;
       lit += uAccent * vFragment * (1. - vFragment) * 1.8;
-      /* the laptop's display is one flat pane of the scan; it shows uPanel */
-      vec2 pane = (vLocal.xy + vec2(0.377, 0.55)) / vec2(1.119, 1.121);
-      float off = abs(vLocal.z + 0.564 + (vLocal.y + 0.502) * 0.1668);
-      if (uLive > 0. && vColor.r > 0.85 && off < 0.014 && pane == clamp(pane, 0., 1.)) {
-        lit = texture(uPanel, pane).rgb * (0.94 + 0.12 * sin(pane.y * 420.)) + uAccent * rim * 0.15;
+      if (uGloss > 0.) { /* anodised metal under two long studio lights */
+        vec3 r = reflect(normalize(vPosition), n);
+        float lamp = smoothstep(.2, .0, abs(r.y - .52)) * smoothstep(1.1, .1, abs(r.x)) + .6 * smoothstep(.12, .0, abs(r.x + .62));
+        lit += vec3(.62, .64, .74) * lamp * (.05 + vColor.r * .9) + uAccent * pow(max(0., -r.y), 3.) * .1;
+        /* the display shows uPanel */
+        vec3 up = vLocal - vec3(0., ${(MAC.y + 0.012).toFixed(4)}, ${MAC.z.toFixed(4)});
+        float high = up.y * ${MAC.cos.toFixed(5)} - up.z * ${MAC.sin.toFixed(5)};
+        float out_ = up.y * ${MAC.sin.toFixed(5)} + up.z * ${MAC.cos.toFixed(5)};
+        vec2 pane = vec2(up.x / ${MAC.w.toFixed(3)} + .5, (high - ${MAC.b.toFixed(4)}) / ${MAC.h.toFixed(4)});
+        if (uLive > 0. && abs(out_ - ${MAC.out.toFixed(4)}) < .0008 && pane == clamp(pane, 0., 1.)) {
+          lit = texture(uPanel, pane).rgb + vec3(.6, .62, .75) * lamp * .05 + uAccent * rim * .1;
+        }
       }
       float fade = 1. - smoothstep(0.70, 1.06, vFragment);
       color = vec4(lit * fade, fade);
@@ -303,12 +389,21 @@
   let prog;
   try { prog = compile(); } catch { return; }
 
-  const panelTexture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, panelTexture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([7, 7, 10, 255]));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);
+  /* what a model's display shows: an image or a canvas */
+  function show(s, source) {
+    gl.activeTexture(gl.TEXTURE0);
+    if (!s.panel) {
+      s.panel = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, s.panel);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, s.panel);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
 
   const geometry = {};
   const pending = {};
@@ -362,6 +457,7 @@
       el, scene, canvas, ctx: canvas.getContext('2d'),
       near: false, ready: false, failed: false,
       yaw: 0, pitch: 0, vyaw: 0, vpitch: 0,
+      sways: Boolean(scene.screen), panel: null,
       shatter: 1, blast: 0, hover: 0, w: 0, h: 0, dirty: true
     };
   }).filter(Boolean);
@@ -369,7 +465,8 @@
   function prepare(s) {
     if (s.loading || s.ready || s.failed) return;
     s.loading = true;
-    Promise.all([...new Set(s.scene.poses.map((p) => p.mesh))].map(need))
+    const picture = s.scene.screen && Object.assign(new Image(), { src: s.scene.screen });
+    Promise.all([picture && picture.decode().then(() => show(s, picture)), ...new Set(s.scene.poses.map((p) => p.mesh))].map((x) => typeof x === 'string' ? need(x) : x))
       .then(() => { s.ready = true; s.dirty = true; wake(); })
       .catch(() => { s.failed = true; })
       .finally(() => { s.loading = false; });
@@ -525,7 +622,7 @@
     gl.uniform1f(prog.u.uTime, clock);
     gl.uniform1f(prog.u.uBreak, brk);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, panelTexture);
+    gl.bindTexture(gl.TEXTURE_2D, s.panel || null);
     gl.uniform1i(prog.u.uPanel, 0);
 
     const cy = Math.cos(s.yaw);
@@ -557,7 +654,8 @@
           : clock * (pose.spin || pose.orbit * 0.8 || 0)),
         (pose.pitch || 0) + s.pitch * 0.6,
         (pose.roll || 0));
-      gl.uniform1f(prog.u.uLive, s.panel && pose.mesh === 'cyberdeck' ? 1 : 0);
+      gl.uniform1f(prog.u.uLive, s.panel ? 1 : 0);
+      gl.uniform1f(prog.u.uGloss, pose.mesh === 'macbook' ? 1 : 0);
       gl.uniform1f(prog.u.uSize, pose.size * (s.grow || 1));
       gl.bindVertexArray(g.vao);
       gl.drawArrays(gl.TRIANGLES, 0, g.count);
@@ -597,7 +695,7 @@
       const s = {
         scene, canvas, ctx: canvas.getContext('2d'),
         yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, shatter: 0, blast: 0, away: 0, grow: 1,
-        sways: true, panel: false /* on the splash a model faces the visitor */
+        sways: true, panel: null /* on the splash a model faces the visitor */
       };
       return {
         canvas,
@@ -607,15 +705,7 @@
         /* away: extra distance from the lens. grow: size, 1 is normal. */
         place(away, grow) { s.away = away; s.grow = grow; },
         /* what the laptop's display shows; other models have no display */
-        panel(source) {
-          s.panel = true;
-          gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, panelTexture);
-          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-          gl.generateMipmap(gl.TEXTURE_2D);
-        },
+        panel(source) { show(s, source); },
         busy: () => s.blast > 0 || Math.abs(s.vyaw) + Math.abs(s.vpitch) > 1e-3,
         render(w, h, dt) {
           clock += dt;

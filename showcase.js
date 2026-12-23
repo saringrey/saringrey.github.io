@@ -1,7 +1,7 @@
 /* showcase — the splash as a playable surface.
 
-   It opens on three layers: the ink sigil, the name, and a cyberdeck that
-   smashes through the name and lands in front of it. From there a visitor flies
+   It opens on the figure and the name (muse.js), and a MacBook that smashes
+   through them and lands in front. From there a visitor flies
    from project to project (worlds.js holds the stops and draws them), or swaps
    the stage for their photo or camera. Everything runs through a small WebGL2 datamosh: the picture is a feedback
    buffer, split into macroblocks, and each block copies the previous frame
@@ -221,8 +221,6 @@
 
   /* ---------------- subjects ---------------- */
   const serif = getComputedStyle(document.documentElement).getPropertyValue('--serif') || 'serif';
-  const sigil = new Image();
-  sigil.src = 'assets/ink-sigil-violet.svg';
 
   let subject = null; /* { kind, live, draw(), frame: {x,y,w,h} } */
   let picture = null; /* the visitor's photo, kept so a resize can redraw it */
@@ -236,9 +234,11 @@
     pen.fillRect(0, 0, W, H);
   };
 
-  /* the name and the sigil are painted once per size, then only copied */
+  /* the figure, its light and the name share one shader, in muse.js; without
+     it the name stands alone. The name is painted once per size. */
+  const makeMuse = () => { try { return window.sarinMuse?.stage() || null; } catch (error) { console.warn(error); return null; } };
+  const muse = makeMuse();
   const nameLayer = document.createElement('canvas');
-  const sigilLayer = document.createElement('canvas');
   const word = (pen, lines, share) => {
     const tall = H > W;
     pen.fillStyle = '#ece7dd';
@@ -246,42 +246,46 @@
     pen.textBaseline = 'alphabetic';
     pen.font = `400 100px ${serif}`;
     const widest = Math.max(...lines.map((l) => pen.measureText(l).width));
-    const size = Math.min((W * share / widest) * 100, H * (tall ? 0.29 : 0.62));
+    const size = Math.min((W * share / widest) * 100, H * (tall ? 0.205 : 0.62));
     pen.font = `400 ${size}px ${serif}`;
     if ('letterSpacing' in pen) pen.letterSpacing = `${-size * 0.035}px`;
     const lead = size * 0.8;
-    const top = H * (tall ? 0.33 : 0.43) - ((lines.length - 1) * lead) / 2 + size * 0.24;
+    const top = H * (tall ? (innerHeight < 700 ? 0.36 : 0.425) : 0.43) - ((lines.length - 1) * lead) / 2 + size * 0.24;
     lines.forEach((l, i) => pen.fillText(l, W / 2 - size * 0.0175, top + i * lead));
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
   };
   const paintLayers = () => {
-    for (const layer of [nameLayer, sigilLayer]) { layer.width = W; layer.height = H; }
+    nameLayer.width = W;
+    nameLayer.height = H;
     word(nameLayer.getContext('2d'), H > W ? ['sarin', 'grey'] : ['sarin grey'], 0.93);
-    if (!sigil.naturalWidth) return;
-    const h = Math.min(H * 0.86, (W * 0.92 * 1200) / 896);
-    const w = (h * 896) / 1200;
-    sigilLayer.getContext('2d').drawImage(sigil, (W - w) / 2, H * 0.42 - h / 2, w, h);
+    muse?.name(nameLayer);
   };
 
   const whole = () => ({ x: 0, y: 0, w: W, h: H });
 
-  /* the sigil stays put; the name and the object lean with the pointer */
+  /* the figure and the name lean apart with the pointer. far: how far back. */
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
-  const backdrop = (between) => {
+  const backdrop = (far = 0) => {
     ground();
-    between?.();
-    pen.drawImage(nameLayer, -lean.x * 9 * scale, -lean.y * 5 * scale);
-    pen.globalCompositeOperation = 'screen';
-    pen.drawImage(sigilLayer, 0, 0);
-    pen.globalCompositeOperation = 'source-over';
+    if (!muse) {
+      if (!far) pen.drawImage(nameLayer, -lean.x * 9 * scale, -lean.y * 5 * scale);
+      return;
+    }
+    muse.render(W, H, {
+      t: reduced ? 7 : 7 + time, lean, far,
+      point: { x: spot.x / W, y: spot.y / H }, near: spot.near,
+      energy: reduced ? 0 : charge * 0.5 + Math.min(0.6, energy * 0.07), beat: reduced ? 0 : thump
+    });
+    pen.drawImage(muse.canvas, 0, 0);
   };
 
   /* no object: while one loads, or if none can */
-  const bareSubject = () => ({ kind: 'sigil', live: false, draw: () => backdrop() });
+  const bareSubject = () => ({ kind: 'plain', live: false, draw: () => backdrop() });
 
-  /* the cyberdeck's own display: a readout of what is being done to it */
+  /* the MacBook's own display: a readout of what is being done to it */
   const screen = document.createElement('canvas');
-  screen.width = screen.height = 512;
+  screen.width = 1024;
+  screen.height = 662;
   const ink = screen.getContext('2d');
   const trace = new Array(64).fill(0);
   const log = [];
@@ -292,28 +296,29 @@
   const paintScreen = (now) => {
     painted = now;
     const acid = '#b8ff5c';
+    const mono = 'ui-monospace, Menlo, Consolas, monospace';
     ink.fillStyle = '#07070a';
-    ink.fillRect(0, 0, 512, 512);
-    ink.fillStyle = acid;
+    ink.fillRect(0, 0, 1024, 662);
     ink.textBaseline = 'alphabetic';
-    ink.font = '30px ui-monospace, Menlo, Consolas, monospace';
-    ink.fillText('s4rin.xyz', 30, 56);
-    ink.font = `400 150px ${serif}`;
+    ink.fillStyle = acid;
+    ink.font = `36px ${mono}`;
+    ink.fillText('s4rin.xyz', 54, 104);
+    ink.font = `400 260px ${serif}`;
     ink.fillStyle = signal < 35 ? '#ff4a9e' : '#ece7dd';
-    ink.fillText(`${Math.ceil(signal)}%`, 24, 196);
+    ink.fillText(`${Math.ceil(signal)}%`, 44, 330);
     trace.push(Math.min(1, energy / 5 + charge * 0.8));
     trace.shift();
     ink.strokeStyle = '#a99cff';
-    ink.lineWidth = 5;
+    ink.lineWidth = 6;
     ink.beginPath();
-    trace.forEach((v, i) => ink.lineTo(30 + i * 7.2, 268 - (i % 2 ? 1 : -1) * (2 + v * 44)));
+    trace.forEach((v, i) => ink.lineTo(54 + i * 14.6, 410 - (i % 2 ? 1 : -1) * (3 + v * 60)));
     ink.stroke();
-    ink.font = '30px ui-monospace, Menlo, Consolas, monospace';
+    ink.font = `36px ${mono}`;
     ink.fillStyle = acid;
     const lines = charge ? [`holding ${Math.round(charge * 100)}%`, ...log] : log.length ? log : ['break me'];
-    lines.slice(0, 4).forEach((line, i) => {
-      ink.globalAlpha = 1 - i * 0.24;
-      ink.fillText(`> ${line}${i || Math.floor(now / 500) % 2 ? '' : '_'}`, 30, 362 + i * 42);
+    lines.slice(0, 3).forEach((line, i) => {
+      ink.globalAlpha = 1 - i * 0.28;
+      ink.fillText(`> ${line}${i || Math.floor(now / 500) % 2 ? '' : '_'}`, 54, 514 + i * 52);
     });
     ink.globalAlpha = 1;
     return screen;
@@ -322,7 +327,7 @@
   /* ---------------- the journey ---------------- */
   const makeWorlds = () => { try { return window.sarinWorlds?.stage() || null; } catch (error) { console.warn(error); return null; } };
   const worlds = makeWorlds();
-  const STOPS = worlds ? window.sarinWorlds.list : [{ key: 'cyberdeck', name: 'sarin grey', label: 'home' }];
+  const STOPS = worlds ? window.sarinWorlds.list : [{ key: 'home', name: 'sarin grey', label: 'home' }];
   const FRONT = worlds ? window.sarinWorlds.front : 0; /* the last stop of the scroll; the rest are on the all-projects page */
   const ARRIVE = 0.85; /* seconds from far away to the name */
   const FLY = 1.25;    /* seconds between two stops */
@@ -343,7 +348,7 @@
 
   const models = {};
   const modelOf = (index) => {
-    const { model: wanted = index ? null : 'cyberdeck', dial } = STOPS[index];
+    const { model: wanted = index ? null : 'macbook', dial } = STOPS[index];
     const name = typeof wanted === 'function' ? wanted(dial) : wanted;
     if (!name || !window.sarinObjects) return null;
     if (!models[name]) {
@@ -354,15 +359,16 @@
     return models[name];
   };
 
-  /* a project's own screen on the cyberdeck's display */
+  /* a project's own screen on the MacBook's display */
   const panels = {};
   const panelOf = (src) => {
     if (!panels[src]) {
       const c = document.createElement('canvas');
-      c.width = c.height = 512;
+      c.width = 1024;
+      c.height = 662;
       panels[src] = { c, on: false };
       const image = Object.assign(new Image(), { src });
-      image.decode().then(() => { c.getContext('2d').drawImage(image, 0, 0, 512, 512); panels[src].on = true; }, () => {});
+      image.decode().then(() => { c.getContext('2d').drawImage(image, 0, 0, 1024, 662); panels[src].on = true; }, () => {});
     }
     return panels[src].on ? panels[src].c : null;
   };
@@ -375,31 +381,17 @@
     const away = index === 0 && u < 0
       ? 30 * (1 - Math.pow(intro / ARRIVE, 1.7))
       : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
-    model.place(away, (H > W ? 0.9 : 0.8) * (index && STOPS[index].panes ? 0.72 : 1) * (1 + thump * 0.05) * (1 - charge * 0.3));
+    model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62) * (1 + thump * 0.05) * (1 - charge * 0.3));
     const now = performance.now();
     if (now - painted > (index ? 400 : 80)) {
-      if (!index) { if (held === models.cyberdeck) model.panel(paintScreen(now)); }
+      if (!index) { if (held === models.macbook) model.panel(paintScreen(now)); }
       else if (STOPS[index].panel) { const c = panelOf(STOPS[index].panel(STOPS[index].dial)); if (c) { painted = now; model.panel(c); } }
     }
     model.render(W, H, reduced ? 0 : dt * (1 + charge * 5));
     const shake = charge * 9 * scale;
     return () => pen.drawImage(model.canvas,
       lean.x * 26 * scale + (Math.random() - 0.5) * shake,
-      lean.y * 16 * scale + (Math.random() - 0.5) * shake - H * 0.05);
-  };
-
-  /* the opening layers as seen from further back, or from inside them */
-  const flyLayers = (delta) => {
-    const cy = H * (H > W ? 0.33 : 0.43);
-    for (const [layer, depth, mode] of [[nameLayer, 3.5, 'source-over'], [sigilLayer, 6, 'screen']]) {
-      const z = (depth + delta * DEPTH) / depth;
-      if (z < 0.12) continue;
-      pen.globalCompositeOperation = mode;
-      pen.globalAlpha = Math.min(1, z * 1.6 - 0.15, 3 / (z * z));
-      pen.drawImage(layer, W / 2 - W / 2 / z, cy - cy / z, W / z, H / z);
-    }
-    pen.globalAlpha = 1;
-    pen.globalCompositeOperation = 'source-over';
+      lean.y * 16 * scale + (Math.random() - 0.5) * shake + H * (index ? -0.05 : 0.165));
   };
 
   /* flying drags the whole picture outwards, or back in */
@@ -491,12 +483,11 @@
           emit('sarin:hit', { power: 0.9 });
         }
         if (!place && !reduced) intro = 0; /* it waits for the model */
-        backdrop(intro < ARRIVE ? place : null);
-        if (intro >= ARRIVE) place?.();
+        backdrop();
+        place?.();
       } else {
-        ground();
         const home = a === 0 ? -t * way : b === 0 ? (1 - t) * way : null;
-        if (home !== null) flyLayers(home);
+        if (home === null) ground(); else backdrop(home * DEPTH);
         const settle = -Math.exp(-3.4 * since) * Math.sin(6.5 * since);
         worlds.render(W, H, dt, { from: a, to: b, t, way, speed: speed * way }, surroundings(settle, speed));
         pen.drawImage(worlds.canvas, 0, 0);
@@ -955,7 +946,7 @@
   const lensKit = (STOPS.find((s) => s.key === 'greyvision')?.kit || []).filter((g) => g.id === 'lens');
   const bench = { dial: { lens: 'off' }, kit: lensKit };
   const kitBox = $('.boot__kit');
-  const owner = () => (subject === journey || !subject ? STOPS[stop] : subject.kind === 'sigil' ? {} : bench);
+  const owner = () => (subject === journey || !subject ? STOPS[stop] : subject.kind === 'plain' ? {} : bench);
   let shown = null;
 
   /* dark inks are lifted until dark lettering reads on them */
@@ -1123,7 +1114,16 @@
     if (tab) rail.scrollTo({ left: tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
     showKit();
     const away = here && stop > 0;
-    $('.boot__name').textContent = away ? at.name : '';
+    splash.classList.toggle('is-away', !here || away);
+    const title = $('.boot__name');
+    if (title.textContent !== (away ? at.name : '')) {
+      title.textContent = away ? at.name : '';
+      if (away && !reduced) { /* the name wipes in, then its line follows */
+        const easing = 'cubic-bezier(.16, 1, .3, 1)';
+        title.animate([{ clipPath: 'inset(-20% 100% -20% 0)', filter: 'blur(8px)', translate: '-14px 0' }, { clipPath: 'inset(-20% 0 -20% 0)', filter: 'blur(0)', translate: '0 0' }], { duration: 900, easing });
+        $('.boot__hint').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 600, delay: 220, easing, fill: 'backwards' });
+      }
+    }
     homeDoors.forEach((d) => { d.hidden = away; });
     onward.hidden = !away;
     act.hidden = !away || !at.act;
@@ -1685,7 +1685,7 @@
   splash.dataset.subject = subject.kind;
   say(HINT.home);
   refresh();
-  sigil.decode().then(() => { if (W) paintLayers(); refresh(); }).catch(() => {});
+  muse?.ready.then(() => { redraw = true; refresh(); }, () => {});
   if (window.sarinObjects) {
     modelOf(0);
     choose(journey, HINT.home);

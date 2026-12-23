@@ -480,34 +480,37 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(200px, min(60vh, 38vw), 620px);
-  aspect-ratio: 896 / 1200;
+  width: clamp(240px, min(82vh, 52vw), 860px);
+  aspect-ratio: 1130 / 1228;
   transform: translate3d(-50%, -50%, -170px);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 90%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 90%, transparent 100%);
 }
 
-.sigil {
+/* the figure floats in its own light; the coloured band over it is in
+   signal-polish.css */
+.hero__sigil::before {
+  content: "";
+  position: absolute;
+  inset: 4% -6% 10%;
+  background:
+    radial-gradient(closest-side, rgba(169, 156, 255, 0.5), transparent) 20% 30% / 80% 80% no-repeat,
+    radial-gradient(closest-side, rgba(255, 74, 158, 0.34), transparent) 90% 70% / 70% 70% no-repeat;
+  filter: blur(24px);
+}
+.hero__muse {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-
-.sigil--ghost {
-  opacity: 0.5;
-  transform: translate3d(14px, -10px, 0) scale(1.03);
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 0 34px rgba(169, 156, 255, 0.55));
-  animation: sigilFloat 9s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .hero__sigil::before { animation: museGlow 9s ease-in-out infinite alternate; }
 }
-
-.sigil--bone { opacity: 0.16; }
-
-@keyframes sigilFloat {
-  0%, 100% { transform: translate3d(14px, -10px, 0) scale(1.03); }
-  50% { transform: translate3d(6px, 4px, 0) scale(1.05); }
+@keyframes museGlow {
+  from { transform: translate3d(-5%, 3%, 0) scale(0.94); opacity: 0.7; }
+  to { transform: translate3d(5%, -4%, 0) scale(1.08); opacity: 1; }
 }
 
 .hero__type {
@@ -1079,10 +1082,12 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
 }
 
 .case__title {
-  font-size: clamp(2.1rem, 7.4vw, 7rem);
-  line-height: 1.02;
+  font-size: clamp(2.6rem, 8.8vw, 8.6rem);
+  line-height: 1.04;
   letter-spacing: -0.045em;
 }
+/* names stay on one line while the page bends round them */
+.case__title .wd { translate: 0 calc(var(--wy, 0px) * 0.3); padding-bottom: 0.2em; margin-bottom: -0.2em; }
 .case__title .lt { color: transparent; -webkit-text-stroke: 1px rgba(236, 231, 221, 0.85); }
 
 .case__repo {
@@ -1101,11 +1106,10 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
 .case__kicker {
   margin: 0;
   font-family: var(--mono);
-  font-size: 10.5px;
-  line-height: 1.8;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--dim);
+  font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: rgba(236, 231, 221, 0.86);
   max-width: 36ch;
 }
 
@@ -1511,10 +1515,10 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
   .preview { display: none; }
   .pair { grid-template-columns: 1fr; }
   .tx__side { grid-template-columns: 1fr; }
-  .hero__sigil { width: clamp(180px, 56vw, 340px); }
+  .hero__sigil { width: clamp(280px, 92vw, 480px); }
   .hero__meta { letter-spacing: 0.08em; gap: 8px 12px; max-width: 100%; }
   .hero__title { font-size: clamp(2.6rem, 18vw, 6.5rem); }
-  .case__title { font-size: clamp(2.2rem, 12vw, 3.6rem); white-space: nowrap; }
+  .case__title { font-size: clamp(2.6rem, 14.5vw, 4.6rem); white-space: nowrap; }
   .index__title { white-space: nowrap; }
 }
 
