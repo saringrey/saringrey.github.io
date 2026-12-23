@@ -6,7 +6,7 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--void);
   transition: opacity 0.85s var(--ease);
 }
@@ -74,8 +74,8 @@ html.splash-lock body { overflow: hidden; }
 
 .boot__deck {
   display: grid;
-  gap: 20px;
-  padding: 90px var(--pad) max(20px, env(safe-area-inset-bottom));
+  gap: 14px;
+  padding: 80px var(--pad) max(20px, env(safe-area-inset-bottom));
   background: linear-gradient(to top, var(--void) 45%, rgba(7, 7, 10, 0.72) 72%, transparent);
 }
 
@@ -99,6 +99,117 @@ html.splash-lock body { overflow: hidden; }
 .boot__acts [data-on] { color: var(--acid); }
 @media (prefers-reduced-motion: reduce) { .boot__signal { visibility: hidden; } }
 .boot__acts { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+/* a project's own buttons */
+.boot__kit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+  padding-right: 48px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+.boot__kit[hidden] { display: none; }
+.boot__set { display: flex; gap: 3px; flex: none; }
+.boot__set button {
+  min-height: 48px;
+  padding: 0 17px;
+  border: 0;
+  background: rgba(30, 27, 41, 0.9);
+  color: var(--bone);
+  font: 14px/1 var(--mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.boot__set.is-quiet button { background: rgba(7, 7, 10, 0.6); color: rgba(236, 231, 221, 0.74); }
+.boot__set button[aria-pressed="true"] { background: var(--ink); color: #07070a; }
+.boot__set button:active { background: var(--bone); color: #07070a; }
+.boot__out {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font: 14px/1 var(--mono);
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+
+.boot__way { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.boot__way [data-splash-act] {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font: 14px/1 var(--mono);
+  cursor: pointer;
+}
+
+/* every project at once, over the stage */
+.boot__index {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: rgba(7, 7, 10, 0.3);
+}
+.boot__index[hidden] { display: none; }
+.boot.is-index :is(.boot__deck, .boot__top) { visibility: hidden; }
+.boot__index header { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); }
+.boot__index header button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font: 14px/1 var(--mono);
+  cursor: pointer;
+}
+.boot__index ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: safe center;
+  gap: 0 0.42em;
+  margin: 0;
+  padding: 10px var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  font: 400 clamp(38px, min(5.6vw, 9.2vh), 104px)/1 var(--serif);
+  letter-spacing: -0.035em;
+}
+.boot__index li button {
+  padding: 0.04em 0 0.1em;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font: inherit;
+  letter-spacing: inherit;
+  text-shadow: 0 0 0.5em rgba(7, 7, 10, 0.7);
+  cursor: pointer;
+}
+
+.boot__index li button.is-on { color: #07070a; background: var(--ink); text-shadow: none; outline: 0; }
+.boot__about {
+  min-height: 2.5em;
+  margin: 0;
+  padding: 12px var(--pad) max(24px, env(safe-area-inset-bottom));
+  font: 400 clamp(18px, 1.9vw, 28px)/1.25 var(--serif);
+  color: var(--bone);
+}
+
 .boot__rail {
   position: relative; /* tabs measure their place from here */
   display: flex;
@@ -110,7 +221,7 @@ html.splash-lock body { overflow: hidden; }
   pointer-events: auto;
   mask-image: linear-gradient(to right, transparent, #000 28px calc(100% - 60px), transparent);
   padding-inline: 28px 60px;
-  margin-left: -28px;
+  margin-left: -22px;
 }
 .boot__rail button { flex: none; white-space: nowrap; }
 
@@ -199,7 +310,11 @@ html.splash-lock body { overflow: hidden; }
 @media (hover: hover) {
   .boot__rail button:hover,
   .boot__photo:hover,
-  .boot__acts button:hover { color: var(--bone); }
+  .boot__acts button:hover,
+  .boot__way [data-splash-act]:hover,
+  .boot__out:hover { color: var(--bone); }
+  .boot__set button:not([aria-pressed="true"]):not(:active):hover { background: #373049; color: var(--bone); }
+
   .boot__doors button:hover { background: #17141f; }
   .boot__doors .boot__enter:hover { background: var(--violet); }
 }
@@ -484,9 +599,12 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
 @media (max-width: 860px) {
   .boot__deck { gap: 14px; padding-top: 60px; }
   .boot__break { gap: 2px 16px; }
-  .boot__rail,
+  .boot__way,
   .boot__acts { grid-column: 1 / -1; }
-  .boot__rail { gap: 18px; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad) 60px; mask-image: linear-gradient(to right, #000 88%, transparent); }
+  .boot__kit { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad) 48px; gap: 8px 14px; }
+  .boot__way { gap: 18px; margin-right: calc(var(--pad) * -1); }
+  .boot__way [data-splash-act] { font-size: 13px; }
+  .boot__rail { gap: 18px; margin: 0; padding-inline: 0 60px; mask-image: linear-gradient(to right, #000 88%, transparent); }
   .boot__acts { gap: 0 18px; }
   .boot__rail button,
   .boot__acts button,
@@ -505,4 +623,6 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   .boot__doors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .boot__doors button { min-height: 52px; }
   .boot__doors span { display: none; }
+  .boot__set button,
+  .boot__out { min-height: 44px; }
 }

@@ -6,6 +6,8 @@
    - Lead: dragging on the splash plays a minor scale, left to right, and each
      project has its own key. Holding winds a riser up.
    - Beat: a heart, at the stop that has one.
+   - Notes: drums, bass, chords and FM keys, asked for by groove.js and the
+     splash's buttons with `sarin:note`.
    - Hits: the descent's two impacts, shattering a model, a click on the splash.
    - "SIGNAL LOST", here and in the descent, cuts everything to silence at once.
 
@@ -46,7 +48,10 @@
     limiter.attack.value = 0.002;
     const master = ctx.createGain();
     master.gain.value = 0;
-    master.connect(limiter).connect(ctx.destination);
+    /* what the limiter lets through is rounded off before it can clip */
+    const ceiling = ctx.createWaveShaper();
+    ceiling.curve = Float32Array.from({ length: 1025 }, (_, i) => { const x = i / 512 - 1; return Math.tanh(x * 1.1) * 0.98; });
+    master.connect(limiter).connect(ceiling).connect(ctx.destination);
 
     /* a hard gate of its own, so silence does not disturb the fades */
     const gate = ctx.createGain();
@@ -113,7 +118,7 @@
     const lead = voice('square');
     const riser = voice('sawtooth');
 
-    nodes = { master, limiter, gate, filter, bed, voices, noise, crackle, band, leadFilter, lead, riser };
+    nodes = { master, ceiling, gate, filter, bed, voices, noise, crackle, band, leadFilter, lead, riser };
   };
 
   const hit = (power = 1) => {
@@ -176,6 +181,129 @@
     });
   };
 
+  /* what each voice is made of. tone: a falling oscillator. noise: a burst
+     through a filter. stack: several pitches at once. fm: one sine bending another */
+  const VOICES = {
+    kick: { tone: ['sine', 165, 46, 0.32], noise: ['highpass', 3000, 0.02, 0.25], level: 0.95 },
+    snare: { tone: ['triangle', 230, 160, 0.12], noise: ['highpass', 1500, 0.17, 0.6], level: 0.5 },
+    hat: { noise: ['highpass', 7600, 0.05, 0.6], level: 0.32 },
+    tick: { noise: ['bandpass', 5200, 0.018, 1.4], level: 0.4 },
+    808: { tone: ['sine', 130, 42, 0.95], level: 0.95 },
+    'fm m7': { stack: [0, 3, 7, 10], fm: [2, 2.6], hz: 220, len: 1.0, level: 0.17 },
+    zap: { tone: ['sawtooth', 2400, 70, 0.2], level: 0.3 },
+    clang: { stack: [0, 5.7, 11.4], fm: [1.41, 5], hz: 340, len: 0.42, level: 0.22 },
+    shard: { noise: ['bandpass', 4300, 0.24, 1.5], tone: ['square', 3100, 1700, 0.09], level: 0.3 },
+    drone: { stack: [0, 0.18, 7], hz: 55, len: 1.5, wave: 'sawtooth', cut: 420, level: 0.28 },
+    static: { noise: ['highpass', 900, 0.3, 0.45], level: 0.4 },
+    sub: { tone: ['sine', 62, 49, 0.75], level: 0.95 },
+    rim: { tone: ['square', 1700, 820, 0.03], level: 0.35 },
+    spring: { stack: [0, 0.9, 7.3], fm: [3.7, 6], hz: 190, len: 0.8, level: 0.16 },
+    thump: { tone: ['sine', 95, 34, 0.4], noise: ['lowpass', 500, 0.1, 0.8], level: 0.95 },
+    fold: { stack: [0], fm: [0.5, 11], hz: 130, len: 0.5, level: 0.36 },
+    burst: { noise: ['bandpass', 1900, 0.4, 1.1], level: 0.5 },
+    bass: { stack: [0, 0.08], hz: 55, len: 0.24, wave: 'sawtooth', cut: 620, level: 0.36 },
+    chord: { stack: [0, 3, 7, 10], hz: 220, len: 1.15, fm: [1, 1.4], level: 0.17 },
+    stab: { stack: [0, 3, 7], hz: 175, len: 0.16, wave: 'sawtooth', cut: 1900, level: 0.13 },
+    pluck: { stack: [0], hz: 440, len: 0.34, fm: [3, 1.6], level: 0.24 },
+    vox: { stack: [0, 0.12], hz: 220, len: 0.24, wave: 'sawtooth', vowel: true, level: 0.6 },
+    electric: { stack: [0], len: 1.1, fm: [14, 0.5], level: 0.32 },
+    bell: { stack: [0], len: 2.0, fm: [3.5, 4.2], level: 0.26 },
+    brass: { stack: [0, 0.07], len: 0.5, fm: [1, 3.4], level: 0.26 },
+    broken: { stack: [0], len: 0.7, fm: [0.37, 14], level: 0.28 },
+    fmbass: { stack: [-12], len: 0.6, fm: [0.5, 5], level: 0.42 }
+  };
+  const VOWELS = [[730, 1090], [570, 840], [300, 870], [270, 2290], [530, 1840]];
+
+  const sing = ({ voice, hz, power = 1, after = 0, bend = 0, cut }) => {
+    const v = VOICES[voice];
+    if (!v || !on || held || lost || !ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + after;
+    const out = ctx.createGain();
+    out.gain.value = v.level * power;
+    let into = nodes.gate;
+    if (cut !== undefined) { /* a sweep over everything */
+      into = ctx.createBiquadFilter();
+      into.type = 'lowpass';
+      into.Q.value = 6;
+      into.frequency.value = 120 * 90 ** cut;
+      into.connect(nodes.gate);
+    }
+    out.connect(into);
+    const fade = (gain, level, len) => {
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(level, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+    };
+    const run = (node, len) => { node.start(t); node.stop(t + len + 0.03); };
+    if (v.tone) {
+      const [type, high, low, len] = v.tone;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.detune.value = bend;
+      osc.frequency.setValueAtTime(high, t);
+      osc.frequency.exponentialRampToValueAtTime(low, t + Math.min(0.12, len * 0.6));
+      fade(gain, 1, len);
+      osc.connect(gain).connect(out);
+      run(osc, len);
+    }
+    if (v.noise) {
+      const [type, frequency, len, level] = v.noise;
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      source.buffer = nodes.noise;
+      source.playbackRate.value = 2 ** (bend / 1200);
+      filter.type = type;
+      filter.frequency.value = frequency;
+      fade(gain, level, len);
+      source.connect(filter).connect(gain).connect(out);
+      source.start(t, Math.random());
+      source.stop(t + len + 0.03);
+    }
+    if (v.stack) {
+      const len = v.len;
+      const gain = ctx.createGain();
+      fade(gain, 1, len);
+      let last = gain;
+      if (v.cut) {
+        last = ctx.createBiquadFilter();
+        last.type = 'lowpass';
+        last.Q.value = 5;
+        last.frequency.setValueAtTime(v.cut * 3, t);
+        last.frequency.exponentialRampToValueAtTime(v.cut * 0.5, t + len);
+        gain.connect(last);
+      }
+      if (v.vowel) {
+        for (const hertz of VOWELS[Math.floor(Math.random() * VOWELS.length)]) {
+          const formant = ctx.createBiquadFilter();
+          formant.type = 'bandpass';
+          formant.Q.value = 9;
+          formant.frequency.value = hertz;
+          gain.connect(formant).connect(out);
+        }
+      } else last.connect(out);
+      for (const up of v.stack) {
+        const osc = ctx.createOscillator();
+        const pitch = (hz || v.hz || 220) * 2 ** (up / 12);
+        osc.type = v.wave || 'sine';
+        osc.frequency.value = pitch;
+        osc.detune.value = bend;
+        osc.connect(gain);
+        run(osc, len);
+        if (!v.fm) continue;
+        const [ratio, depth] = v.fm;
+        const mod = ctx.createOscillator();
+        const amount = ctx.createGain();
+        mod.frequency.value = pitch * ratio;
+        amount.gain.setValueAtTime(pitch * depth, t);
+        amount.gain.exponentialRampToValueAtTime(pitch * depth * 0.08 + 0.01, t + len * 0.8);
+        mod.connect(amount).connect(osc.frequency);
+        run(mod, len);
+      }
+    }
+  };
+
   const splashOpen = () => document.documentElement.classList.contains('splash-lock');
 
   const follow = () => {
@@ -193,7 +321,7 @@
 
     const note = Math.floor(Math.min(0.999, Math.max(0, play.x)) * 13);
     nodes.lead.osc.frequency.setTargetAtTime(root * SCALE[note % 5] * 2 ** Math.floor(note / 5), t, 0.012);
-    nodes.lead.gain.gain.setTargetAtTime(play.level * 0.16, t, play.level > 0.05 ? 0.02 : 0.12);
+    nodes.lead.gain.gain.setTargetAtTime(play.keyed ? 0 : play.level * 0.16, t, play.level > 0.05 ? 0.02 : 0.12);
     nodes.riser.osc.frequency.setTargetAtTime(root * 0.5 * 2 ** (play.charge * 4), t, 0.03);
     nodes.riser.gain.gain.setTargetAtTime(play.charge * 0.2, t, play.charge ? 0.05 : 0.015);
     nodes.leadFilter.frequency.setTargetAtTime(500 + (1 - play.y) * 2600 + play.charge * 3000, t, 0.04);
@@ -263,6 +391,7 @@
 
   buttons.forEach((b) => b.addEventListener('click', () => set(!on)));
   window.addEventListener('sarin:hit', (e) => hit(e.detail.power));
+  window.addEventListener('sarin:note', (e) => sing(e.detail));
   window.addEventListener('sarin:beat', (e) => beat(e.detail.power));
   window.addEventListener('sarin:energy', (e) => { energy = e.detail; });
   window.addEventListener('sarin:play', (e) => { play = e.detail; });
@@ -274,7 +403,7 @@
   const tracks = () => {
     if (!on || !ctx || ctx.state !== 'running') return [];
     const out = ctx.createMediaStreamDestination();
-    nodes.limiter.connect(out);
+    nodes.ceiling.connect(out);
     return out.stream.getAudioTracks();
   };
 

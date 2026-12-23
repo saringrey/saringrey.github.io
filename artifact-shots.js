@@ -4,6 +4,8 @@
      cyberdeck  scanned laptop    (greyOS, assets/descent/cyberdeck.mesh.gz)
      eye        mechanical optic  (greyVISION)
      prism      three glass panes (SarinSpot)
+   The splash also stages the crystal tops: assets/tops/*.mesh.gz, made from the
+   print files.
    The hardware forms are built here from boxes and arcs in the same SGM1
    vertex layout as the scanned cyberdeck, so one shader draws all of them.
 
@@ -153,6 +155,8 @@
     }),
     cyberdeck: () => loadMesh('assets/descent/cyberdeck.mesh.gz')
   };
+  const TOPS = ['cathedral', 'bloom', 'relic', 'moonstone', 'crescent'];
+  TOPS.forEach((name) => { builders[name] = () => loadMesh(`assets/tops/${name}.mesh.gz`); });
 
   async function loadMesh(url) {
     const response = await fetch(url);
@@ -192,6 +196,10 @@
       { mesh: 'chip', x: -1.0, y: 0.85, z: -0.8, size: 0.4, yaw: -0.27, pitch: -0.36, roll: 0.28, orbit: 0.35 }
     ] }
   };
+
+  TOPS.forEach((name) => {
+    scenes[name] = { accent: '--violet', distance: 3.7, poses: [{ mesh: name, y: 0.2, size: 0.98, yaw: 0.4, pitch: 0.16, roll: -0.05, spin: 0.2 }] };
+  });
 
   /* ---------------- GL ---------------- */
 
