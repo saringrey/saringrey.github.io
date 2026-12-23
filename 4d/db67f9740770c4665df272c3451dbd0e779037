@@ -1,0 +1,55 @@
+play.js
+  s_36acc4f333bb42::t_6a88437d2974f6 12
+play/README.md
+  s_36acc4f333bb42::t_9cd14ba6442f01 9,28
+play/cheetah-peach/assets/index-BIdsPr19.css
+  s_36acc4f333bb42::t_796d8a53e75b12 1
+play/cheetah-peach/assets/index-gOjktyiz.js
+  s_36acc4f333bb42::t_c9ef129797d31e 1
+play/cheetah-peach/assets/scenes-Bu-_8F47.js
+  s_36acc4f333bb42::t_df67dd364f09b5 1
+play/cheetah-peach/assets/scenes-ClL_DVcj.js
+  s_36acc4f333bb42::t_d558b6122d546d 1,16,34,120-121,123,125,141,156,191,198,204,219,228,248,260,273,302,347,374
+play/cheetah-peach/assets/scenes-DCd1d_tz.js
+  s_36acc4f333bb42::t_231b435471c9dc 1,124
+play/cheetah-peach/assets/scenes-cabin-DkSbIGdi.js
+  s_36acc4f333bb42::t_a3251e522f1aec 1,25,116,151
+play/cheetah-peach/assets/scenes-town-Bze-AafN.js
+  s_36acc4f333bb42::t_ebc0fdeb192b92 1,580-588,592-594,596,599-609,613,615-618,620,622,624,626,629,631,633,635-636,640-642,644-645,647,649,652,654,661,664-665,667,712,774,844,902
+play/cheetah-peach/assets/scenes-wPRV4dXy.js
+  s_36acc4f333bb42::t_126388ce1a8a15 1,71,98
+play/cheetah-peach/assets/systems-BAXOdgfD.js
+  s_36acc4f333bb42::t_64e86163e4869e 1
+play/cheetah-peach/assets/systems-CtPjNgsq.js
+  s_36acc4f333bb42::t_22964c67565dea 1
+play/cheetah-peach/assets/systems-DStQIBi0.js
+  s_36acc4f333bb42::t_d7fb842c6bde52 1
+play/cheetah-peach/assets/systems-Dw82_8jk.js
+  s_36acc4f333bb42::t_e42eee0ef691a6 1
+play/cheetah-peach/assets/systems-DxYEjb7m.js
+  s_36acc4f333bb42::t_de545f9b80da5c 1,6,60-62,64,68,184-186,188,205
+play/cheetah-peach/assets/systems-jbGnhRsX.js
+  s_36acc4f333bb42::t_63fac7cc603a24 1,431,433,506,540
+play/cheetah-peach/index.html
+  s_36acc4f333bb42::t_0fd8e88aa53690 9,16-17,19-29
+play/cheetah-peach/sketchbook/manifest.json
+  s_36acc4f333bb42::t_6e00d9c126d988 2-10
+play/patches/cheetah-peach.patch
+  s_36acc4f333bb42::t_ff01cc88e2fc00 47,50-51,54-59,63,72-80,82,98-100,104,116,120-121,125,129-130,134,138-139,147-148,161-165,169-170,173,175,184,188,201,238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ddb67f9740770c4665df272c3451dbd0e779037",
+  "prompts": {},
+  "sessions": {
+    "s_36acc4f333bb42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8d872f6-fd85-45b8-bf0d-5b9dc13f48e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
