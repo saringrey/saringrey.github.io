@@ -1,0 +1,47 @@
+showcase.css
+  s_90d21c8f4d7238::t_9a5859e9910d52 650-651,754-759
+  s_90d21c8f4d7238::t_1695f4b7e3b34d 644,652-661,663,774-775
+  s_90d21c8f4d7238::t_51fc8c0535c187 30,134,567,635-643,645-649,662,664-728,730-742,746-749,751-753,760-773,776-831
+index.html
+  s_90d21c8f4d7238::t_9a5859e9910d52 37,229,259,281,289,297,305,313,321,561-563,867
+docs/03-scroll-and-motion.md
+  s_90d21c8f4d7238::t_9a5859e9910d52 1-27
+.trail/learnings/2026-12-23-keep-projected-headings-from-blocking-taps-grey.md
+  s_a7bf259a468967::t_77e4181305fe6d 1-22
+artifact-shots.js
+  s_a7bf259a468967::t_765f9eedc9a46f 22
+play/README.md
+  s_a7bf259a468967::t_8c2d0bcb2a39a1 25-26
+play/cheetah-peach/assets/systems-D0Zp3y1-.js
+  s_a7bf259a468967::t_ac8b3a0859b6c7 1
+play/patches/cheetah-peach.patch
+  s_a7bf259a468967::t_9f8fa5f041a145 192,221
+signal-descent.js
+  s_a7bf259a468967::t_b9882b89162976 22,978-979
+terminal.js
+  s_a7bf259a468967::t_3f33ce2cd93930 86,122-129,133-135,140-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bf27511433b712f236c3b70a79b630cfbb80a1bb",
+  "prompts": {},
+  "sessions": {
+    "s_90d21c8f4d7238": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1bd-ef5c-7f92-985e-68f31a59022d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    },
+    "s_a7bf259a468967": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1c1-d1c7-7903-a670-2d60eb3bfb4a",
+        "model": "unknown"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
