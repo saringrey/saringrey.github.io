@@ -1,0 +1,21 @@
+index.html
+  s_36acc4f333bb42::t_9e0e18379c2686 818,833,849,851,856,858,877
+main.js
+  s_36acc4f333bb42::t_a2475e414ff861 1109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e135bc11c7aec9d20ac54d7e60ee394320812b5d",
+  "prompts": {},
+  "sessions": {
+    "s_36acc4f333bb42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8d872f6-fd85-45b8-bf0d-5b9dc13f48e4",
+        "model": "unknown"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
