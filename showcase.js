@@ -284,15 +284,21 @@
     words.forEach((text, wi) => {
       const y = mid + (tall ? (wi ? size * 0.72 : -size * 0.72) : 0);
       const width = pen.measureText(text).width;
-      let x = tall ? (W - width) / 2 : wi ? (W + gap) / 2 : (W - gap) / 2 - width;
-      for (const ch of text) {
-        const w = pen.measureText(ch).width;
-        letters.push({ ch, x: x + w / 2, y });
-        x += w;
+      /* prefix widths keep the shaped string's kerning and tracking */
+      const origin = tall ? (W - width) / 2 : wi ? (W + gap) / 2 : (W - gap) / 2 - width;
+      for (let i = 0; i < text.length; i++) {
+        const left = pen.measureText(text.slice(0, i)).width;
+        const right = pen.measureText(text.slice(0, i + 1)).width;
+        letters.push({ ch: text[i], left: origin + left, y, w: right - left });
       }
     });
-    if ('letterSpacing' in pen) pen.letterSpacing = '0px';
     return { tall, size, mid, gap, letters };
+  };
+  /* the settled name leans with the pointer; the print has to start and end there */
+  const nameLean = () => {
+    if (!muse) return { x: -lean.x * 9 * scale, y: -lean.y * 5 * scale };
+    const k = H / 900;
+    return { x: -lean.x * 9 * k, y: -lean.y * 5 * k };
   };
   const nameplate = (pen) => {
     const { tall, size, mid, gap } = nameMetrics(pen);
@@ -360,15 +366,19 @@
     }
     if (alpha < 0.03) return;
     const { size, letters } = nameMetrics(pen);
+    const shift = nameLean();
     const cx = W / 2;
     const cy = H * MIDDLE();
     pen.save();
-    pen.textAlign = 'center';
+    pen.textAlign = 'left';
     pen.textBaseline = 'alphabetic';
     pen.font = `400 ${Math.max(8, size * scale)}px ${serif}`;
+    if ('letterSpacing' in pen) pen.letterSpacing = '0px';
     letters.forEach((letter, i) => {
-      const x = letter.x + (cx - letter.x) * pull;
-      const y = letter.y + (cy + size * 0.18 - letter.y) * pull;
+      const homeX = letter.left + shift.x;
+      const homeY = letter.y + shift.y;
+      const x = homeX + (cx - letter.w * scale / 2 - homeX) * pull;
+      const y = homeY + (cy + size * 0.18 - homeY) * pull;
       const fringe = split * (8 + i * 1.4) * scale;
       pen.globalAlpha = alpha * 0.5;
       pen.fillStyle = '#ff4a9e';
@@ -626,7 +636,8 @@
       const atHome = !flying() && a === 0;
       if (atHome) {
         if (!openedAt) openedAt = performance.now();
-        if (print?.wait) {
+        if (swap) endPrint();
+        else if (print?.wait) {
           print.wait = false;
           print.started = performance.now();
           paintLayers();
@@ -1300,6 +1311,7 @@
       modelOf(0);
       if (reduced) return;
       /* the last one breaks up and this one comes through the name */
+      endPrint();
       burst(W / 2, H * MIDDLE(), 1.5, 0.4);
       swap = { alone: hushed };
       heldOpen = true;
