@@ -80,7 +80,7 @@ html[data-motion="full"] .shots__shot:hover::after {
   --spec-break: 0;
   min-height: 220px;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   background:
     radial-gradient(circle at 50% 44%, color-mix(in oklab, var(--violet) 16%, transparent), transparent 62%),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),

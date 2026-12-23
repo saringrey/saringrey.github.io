@@ -222,7 +222,7 @@
   </section>
 
   <!-- ══════════ INTERLUDE — one word fills the frame ══════════ -->
-  <section class="zoom" id="interlude" aria-label="an image is only a temporary agreement between bytes">
+  <section class="zoom" id="interlude" tabindex="-1" aria-label="an image is only a temporary agreement between bytes">
     <div class="zoom__stage">
       <div class="zoom__media" aria-hidden="true">
         <img src="assets/06-night.webp" width="1280" height="720" loading="lazy" alt="" />
@@ -252,7 +252,7 @@
     </div>
   </section>
 
-  <section class="descent" id="signal-descent" aria-labelledby="descent-title">
+  <section class="descent" id="signal-descent" tabindex="-1" aria-labelledby="descent-title">
     <div class="descent__transcript">
       <h2 id="descent-title">Signal descent</h2>
       <p>Acquiring signal — the valley is live code.</p>
@@ -274,6 +274,7 @@ rarely (striate 20) $ ...
     <div class="index" id="work-index" data-frag>
       <a class="index__row" href="#puff-wire" data-preview="assets/projects/puff-wire.webp" data-label="puff.wire">
         <span class="index__num">01</span>
+        <img class="index__thumb" src="assets/projects/puff-wire.webp" width="60" height="36" loading="lazy" decoding="async" alt="" />
         <span class="index__title">puff<span class="lt">.wire</span></span>
         <span class="index__desc">bluetooth device studio</span>
         <span class="index__year">2026</span>
@@ -281,6 +282,7 @@ rarely (striate 20) $ ...
       </a>
       <a class="index__row" href="#sarinswarm" data-preview="assets/07-swarm.webp" data-label="SarinSwarm">
         <span class="index__num">02</span>
+        <img class="index__thumb" src="assets/07-swarm.webp" width="60" height="36" loading="lazy" decoding="async" alt="" />
         <span class="index__title">Sarin<span class="lt">Swarm</span></span>
         <span class="index__desc">agentic swarm engine</span>
         <span class="index__year">2026</span>
@@ -288,6 +290,7 @@ rarely (striate 20) $ ...
       </a>
       <a class="index__row" href="#greyos" data-preview="assets/08-greyos.webp" data-label="greyOS">
         <span class="index__num">03</span>
+        <img class="index__thumb" src="assets/08-greyos.webp" width="60" height="36" loading="lazy" decoding="async" alt="" />
         <span class="index__title">grey<span class="lt">OS</span></span>
         <span class="index__desc">offensive operating system</span>
         <span class="index__year">2024</span>
@@ -295,6 +298,7 @@ rarely (striate 20) $ ...
       </a>
       <a class="index__row" href="#greyvision" data-preview="assets/09-vision.webp" data-label="greyVISION">
         <span class="index__num">04</span>
+        <img class="index__thumb" src="assets/09-vision.webp" width="60" height="36" loading="lazy" decoding="async" alt="" />
         <span class="index__title">grey<span class="lt">VISION</span></span>
         <span class="index__desc">iOS visual engine</span>
         <span class="index__year">2025</span>
@@ -302,6 +306,7 @@ rarely (striate 20) $ ...
       </a>
       <a class="index__row" href="#mari" data-preview="assets/projects/mari.webp" data-label="Mari">
         <span class="index__num">05</span>
+        <img class="index__thumb" src="assets/projects/mari.webp" width="60" height="36" loading="lazy" decoding="async" alt="" />
         <span class="index__title">Mari</span>
         <span class="index__desc">native macOS workspace</span>
         <span class="index__year">2026</span>
@@ -309,6 +314,7 @@ rarely (striate 20) $ ...
       </a>
       <a class="index__row" href="#sarinspot" data-preview="assets/projects/sarinspot.webp" data-label="SarinSpot">
         <span class="index__num">06</span>
+        <img class="index__thumb" src="assets/projects/sarinspot.webp" width="60" height="36" loading="lazy" decoding="async" alt="" />
         <span class="index__title">Sarin<span class="lt">Spot</span></span>
         <span class="index__desc">spotify theme + visualizer</span>
         <span class="index__year">2026</span>
@@ -576,9 +582,9 @@ rarely (striate 20) $ ...
       </div>
 
       <div class="stats reveal tilt" data-tilt="0.6" data-frag>
-        <div class="stat"><span class="stat__n" data-count="3" data-suffix="×">0×</span><span class="stat__l">faster boot &amp; launch</span></div>
-        <div class="stat"><span class="stat__n" data-count="100" data-suffix="+">0+</span><span class="stat__l">curated tools</span></div>
-        <div class="stat"><span class="stat__n" data-count="1" data-prefix="~" data-suffix="s">0s</span><span class="stat__l">shell ready, warm cache</span></div>
+        <div class="stat"><span class="stat__n" data-count="3" data-suffix="×">3×</span><span class="stat__l">faster boot &amp; launch</span></div>
+        <div class="stat"><span class="stat__n" data-count="100" data-suffix="+">100+</span><span class="stat__l">curated tools</span></div>
+        <div class="stat"><span class="stat__n" data-count="1" data-prefix="~" data-suffix="s">~1s</span><span class="stat__l">shell ready, warm cache</span></div>
         <div class="stat"><span class="stat__n">0</span><span class="stat__l">services on the boot path</span></div>
       </div>
     </article>
@@ -881,6 +887,7 @@ rarely (striate 20) $ ...
     <span>© sarin grey 2026</span>
     <span>hand-written, half-broken</span>
     <span>chicago · 41.8781n</span>
+    <button type="button" data-motion-toggle hidden>pause motion</button>
     <button type="button" data-splash-open="cyberdeck">open the splash</button>
     <a href="#top">back to signal ↑</a>
   </div>

@@ -1,0 +1,26 @@
+# Scroll and motion
+
+Serve the repository root with a static HTTP server. The page has no build step.
+
+## Input and layout
+
+- The opening keeps its 0.85 second arrival and 1.25 second flights. The six featured stops follow home. The project list also works with arrow keys, Enter and Escape.
+- A quick vertical flick on the opening canvas changes stops. Horizontal strokes turn or tear the artwork. The two button strips scroll horizontally on their own. After entry, the page uses native scrolling.
+- In short landscape windows, `--boot-tools-width` in `showcase.css` sets the width of the control column. When browser bars reduce the height to 305 CSS pixels or less, the description sits over the lower edge of the art. `showcase.js` measures the canvas and deck when they resize.
+- At widths up to 860 CSS pixels or when any pointer is coarse, the six Artifacts links contain inline thumbnails. Keep the media query in `styles.css` and `compactLayout` in `main.js` aligned. A trackpad can coexist with touch. A wide desktop with a mouse keeps its floating preview.
+- Each row has one anchor and a decorative image with fixed dimensions. Activation updates the fragment and transfers focus to the case. Narrow windows stack each image and description. Above 740 CSS pixels the case columns sit side by side.
+- Horizontal drags turn specimens and smear images. A sideways swipe in the screenshot viewer changes frames. Vertical panning and pinch zoom remain native. The terminal listens to visual viewport changes only while open so the input stays above the software keyboard.
+
+## Motion preference
+
+`main.js` combines the operating system's reduced motion preference with the manual choice in `localStorage['portfolio.motion']`. System reduction takes precedence. The footer button sends `portfolio:motion-toggle` and remembers a manual pause across page loads.
+
+Read `document.documentElement.dataset.motion` at startup. Its values are `full` and `reduced`. Listen for `portfolio:motion` on `window` and read `event.detail.reduced` when it changes. The opening jumps directly between stops in reduced mode. The interlude becomes normal text, Signal Descent shows its transcript, and the specimens render on demand. Audio still requires a user gesture.
+
+## Regression checks
+
+1. Try the opening at 320 × 568, 390 × 844 and 568 × 246. Rotate mid-project and check the current stop, tools, All projects and Enter.
+2. At 768 × 1024, 1024 × 768 and in a narrow split window, switch between touch, a pointer and the keyboard. Check both the clock and sound control. Tap a thumbnail, title or arrow and confirm the same case receives focus.
+3. Scroll over an image, then drag it sideways. Pinch in the viewer. Try the terminal with a reduced viewport height and both embedded apps in landscape.
+4. Reach the footer with motion on. Test both motion states and reload. The clip on `.tx` keeps projected words from intercepting controls in later chapters.
+5. Check native links and counters with JavaScript disabled, posters without WebGL, and hover previews with a desktop mouse.
