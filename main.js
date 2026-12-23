@@ -1083,7 +1083,14 @@
       wrap.addEventListener('pointerenter', () => { wrapRect = null; }, { passive: true });
       wrap.addEventListener('pointermove', aim, { passive: true });
       wrap.addEventListener('pointerdown', aim, { passive: true });
-      wrap.addEventListener('pointerleave', () => { target = 0; wrapRect = null; }, { passive: true });
+      wrap.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') lastMove = performance.now();
+      }, { passive: true });
+      wrap.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+        target = 0;
+        wrapRect = null;
+      }, { passive: true });
       wrap.addEventListener('pointercancel', () => { target = 0; wrapRect = null; }, { passive: true });
       window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
@@ -1094,7 +1101,19 @@
       const dt = lastAt ? Math.min(64, t - lastAt) : 16.7;
       lastAt = t;
 
-      if (t - lastMove > 1400) target = 0;
+      /* phones and other hoverless pointers never rest a cursor on the canvas,
+         so the piece runs its own pass until a tap or drag takes over */
+      if (!hover.matches && !reduce) {
+        const idle = t - lastMove > 1400;
+        if (idle) {
+          const time = t * 0.001;
+          localX = 0.5 + Math.sin(time * 0.7) * 0.34;
+          localY = 0.5 + Math.cos(time * 0.52) * 0.28;
+          target = 1;
+        }
+      } else if (t - lastMove > 1400) {
+        target = 0;
+      }
       energy += (target - energy) * ease(0.93, dt);
 
       const e = still ? 0.12 : energy;
@@ -1165,6 +1184,18 @@
     img.src = 'assets/04-heart.webp';
     animateCanvas(mosh, (now) => render(now, false));
     window.addEventListener('portfolio:motion', () => { if (reduce) render(performance.now(), true); });
+  }
+
+  const clips = $$('video.case__clip');
+  const syncClips = () => {
+    clips.forEach((clip) => {
+      if (reduce) clip.pause();
+      else clip.play().catch(() => {});
+    });
+  };
+  if (clips.length) {
+    syncClips();
+    window.addEventListener('portfolio:motion', syncClips);
   }
 
   /* ---------------- counters ---------------- */

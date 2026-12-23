@@ -1107,6 +1107,12 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
   letter-spacing: 0.04em;
   color: rgba(236, 231, 221, 0.74);
 }
+.case__note a {
+  color: var(--bone);
+  text-decoration: none;
+  border-bottom: 1px solid var(--violet);
+}
+.case__note a:hover { color: var(--violet); }
 .play-row {
   margin-top: clamp(80px, 12vw, 160px);
   padding-top: clamp(28px, 4vw, 48px);
@@ -1138,6 +1144,21 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
   border-bottom: 1px solid var(--violet);
 }
 .case__repo a:hover { color: var(--violet); }
+.case__repo--clip {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.case__clip {
+  display: block;
+  width: 92px;
+  height: auto;
+  aspect-ratio: 540 / 1174;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: #08080c;
+}
 
 .case__kicker {
   margin: 0;
