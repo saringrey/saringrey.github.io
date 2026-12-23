@@ -1159,6 +1159,10 @@ html[data-motion="full"] [data-frag] > *.is-lit { transition: none; }
   border: 1px solid var(--line);
   background: #08080c;
 }
+.case__clip--wide {
+  width: min(280px, 100%);
+  aspect-ratio: 960 / 600;
+}
 
 .case__kicker {
   margin: 0;
