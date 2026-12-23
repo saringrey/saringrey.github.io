@@ -973,6 +973,20 @@
     });
   });
 
+  /* ---------------- copy the address ---------------- */
+  $$('[data-copy]').forEach((button) => {
+    if (!navigator.clipboard) { button.remove(); return; }
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        button.textContent = 'copied';
+      } catch {
+        button.textContent = 'can’t copy, select it instead';
+      }
+      window.setTimeout(() => { button.textContent = 'copy'; }, 2400);
+    });
+  });
+
   root.dataset.motion = reduce ? 'reduced' : 'full';
   onScroll();
   if (!reduce) window.requestAnimationFrame(frame);
