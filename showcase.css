@@ -27,7 +27,7 @@ html.splash-lock body { overflow: hidden; }
   width: 100%;
   height: 100%;
   display: none;
-  touch-action: none;
+  touch-action: pinch-zoom;
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
@@ -131,7 +131,7 @@ html.splash-lock body { overflow: hidden; }
 .boot__signal { margin: 0; font: 14px/1 var(--mono); color: rgba(236, 231, 221, 0.68); text-align: right; }
 .boot__signal b { display: inline-block; min-width: 4ch; font-weight: 400; color: var(--acid); }
 .boot__acts [data-on] { color: var(--acid); }
-@media (prefers-reduced-motion: reduce) { .boot__signal { visibility: hidden; } }
+html[data-motion="reduced"] .boot__signal { visibility: hidden; }
 .boot__acts { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 /* a project's own buttons */
 .boot__kit {
@@ -564,6 +564,7 @@ html.has-cursor dialog button { cursor: pointer; }
 .viewer { max-width: min(94vw, 1600px); max-height: 94dvh; }
 .viewer__img {
   display: block;
+  touch-action: pan-y pinch-zoom;
   width: auto;
   height: auto;
   max-width: 100%;
@@ -631,41 +632,201 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
 }
 
 /* ---------- small screens ---------- */
-@media (max-width: 860px) {
-  .boot__bio { font-size: 17px; }
-  .boot__deck { gap: 14px; padding-top: 60px; }
-  .boot__break { gap: 2px 16px; }
-  .boot__way,
-  .boot__acts { grid-column: 1 / -1; }
-  .boot__kit { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad) 48px; gap: 8px 14px; }
-  .boot__way { gap: 18px; margin-top: 8px; }
-  .boot__way [data-splash-act] { padding: 0 14px; font-size: 13px; }
-  .boot__rail { gap: 18px; margin: 0; padding-inline: 0 40px; mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
-  .boot__acts { gap: 0 18px; }
-  .boot__rail button,
-  .boot__acts button,
-  .boot__photo { font-size: 13px; }
-  .boot__doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .boot__doors button { min-height: 66px; padding: 10px 14px; }
-  .boot__doors b,
-  .boot__doors .boot__enter { font-size: 20px; }
-  .boot__doors span { font-size: 12px; }
-  .runner__bar { gap: 14px; }
-  .viewer__bar { flex-wrap: wrap; }
-  .viewer__cap { flex-basis: 100%; }
+/* The canvas measures its own grid area. Reserve the deck first so changing
+   projects or rotating the screen never puts the subject behind a control. */
+@media (max-width: 1150px), (max-height: 560px), (any-pointer: coarse) {
+  .boot {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .boot__top {
+    grid-area: 1 / 1;
+    padding-block: max(4px, env(safe-area-inset-top)) 4px;
+    background: linear-gradient(var(--void), #07070acf 68%, transparent);
+  }
+  .boot__line { font-size: 16px; line-height: 1.15; }
+  .boot__bio { inset-block-start: 52px; font-size: clamp(15px, 2vw, 18px); }
+  /* WebKit resolves a percentage height here against the whole splash.
+     Stretch to the grid edges and bleed just under the deck's fade. */
+  .boot__stage {
+    position: relative;
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    margin-bottom: -44px;
+  }
+  .boot__line--title { grid-area: 2 / 1; }
+  .boot__deck {
+    grid-area: 3 / 1;
+    min-width: 0;
+    max-height: calc(100dvh - 140px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 16px var(--pad) max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, #07070ad9 20px, var(--void) 44px);
+  }
+  .boot__break {
+    min-width: 0;
+    grid-auto-rows: max-content;
+    gap: 5px 14px;
+    align-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    padding-top: 4px;
+  }
+  .boot__say { gap: 3px 12px; line-height: 1.15; }
+  .boot__hint { font-size: 16px; }
+  .boot__name { font-size: 23px; }
+  .boot__signal { font-size: 11px; }
+  .boot__kit { gap: 12px; }
+  .boot__set button, .boot__out { min-height: 44px; font-size: 12px; }
+  .boot__set button { min-width: 44px; padding-inline: 13px; }
+  .boot__way { gap: 10px; }
+  .boot__way [data-splash-act] { padding-inline: 12px; font-size: 12px; }
+  .boot__rail {
+    gap: 12px;
+    margin: 0;
+    padding-inline: 0 30px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .boot__acts { flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+  .boot__rail button, .boot__acts button, .boot__photo {
+    justify-content: center;
+    min-width: 44px;
+    font-size: 12px;
+  }
+  .boot__doors button { min-height: 60px; padding: 8px 12px; gap: 3px; }
+  .boot__doors b, .boot__doors .boot__enter { font-size: 19px; }
+  .boot__doors span { font-size: 11px; }
+  .boot__index { background: #07070ab8; }
+  .boot__index header { padding-block: max(6px, env(safe-area-inset-top)) 6px; }
+  .boot__index ul { font-size: clamp(26px, 5vw, 56px); gap: 0 0.55em; }
+  .boot__index li button { min-height: 44px; }
+  .boot__about { padding-block: 10px max(12px, env(safe-area-inset-bottom)); font-size: 16px; }
+  .boot button:focus-visible { outline-offset: -2px; }
+  .boot button:active { filter: brightness(1.35); }
 }
-@media (max-width: 600px) {
-  .boot__bio { inset-block-start: 58px; }
+
+@media (max-width: 900px), (max-height: 520px) {
+  .boot__way, .boot__acts { grid-column: 1 / -1; }
+  .boot__acts { gap: 0; }
+  .boot__acts > * { flex: 1; }
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+  .boot__deck { gap: 2px; }
+  .boot__break { gap: 2px 8px; }
+  .boot__name { font-size: 20px; }
+  .boot__hint { font-size: 14px; }
+  .boot__say { padding-bottom: 6px; gap: 2px 9px; }
+  .boot__signal { font-size: 10px; }
+  .boot__signal b { min-width: 0; }
+  .boot__acts button, .boot__photo { font-size: 11px; }
+  .boot__doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boot__doors button { min-height: 52px; padding: 6px 9px; }
+  .boot__doors b, .boot__doors .boot__enter { font-size: 17px; }
+  .boot__doors span { font-size: 10px; }
+}
+
+@media (max-width: 600px), (max-height: 520px) {
+  /* The two columns meet over the brightest part of the figure on phones. */
+  .boot__bio {
+    inset: 32px 0 auto;
+    padding: 20px var(--pad) 24px;
+    background: linear-gradient(transparent, #07070acc 18px, #07070abe calc(100% - 24px), transparent);
+    font-size: 14px;
+  }
   .boot__bio p { max-width: none; }
   .boot__bio p + p { display: none; } /* the address is also in the portfolio */
 }
-@media (max-height: 560px) {
-  .boot__bio { inset-block-start: 52px; font-size: 15px; }
-  .boot__bio p { max-width: 21em; }
-  .boot__deck { gap: 8px; padding-top: 20px; }
-  .boot__doors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .boot__doors button { min-height: 52px; }
+
+@media (max-height: 520px) {
+  .boot__say { display: block; padding-bottom: 2px; }
+  .boot__name { margin-right: 8px; }
   .boot__doors span { display: none; }
-  .boot__set button,
-  .boot__out { min-height: 44px; }
+  .boot__doors button { min-height: 44px; }
+}
+
+/* Leave the painted name clear when the stage is short. */
+@media (max-width: 600px) and (max-height: 699px), (max-height: 380px) {
+  .boot__bio { inset-block-start: 23px; }
+  .boot__bio p span { display: none; }
+}
+
+@media (max-width: 479px) and (max-height: 520px) {
+  .boot__deck { max-height: calc(100dvh - 120px); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+
+/* Landscape phones keep the stage usable beside the tools. */
+@media (min-width: 480px) and (max-height: 520px) {
+  .boot {
+    --boot-tools-width: clamp(292px, 49vw, 430px);
+    grid-template-columns: minmax(0, 1fr) var(--boot-tools-width);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .boot__top { gap: 6px; padding-inline: 12px; }
+  .boot__bio { grid-area: 1 / 1 / -1 / 2; padding-inline: 12px; }
+  .boot__line { font-size: 14px; }
+  .boot__line--title { font-size: 12vw; }
+  .boot__stage { margin-bottom: 0; }
+  .boot__deck {
+    grid-area: 1 / 2 / 3 / 3;
+    max-height: 100%;
+    align-self: center;
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+    background: var(--void);
+  }
+  .boot__index, .boot__drop { grid-area: 1 / 1 / -1 / -1; }
+}
+
+/* Browser bars can leave less height than the description and five tool rows.
+   Keep the description over the art and leave the controls at full tap size. */
+@media (min-width: 480px) and (max-height: 305px) {
+  .boot__say {
+    position: fixed;
+    inset: auto var(--boot-tools-width) 0 0;
+    padding: 24px 44px max(8px, env(safe-area-inset-bottom)) 12px;
+    background: linear-gradient(transparent, #07070ae6 24px, var(--void));
+    pointer-events: none;
+  }
+  .boot__signal {
+    position: fixed;
+    right: calc(var(--boot-tools-width) + 8px);
+    bottom: max(10px, env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .boot__break { padding-top: 0; }
+}
+
+@media (max-width: 360px), (max-height: 520px) {
+  .boot__signal { font-size: 0; }
+  .boot__signal b { font-size: 11px; }
+  .boot__doors b, .boot__doors .boot__enter { font-size: 15px; }
+  .boot__doors span { font-size: 9px; }
+}
+
+@media (max-width: 860px), (max-height: 520px) {
+  .runner__bar { gap: 10px; padding-inline: 10px; }
+  .runner__bar :is(button, a) { font-size: 12px; }
+  .runner__title { font-size: 16px; min-width: 0; }
+  .pad { gap: 6px; padding-inline: 10px; }
+  .pad__stick { width: min(30vw, 124px); height: auto; aspect-ratio: 1; }
+  .pad__stick i { inset: 28%; }
+  .pad__stick i, .pad__stick span { translate: calc(var(--x) * min(8vw, 36px)) calc(var(--y) * min(8vw, 36px)); }
+  .viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 94vw; }
+  .viewer__img { max-height: 100%; object-fit: contain; align-self: center; }
+  .viewer__bar { flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 5px 10px; }
+  .viewer__cap { flex-basis: 100%; font-size: 11px; }
+  .term__head, .term__log, .term__form { padding-inline: 12px; }
+  .term__form { font-size: 11px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .runner:has(.pad)[open] { grid-template-columns: 20% minmax(0, 1fr) 20%; }
+  .pad__stick { width: min(17vw, 31dvh, 108px); margin: 6px auto; }
+  .pad__keys { gap: 4px; margin: 6px auto; }
+  .runner .pad__keys button { min-height: 44px; }
 }

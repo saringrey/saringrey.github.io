@@ -41,7 +41,7 @@
   if (!canvas) return;
 
   const $ = (s) => splash.querySelector(s);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reduced = document.documentElement.dataset.motion === 'reduced';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const say = (text) => { const el = $('.boot__hint'); if (el.textContent !== text) el.textContent = text; };
   const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
@@ -189,12 +189,19 @@
   let flowBytes;
   const plate = document.createElement('canvas'); /* the clean frame */
   const pen = plate.getContext('2d');
+  const deck = $('.boot__deck');
+  const topBar = $('.boot__top');
+  let artTop = 0;
+  let artBottom = 0;
 
   const sizeStage = () => {
     const cw = canvas.clientWidth;
     const ch = canvas.clientHeight;
     if (!cw || !ch) return false;
     const s = Math.max(0.66, Math.min(window.devicePixelRatio || 1, 1.5, 1920 / Math.max(cw, ch)) * quality);
+    // The controls sit below the stage in portrait and beside it in landscape.
+    artTop = topBar.offsetHeight * s;
+    artBottom = (deck.offsetLeft >= cw - 1 ? ch : Math.min(ch, deck.offsetTop)) * s;
     const w = Math.round(cw * s);
     const h = Math.round(ch * s);
     if (w === W && h === H) return false;
@@ -528,9 +535,8 @@
 
   /* photos and camera keep their own shape, above the controls */
   const fit = (w, h) => {
-    const top = 64 * scale;
-    const foot = ($('.boot__deck').offsetHeight + 24) * scale;
-    const room = { w: W - 32 * scale, h: Math.max(H * 0.3, H - top - foot) };
+    const top = artTop;
+    const room = { w: W - 32 * scale, h: Math.max(1, artBottom - top - 12 * scale) };
     const s = Math.min(room.w / w, room.h / h);
     return {
       x: Math.round((W - w * s) / 2), y: Math.round(top + (room.h - h * s) / 2),
@@ -918,9 +924,9 @@
   const refresh = () => { clean = true; vx?.fill(0); vy?.fill(0); lumaBefore = null; wake(); };
 
   /* ---------------- choosing a subject ---------------- */
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const touch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   const HINT = {
-    home: STOPS.length > 1 ? `Break it. ${touch ? 'Flick up' : 'Scroll'} to see what I’ve built.` : 'Break it. Drag, click, hold.',
+    home: STOPS.length > 1 ? (touch ? 'Drag to tear. Swipe up to explore.' : 'Break it. Scroll to see what I’ve built.') : 'Break it. Drag, tap, hold.',
     photo: 'Wreck it. Nothing is uploaded.',
     camera: 'Move. Nothing is uploaded.'
   };
@@ -1370,6 +1376,8 @@
     if (e.ctrlKey || STOPS.length < 2 || browse !== null) return;
     const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     if (sideways && e.target.closest('.boot__rail, .boot__kit')) return;
+    const controls = e.target.closest('.boot__break');
+    if (!sideways && controls && controls.scrollHeight > controls.clientHeight) return;
     e.preventDefault();
     const d = (sideways ? e.deltaX : e.deltaY) * (e.deltaMode ? 32 : 1);
     const now = e.timeStamp; /* when it happened, not when a busy page got to it */
@@ -1504,9 +1512,12 @@
     if (!still) note(`torn ${Math.round(torn).toLocaleString('en-US')}px`);
     if (e.type !== 'pointerup') return;
     if (still) { blow(x, y, 1 + held * 3); return; }
-    /* a quick flick flies; a slow drag only tears */
-    const along = Math.abs(y - y0) > Math.abs(x - x0) ? y - y0 : x - x0;
-    if (finger && e.timeStamp - began < 330 && Math.abs(along) > 56 * scale) move(-Math.sign(along));
+    // Only a deliberate vertical flick changes stops. Fast horizontal strokes
+    // still turn the model, play the keys or tear the image.
+    const dy = y - y0;
+    if (finger && e.timeStamp - began < 330 && Math.abs(dy) > Math.max(56 * scale, Math.abs(x - x0) * 1.3)) {
+      move(-Math.sign(dy));
+    }
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
@@ -1516,7 +1527,7 @@
     const y0 = H * (0.32 + Math.random() * 0.2);
     let i = 0;
     const go = () => {
-      if (!open || paused || i > 26) return;
+      if (!open || paused || reduced || i > 26) return;
       const x = W * (0.12 + (i / 26) * 0.76);
       smear(x, y0 + Math.sin(i / 4) * H * 0.05, 26 * scale, Math.cos(i / 3) * 9 * scale, 84 * scale);
       i += 1;
@@ -1622,13 +1633,14 @@
   clip.addEventListener('click', () => { if (film) film.stop(); else if (W) record(); });
 
   /* resting on a door melts the stage into what is behind it */
-  if (!reduced && matchMedia('(hover: hover)').matches) {
+  {
     splash.querySelectorAll('[data-peek]').forEach((door) => {
-      const look = async () => {
+      const look = async (e) => {
+        if (reduced || e.pointerType !== 'mouse') return;
         const image = peeks[door.dataset.peek] ||= Object.assign(new Image(), { src: door.dataset.peek });
         door.dataset.looking = '';
         try { await image.decode(); } catch { return; }
-        if (!('looking' in door.dataset) || lost || film) return;
+        if (!('looking' in door.dataset) || reduced || lost || film) return;
         peek = image;
         melt(360);
       };
@@ -1644,6 +1656,19 @@
   }
 
   /* ---------------- life cycle ---------------- */
+  window.addEventListener('portfolio:motion', (event) => {
+    reduced = event.detail.reduced;
+    if (reduced) {
+      intro = ARRIVE;
+      flight.from = flight.to = stop;
+      next = pressed = peek = null;
+      loop = [];
+      charge = thump = 0;
+      lean.x = lean.tx = lean.y = lean.ty = 0;
+      tune();
+    }
+    refresh();
+  });
   window.addEventListener('sarin:splash', (e) => {
     open = e.detail.open;
     if (!open) {
@@ -1674,7 +1699,11 @@
     if (paused) { film?.stop(); worlds?.rest(); peek = null; quiet(); } else { redraw = true; wake(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  new ResizeObserver(() => { if (open && sizeStage()) refresh(); }).observe(canvas);
+  const sizing = new ResizeObserver(() => {
+    if (open && (sizeStage() || subject?.frame)) refresh();
+  });
+  sizing.observe(canvas);
+  sizing.observe(deck);
   canvas.addEventListener('webglcontextlost', () => {
     open = false;
     splash.classList.remove('has-stage');

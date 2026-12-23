@@ -10,7 +10,6 @@
     return el;
   };
   const root = document.documentElement;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const box = make('dialog', 'term');
   box.setAttribute('aria-labelledby', 'term-title');
@@ -84,7 +83,7 @@
       window.sarinPlay.run(id);
     },
     decay: () => {
-      if (still) { print('your system asks for reduced motion, so entropy is off.'); return; }
+      if (root.dataset.motion === 'reduced') { print('motion is paused, so entropy is off.'); return; }
       root.classList.add('is-decaying');
       setTimeout(() => root.classList.remove('is-decaying'), 6000);
       window.dispatchEvent(new CustomEvent('sarin:hit', { detail: { power: 1 } }));
@@ -120,13 +119,28 @@
     input.value = history[cursor] || '';
   });
 
+  // The software keyboard can resize only the visual viewport in iOS Safari.
+  const viewport = window.visualViewport;
+  const fitKeyboard = () => {
+    if (!box.open || !viewport || viewport.scale !== 1) return;
+    box.style.top = `${viewport.offsetTop}px`;
+    box.style.bottom = `${Math.max(0, innerHeight - viewport.height - viewport.offsetTop)}px`;
+    box.style.maxHeight = `${Math.max(0, viewport.height - 16)}px`;
+  };
   const open = () => {
     if (box.open) return;
     box.showModal();
+    fitKeyboard();
+    viewport?.addEventListener('resize', fitKeyboard);
+    viewport?.addEventListener('scroll', fitKeyboard);
     if (!log.childElementCount) print('signal acquired. type help.');
     input.focus();
   };
   close.addEventListener('click', () => box.close());
+  box.addEventListener('close', () => {
+    viewport?.removeEventListener('resize', fitKeyboard);
+    viewport?.removeEventListener('scroll', fitKeyboard);
+  });
   box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
   document.addEventListener('click', (e) => { if (e.target.closest('[data-terminal]')) open(); });
 

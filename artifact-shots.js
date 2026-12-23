@@ -19,7 +19,7 @@
    - Scroll position shatters the model as it enters and leaves the viewport
      (--spec-break on the figure). Drag turns it; a click detonates it.
    - Touch: horizontal drags turn the model, vertical drags scroll the page
-     (touch-action: pan-y). No WebGL2: the poster image stays.
+     (touch-action: pan-y pinch-zoom). No WebGL2: the poster image stays.
    - window.sarinObjects.stage(name) hands the same models to the splash,
      which draws them on its own clock. */
 (() => {

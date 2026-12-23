@@ -105,6 +105,7 @@ html.cfx-on.cfx-fast .fx--scan { opacity: 0.6; }
 
 /* ---------- datamosh canvases over pictures ---------- */
 .cfx-mosh-host { position: relative; }
+html.cfx-on .cfx-mosh-host:not(.zoom__media) { touch-action: pan-y pinch-zoom; }
 .zoom__media.cfx-mosh-host { position: absolute; inset: -10%; }
 .cfx-mosh {
   position: absolute;
@@ -243,7 +244,7 @@ html.cfx-on .cfx-hud { display: flex; }
   50% { translate: 3px 0; }
   100% { translate: 0 0; }
 }
-@media (max-width: 900px), (max-height: 560px) {
+@media (max-width: 1200px), (max-height: 560px) {
   html.cfx-on .nav .cfx-hud { display: none; }
 }
 

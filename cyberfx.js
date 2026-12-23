@@ -460,12 +460,30 @@
     moshes.set(host, m);
     moshIO.observe(host);
     if (host.classList.contains('zoom__media')) return;
-    host.addEventListener('pointermove', (e) => {
-      if (!on || e.pointerType !== 'mouse') return;
-      const r = m.img.getBoundingClientRect();
-      m.brush(e.clientX - r.left, e.clientY - r.top, e.movementX || 0, e.movementY || 0);
+    // Touch movementX/Y can stay at zero. Track the contact until the browser
+    // takes over for a vertical scroll or pinch.
+    let contact = null;
+    host.addEventListener('pointerdown', (e) => {
+      if (on && e.isPrimary && e.pointerType !== 'mouse') contact = e;
     }, { passive: true });
-    host.addEventListener('pointerleave', () => m.leave(), { passive: true });
+    host.addEventListener('pointermove', (e) => {
+      if (!on || (e.pointerType !== 'mouse' && contact?.pointerId !== e.pointerId)) return;
+      const previous = contact?.pointerId === e.pointerId ? contact : null;
+      if (previous) contact = e;
+      const r = m.img.getBoundingClientRect();
+      m.brush(e.clientX - r.left, e.clientY - r.top,
+        previous ? e.clientX - previous.clientX : e.movementX || 0,
+        previous ? e.clientY - previous.clientY : e.movementY || 0);
+    }, { passive: true });
+    const finish = (e) => {
+      if (contact?.pointerId === e.pointerId) contact = null;
+      if (e.isPrimary && m.hover) m.leave();
+    };
+    host.addEventListener('pointerleave', finish, { passive: true });
+    host.addEventListener('pointercancel', finish, { passive: true });
+    host.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse') finish(e);
+    }, { passive: true });
   });
 
   /* ---------------- holo sheen + mint badges ---------------- */
@@ -850,6 +868,13 @@
 
   /* ---------------- click / tap: impact ---------------- */
   const SKIP_HIT = 'input, textarea, select, [contenteditable], dialog, .boot';
+  document.addEventListener('pointerup', (e) => {
+    if (!on || !e.isPrimary || e.pointerType !== 'touch') return;
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest(SKIP_HIT)) return;
+    const label = t.closest(HOVER_SCRAMBLE) || t.closest('.doc__col')?.querySelector('h3');
+    if (label) scramble(label, 420);
+  }, { passive: true });
   document.addEventListener('pointerdown', (e) => {
     if (!on || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const t = e.target instanceof Element ? e.target : null;
