@@ -22,5 +22,6 @@ npx vite build --base=./ --outDir <site>/play/<folder> --emptyOutDir
 
 - `puff-wire`: the "Skip setup" button sat under the opening screen and could not be clicked. It is now on top.
 - `cheetah-peach`: asset paths are relative, so the game runs from a subfolder. The debug bar only renders when
-  `VITE_ENABLE_DEBUG_TOOLS=true`. Sound cues are read as `.mp3`; before building, convert `public/hollow/*.wav`
+  `VITE_ENABLE_DEBUG_TOOLS=true`. The portfolio uses the generated music and ambience, so the list of
+  optional overrides under `audio/` stays empty. Before building, convert the separate `public/hollow/*.wav` cues
   with `ffmpeg -i in.wav -codec:a libmp3lame -q:a 4 out.mp3` and remove the originals.

@@ -187,10 +187,9 @@ index 524b223..e46a889 100644
          if (!live) {
            tex.dispose()
 diff --git a/src/systems/audio/audio.ts b/src/systems/audio/audio.ts
-index 4c15900..9cd59db 100644
 --- a/src/systems/audio/audio.ts
 +++ b/src/systems/audio/audio.ts
-@@ -56,31 +56,31 @@ export interface TrafficPassOptions {
+@@ -56,31 +56,7 @@ export interface TrafficPassOptions {
  
  /** Optional file overrides. Drop a file at the path and it takes over that slot. */
  const FILE_SLOTS: Record<string, string> = {
@@ -219,31 +218,7 @@ index 4c15900..9cd59db 100644
 -  'ambience:transition': '/audio/ambience/transition.mp3',
 -  'ambience:parkingLot': '/audio/ambience/parking-lot.mp3',
 -  'ambience:car': '/audio/ambience/car.mp3',
-+  'music:title': './audio/music/title.mp3',
-+  'music:cottage': './audio/music/cottage.mp3',
-+  'music:town': './audio/music/town.mp3',
-+  'music:stormRoad': './audio/music/storm-road.mp3',
-+  'music:afterRain': './audio/music/after-rain.mp3',
-+  'music:signalDecay': './audio/music/signal-decay.mp3',
-+  'music:forest': './audio/music/forest.mp3',
-+  'music:crossing': './audio/music/crossing.mp3',
-+  'music:mountain': './audio/music/mountain.mp3',
-+  'music:stars': './audio/music/stars.mp3',
-+  'music:transition': './audio/music/transition.mp3',
-+  'music:lot': './audio/music/parking-lot.mp3',
-+  'music:ending': './audio/music/ending.mp3',
-+  'ambience:bedroom': './audio/ambience/bedroom.mp3',
-+  'ambience:cottage': './audio/ambience/cottage.mp3',
-+  'ambience:town': './audio/ambience/town.mp3',
-+  'ambience:stormRoad': './audio/ambience/storm-road.mp3',
-+  'ambience:afterRain': './audio/ambience/after-rain.mp3',
-+  'ambience:signalDecay': './audio/ambience/signal-decay.mp3',
-+  'ambience:forest': './audio/ambience/forest.mp3',
-+  'ambience:water': './audio/ambience/water.mp3',
-+  'ambience:mountain': './audio/ambience/mountain.mp3',
-+  'ambience:transition': './audio/ambience/transition.mp3',
-+  'ambience:parkingLot': './audio/ambience/parking-lot.mp3',
-+  'ambience:car': './audio/ambience/car.mp3',
++  // The portfolio ships the generated score and ambience.
  }
  
  const SEMITONE = Math.pow(2, 1 / 12)
