@@ -5,21 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>sarin grey — code dreamweaver</title>
 <meta name="description" content="Sarin Grey makes software and digital art in Chicago. Selected work includes puff.wire, SarinSwarm, greyOS, greyVISION, Mari, and SarinSpot." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="sarin grey, code dreamweaver" />
+<meta property="og:description" content="Software and digital art you can break. Tear up the splash, play the projects, then read how they were made." />
+<meta property="og:image" content="https://saringrey.github.io/assets/share.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="A rugged laptop in front of the name sarin grey and a violet ink sigil, one side torn into datamoshed blocks." />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#07070a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="signal-polish.css" />
 <link rel="stylesheet" href="signal-descent.css" />
 <link rel="stylesheet" href="cyberfx.css" />
+<link rel="stylesheet" href="artifact-shots.css" />
+<link rel="stylesheet" href="showcase.css" />
 </head>
 <body>
 
 <div class="boot" role="dialog" aria-modal="true" aria-labelledby="splash-title">
-  <div class="boot__inner">
-    <p class="boot__kicker">signal · chicago</p>
-    <h1 class="boot__line--title" id="splash-title">sarin grey</h1>
-    <p class="boot__line">code dreamweaver</p>
-    <button class="boot__enter" type="button">Enter the portfolio</button>
+  <canvas class="boot__stage" aria-hidden="true"></canvas>
+  <p class="boot__drop" aria-hidden="true">let go to break it</p>
+
+  <div class="boot__top">
+    <p class="boot__line">code dreamweaver, chicago</p>
+    <button class="sound" type="button" data-sound aria-pressed="true">sound on</button>
+  </div>
+
+  <h1 class="boot__line--title" id="splash-title">sarin grey</h1>
+
+  <div class="boot__deck">
+    <div class="boot__break">
+      <p class="boot__say" role="status"><b class="boot__name"></b><span class="boot__hint">Break it. Drag, click, hold.</span></p>
+      <p class="boot__signal" aria-hidden="true">signal <b>100%</b></p>
+      <nav class="boot__rail" aria-label="Fly to a project"></nav>
+      <div class="boot__acts">
+        <button type="button" data-splash-act="blast">blast</button>
+        <button type="button" data-splash-act="mend">mend</button>
+        <button type="button" data-splash-act="save">save</button>
+        <button type="button" data-splash-act="clip" aria-label="Record a five second clip">clip</button>
+        <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" aria-label="your photo" />photo</label>
+        <button type="button" data-subject-key="camera" aria-pressed="false">camera</button>
+      </div>
+    </div>
+    <div class="boot__doors">
+      <button type="button" data-home data-play="cheetah-peach" data-peek="assets/peek/cheetah-peach.webp"><b>Cheetah &amp; Peach</b><span>play the game</span></button>
+      <button type="button" data-home data-play="puff-wire" data-peek="assets/peek/puff-wire.webp"><b>puff.wire</b><span>run the app</span></button>
+      <button type="button" data-splash-door="act" hidden><b></b><span></span></button>
+      <button type="button" data-splash-door="next" hidden><b></b><span>fly on</span></button>
+      <button type="button" data-terminal><b>terminal</b><span>type around</span></button>
+      <button class="boot__enter" type="button">Enter the portfolio</button>
+    </div>
   </div>
 </div>
 
@@ -53,6 +90,7 @@
   </nav>
   <div class="nav__meta">
     <span class="nav__live"><span class="dot" aria-hidden="true"></span>signal live</span>
+    <button class="sound" type="button" data-sound aria-pressed="true">sound on</button>
     <span class="nav__clock" id="clock">--:--</span>
   </div>
 </header>
@@ -357,6 +395,57 @@ rarely (striate 20) $ ...
           </div>
         </div>
       </div>
+
+      <div class="shots" data-frag>
+        <figure class="specimen" data-specimen="swarm">
+          <img class="specimen__poster" src="assets/specimen/swarm.webp" width="480" height="360" loading="lazy"
+               alt="3D model: a small drone with a dark body, two side pods and mint status lights." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.01</span> swarm drone ×5 — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/swarm-run.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/swarm-run.webp" width="1600" height="1027" loading="lazy"
+                 alt="SarinSwarm mid-run on the request: add a dark mode toggle and remember the choice. Four task cards: Map the settings screen (scout, completed), Add the dark mode toggle and Remember the choice (builders, running), and Review the change (reviewer, queued until both builders finish)." />
+          </a>
+          <figcaption class="cap"><span>fig.07a</span> delegated run — scout done, two builders running, reviewer queued</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/swarm-brief.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/swarm-brief.webp" width="1600" height="1027" loading="lazy"
+                 alt="The SarinSwarm composer holding a one-line request above four idle Claude Code panes." />
+          </a>
+          <figcaption class="cap"><span>fig.07b</span> the brief — one sentence in</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/swarm-review.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/swarm-review.webp" width="1600" height="1027" loading="lazy"
+                 alt="Later in the same run, three of four tasks done: the builders report the files they changed and their evidence, and the reviewer is reading them back." />
+          </a>
+          <figcaption class="cap"><span>fig.07c</span> review — 3/4 done, reviewer reading the files</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/swarm-compose.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/swarm-compose.webp" width="1600" height="1086" loading="lazy"
+                 alt="New swarm panel expanded: a harness and brief for each of four agents, a separate git branch toggle, and a line reading 12 agent CLIs detected." />
+          </a>
+          <figcaption class="cap"><span>fig.07d</span> compose — harness + brief per agent</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/swarm-themes.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/swarm-themes.webp" width="1600" height="1027" loading="lazy"
+                 alt="SarinSwarm appearance settings: seven theme presets including Forest, Record Red and Moonlight, colour tokens and agent status colours." />
+          </a>
+          <figcaption class="cap"><span>fig.07e</span> settings — moonlight preset</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/swarm-cockpit.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/swarm-cockpit.webp" width="1600" height="1027" loading="lazy"
+                 alt="SarinSwarm cockpit: four live terminal panes showing a git log, file line counts, a directory listing and orchestrator source, with the task activity panel open on the right." />
+          </a>
+          <figcaption class="cap"><span>fig.07f</span> cockpit — four live panes, task activity open</figcaption>
+        </figure>
+      </div>
     </article>
 
     <!-- artifact 03 -->
@@ -402,6 +491,78 @@ rarely (striate 20) $ ...
             </ul>
           </div>
         </div>
+      </div>
+
+      <div class="shots" data-frag>
+        <figure class="specimen" data-specimen="cyberdeck">
+          <img class="specimen__poster" src="assets/specimen/cyberdeck.webp" width="480" height="360" loading="lazy"
+               alt="3D model: an open cyberpunk laptop with a chunky keyboard deck." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.02</span> cyberdeck — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-vm-desktop.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-vm-desktop.webp" width="1380" height="862" loading="lazy"
+                 alt="The live greyOS desktop in UTM: a dithered band of light sweeping across a statue of Athena behind the greyOS wordmark, a violet top bar with workspaces, CPU, RAM, disk, IP, volume and clock, a dock of five named workspaces and a clock widget." />
+          </a>
+          <figcaption class="cap"><span>fig.08a</span> the desktop, live — moonlight wave + clock widget</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-vm-terminal.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-vm-terminal.webp" width="1380" height="862" loading="lazy"
+                 alt="A kitty terminal on the Terminal workspace running fastfetch: Kali Linux 7.2.15 arm64, Hyprland 0.57 on Wayland, JetBrains Mono, a QEMU virtual machine on Apple Silicon at 1280 by 800, 120 Hz." />
+          </a>
+          <figcaption class="cap"><span>fig.08b</span> terminal space — fastfetch in kitty</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-vm-overview.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-vm-overview.webp" width="1380" height="862" loading="lazy"
+                 alt="Workspace overview window with live thumbnails of five spaces: Terminal with the fastfetch window, Web, Files, Music, and Spare with the Settings window." />
+          </a>
+          <figcaption class="cap"><span>fig.08c</span> workspace overview — live thumbnails</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-vm-settings.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-vm-settings.webp" width="1380" height="862" loading="lazy"
+                 alt="greyOS Settings on its System page: this virtual machine, Kali Linux under Hyprland in UTM, memory and storage use, and Open buttons for resource usage, disk manager, session, notifications and desktop recovery." />
+          </a>
+          <figcaption class="cap"><span>fig.08d</span> settings — plain-language system page</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-hub.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-hub.webp" width="820" height="753" loading="lazy"
+                 alt="Quick Settings hub: volume and output, display size, focus timer, workspaces, three scenes named Automatic, Marble Day and Neon Night, and desktop tools." />
+          </a>
+          <figcaption class="cap"><span>fig.08e</span> quick settings hub — scenes + tools</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-listening.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-listening.webp" width="1480" height="925" loading="lazy"
+                 alt="Desktop with a neon line-art statue of Athena on violet, a system-audio spectrum panel and a status bar with CPU, RAM, disk, volume and clock." />
+          </a>
+          <figcaption class="cap"><span>fig.08f</span> listening room — spectrum from the mac</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-grub.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-grub.webp" width="1440" height="900" loading="lazy"
+                 alt="The greyOS GRUB menu: greyOS wordmark at the top, a dithered grey moonlight backdrop, greyOS GNU/Linux selected in a pale bar, and Booting in 4 seconds at the bottom." />
+          </a>
+          <figcaption class="cap"><span>fig.08g</span> boot menu — grub theme</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-ply.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-ply.webp" width="1440" height="900" loading="lazy"
+                 alt="The greyOS Plymouth boot splash: the greyOS wordmark alone in the centre of a black screen." />
+          </a>
+          <figcaption class="cap"><span>fig.08h</span> boot splash — plymouth</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/greyos-greeter.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/greyos-greeter.webp" width="1440" height="900" loading="lazy"
+                 alt="The greyOS sign-in screen: a dithered band of light passing over a statue of Athena, the greyOS wordmark, and a small dark login card for the user grey." />
+          </a>
+          <figcaption class="cap"><span>fig.08i</span> sign-in — moonlight wave, frame 160 of 256</figcaption>
+        </figure>
       </div>
 
       <div class="stats reveal tilt" data-tilt="0.6" data-frag>
@@ -460,6 +621,36 @@ rarely (striate 20) $ ...
             </p>
           </div>
         </div>
+      </div>
+
+      <div class="shots shots--tall" data-frag>
+        <figure class="specimen" data-specimen="eye">
+          <img class="specimen__poster" src="assets/specimen/eye.webp" width="480" height="360" loading="lazy"
+               alt="3D model: a mechanical eye, an iris of steel and blue segments inside a ring." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.03</span> optic — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/vision-fx-cybergrid.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/vision-fx-cybergrid.webp" width="720" height="1280" loading="lazy"
+                 alt="The fig.09 desk frame run through the CYBER GRID effect: magenta and white laser lines converge on a horizon across the room, with audio bars rising behind them." />
+          </a>
+          <figcaption class="cap"><span>fig.09a</span> cyber grid — laser floor, audio bars</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/vision-fx-horizon.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/vision-fx-horizon.webp" width="720" height="1280" loading="lazy"
+                 alt="The same desk frame through EVENT HORIZON: a thick orange and pale blue ring warps the room into a dark centre." />
+          </a>
+          <figcaption class="cap"><span>fig.09b</span> event horizon — recursive warp</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/vision-fx-contour.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/vision-fx-contour.webp" width="720" height="1280" loading="lazy"
+                 alt="The same desk frame through CONTOUR LINES: the room flattened into pale violet with dark ink edges, tracking boxes still on top." />
+          </a>
+          <figcaption class="cap"><span>fig.09c</span> contour lines — ink edges</figcaption>
+        </figure>
       </div>
 
       <div class="pair reveal" data-frag>
@@ -550,6 +741,36 @@ rarely (striate 20) $ ...
           </div>
         </div>
       </div>
+
+      <div class="shots" data-frag>
+        <figure class="specimen" data-specimen="prism">
+          <img class="specimen__poster" src="assets/specimen/prism.webp" width="480" height="360" loading="lazy"
+               alt="3D model: three stacked glass panels in a copper-pinned frame, magenta and violet faces." />
+          <canvas class="specimen__canvas" aria-hidden="true"></canvas>
+          <figcaption class="cap"><span>obj.04</span> three panes — drag to turn, click to shatter</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/spot-theme.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/spot-theme.webp" width="1600" height="1005" loading="lazy"
+                 alt="SarinSpot theme in yellow: a library rail, the murky gloomy playlist with BPM and key columns in the centre pane, a cover pane on the right and the console player." />
+          </a>
+          <figcaption class="cap"><span>fig.12a</span> theme — accent pulled from the cover</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/spot-config.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/spot-config.webp" width="1600" height="1005" loading="lazy"
+                 alt="SarinSpot system config: looks named Terminal, Phosphor, Cyberdeath, Digital Decay, Velvet and Obsidian, with notched corners and notch size controls." />
+          </a>
+          <figcaption class="cap"><span>fig.12b</span> system config — six looks</figcaption>
+        </figure>
+        <figure class="shots__shot tilt" data-tilt="0.3">
+          <a class="shots__link" href="assets/shots/spot-pane-viz.webp" target="_blank" rel="noopener">
+            <img src="assets/shots/spot-pane-viz.webp" width="1600" height="1005" loading="lazy"
+                 alt="The visualizer embedded in the centre pane: blue sparks rising past gothic arches over dark waves." />
+          </a>
+          <figcaption class="cap"><span>fig.12c</span> visualize — milkdrop in the centre pane</figcaption>
+        </figure>
+      </div>
     </article>
   </section>
 
@@ -568,6 +789,7 @@ rarely (striate 20) $ ...
           will lose its argument with itself.
         </p>
         <p class="ph__meta">no webgl / no video / no dependencies<br />2d canvas, 4 buffers, one bad idea</p>
+        <p class="ph__own"><button class="play" type="button" data-splash-open="photo">Break your own photo</button></p>
       </div>
 
       <div class="mosh tilt" data-tilt="0.8" id="mosh-wrap">
@@ -646,6 +868,7 @@ rarely (striate 20) $ ...
     <span>© sarin grey 2026</span>
     <span>hand-written, half-broken</span>
     <span>chicago · 41.8781n</span>
+    <button type="button" data-splash-open="cyberdeck">open the splash</button>
     <a href="#top">back to signal ↑</a>
   </div>
 </footer>
@@ -653,5 +876,11 @@ rarely (striate 20) $ ...
 <script src="main.js" defer></script>
 <script src="signal-descent.js" defer></script>
 <script src="cyberfx.js" defer></script>
+<script src="artifact-shots.js" defer></script>
+<script src="worlds.js" defer></script>
+<script src="sound.js" defer></script>
+<script src="play.js" defer></script>
+<script src="terminal.js" defer></script>
+<script src="showcase.js" defer></script>
 </body>
 </html>

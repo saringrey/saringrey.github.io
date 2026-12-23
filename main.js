@@ -12,23 +12,47 @@
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 
-  /* ---------------- boot / splash ---------------- */
+  /* ---------------- boot / splash ----------------
+     The splash stays in the page after it closes, so [data-splash-open] can
+     bring it back. showcase.js runs what is on it and listens to `sarin:splash`. */
   const boot = $('.boot');
   if (boot) {
-    root.classList.add('splash-lock');
+    const rest = Array.from(document.body.children)
+      .filter((el) => el !== boot && !/^(SCRIPT|DIALOG)$/.test(el.tagName) && !el.matches('.cursor'));
     const enter = $('.boot__enter', boot);
+    let away = 0;
+    let opener = null;
+
+    const setSplash = (open, subject) => {
+      window.clearTimeout(away);
+      root.classList.toggle('splash-lock', open);
+      rest.forEach((el) => { el.inert = open; });
+      if (open) {
+        boot.hidden = false;
+        boot.getBoundingClientRect(); /* start the fade from the hidden state */
+      } else {
+        away = window.setTimeout(() => { boot.hidden = true; }, reduce ? 200 : 900);
+      }
+      boot.classList.toggle('is-out', !open);
+      window.dispatchEvent(new CustomEvent('sarin:splash', { detail: { open, subject } }));
+    };
     const leave = () => {
       if (boot.classList.contains('is-out')) return;
-      boot.classList.add('is-out');
-      root.classList.remove('splash-lock');
-      window.setTimeout(() => boot.remove(), reduce ? 200 : 900);
+      setSplash(false);
+      opener?.focus({ preventScroll: true });
+      opener = null;
     };
-    if (enter) {
-      enter.addEventListener('click', leave);
-      enter.focus({ preventScroll: true });
-    } else {
-      leave();
-    }
+    window.sarinLeaveSplash = leave;
+
+    enter.addEventListener('click', leave);
+    $$('[data-splash-open]').forEach((button) => button.addEventListener('click', () => {
+      opener = button;
+      setSplash(true, button.dataset.splashOpen);
+    }));
+
+    root.classList.add('splash-lock');
+    rest.forEach((el) => { el.inert = true; });
+    enter.focus({ preventScroll: true });
   }
 
   /* ---------------- clock (chicago) ---------------- */
