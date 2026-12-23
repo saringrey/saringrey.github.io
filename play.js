@@ -9,7 +9,7 @@
    desktop layout, so narrow screens show it scaled down instead of cut off. */
 (() => {
   const APPS = {
-    'cheetah-peach': { title: 'The Cheetah & The Peach', note: 'about 13 MB', touch: true },
+    'cheetah-peach': { title: 'The Cheetah & The Peach', note: 'about 32 MB', touch: true },
     'puff-wire': { title: 'puff.wire', note: 'about 2 MB', minWidth: 900 }
   };
   if (!('showModal' in HTMLDialogElement.prototype)) return;

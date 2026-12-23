@@ -44,21 +44,23 @@ index 6c74c24..d8c059c 100644
        (next) => {
          if (gone) return
 diff --git a/src/content/finalMessage.ts b/src/content/finalMessage.ts
-index 826aca3..8a51677 100644
+index 209c1bc..77b5332 100644
 --- a/src/content/finalMessage.ts
 +++ b/src/content/finalMessage.ts
-@@ -38,15 +38,15 @@ export const FINAL_LINE = 'The beginning was waiting for them all along.'
+@@ -43,16 +43,16 @@ export const FINAL_LINE = 'The beginning was waiting for us all along. I love yo
+  * each file exists and silently skips anything missing. Nothing breaks if they are all null.
   */
  export const FINAL_MEDIA = {
-   /** Small keepsake picture, shared with the forest memory. */
--  photograph: '/memories/keepsake.png' as string | null,
-+  photograph: './memories/keepsake.png' as string | null,
-   photographAlt: 'An illustrated keepsake card of a small cheetah sitting beside a peach.',
-   /** The picture shown at the end of the PEARL scene. */
+-  /** e.g. '/memories/us.jpg' — shown as a small photograph after the message. */
+-  photograph: '/memories/cheetahpic.png' as string | null,
++  /** e.g. './memories/us.jpg' — shown as a small photograph after the message. */
++  photograph: './memories/cheetahpic.png' as string | null,
+   photographAlt: 'Cheetah as a child, smiling in a cheetah-print outfit.',
+   /** Romantic couple photograph shown at the end of the JEWEL scene. */
 -  togetherPhotograph: '/memories/together-ending.png' as string | null,
 +  togetherPhotograph: './memories/together-ending.png' as string | null,
    togetherPhotographAlt:
-     'An illustration of Rowan and Wren standing together at dusk beside a white sedan.',
+     'Nick and Mari standing close together at dusk beside their white 2019 Toyota Corolla.',
 -  /** e.g. '/audio/voice/message.mp3' — plays once the message begins. */
 +  /** e.g. './audio/voice/message.mp3' — plays once the message begins. */
    voiceRecording: null as string | null,
@@ -67,8 +69,17 @@ index 826aca3..8a51677 100644
    song: null as string | null,
  }
  
+@@ -96,7 +96,7 @@ export const THE_NOTE = {
+  * Plays once, quietly, as she arrives at the parking-lot spawn.
+  * Set to null to fall back to the generated score.
+  */
+-export const APPROACH_SONG: string | null = '/audio/music/approach.mp3'
++export const APPROACH_SONG: string | null = './audio/music/approach.mp3'
+ 
+ /** How long the two of you sit in silence before the first line appears. Seconds. */
+ export const SILENCE_BEFORE_MESSAGE = 7
 diff --git a/src/content/memories.ts b/src/content/memories.ts
-index e8a1020..faba6ed 100644
+index 6409925..b038293 100644
 --- a/src/content/memories.ts
 +++ b/src/content/memories.ts
 @@ -15,7 +15,7 @@ export interface Memory {
@@ -84,13 +95,13 @@ index e8a1020..faba6ed 100644
      title: 'A photograph',
      message: 'I did not know an ordinary day could become a beginning.',
      shape: 'photo',
--    photo: '/memories/keepsake.png',
-+    photo: './memories/keepsake.png',
-     photoAlt: 'An illustrated keepsake card of a small cheetah sitting beside a peach.',
+-    photo: '/memories/cheetahpic.png',
++    photo: './memories/cheetahpic.png',
+     photoAlt: 'Cheetah as a child, smiling in a cheetah-print outfit.',
      chapter: 'forest',
    },
 diff --git a/src/content/sketchbook.ts b/src/content/sketchbook.ts
-index 8491162..07054ec 100644
+index a5a7c28..bfcd839 100644
 --- a/src/content/sketchbook.ts
 +++ b/src/content/sketchbook.ts
 @@ -26,13 +26,13 @@ export interface SketchbookImagePage {
@@ -102,30 +113,30 @@ index 8491162..07054ec 100644
  
  export const DEFAULT_SKETCHBOOK_PAGES: readonly SketchbookImagePage[] = [
    {
-     id: 'mountain-study',
+     id: 'graphite-study',
      kind: 'image',
 -    src: '/sketchbook/sketch1.png',
 +    src: './sketchbook/sketch1.png',
-     alt: 'A pencil-style drawing on lined paper of a mountain ridge above a still lake.',
-     title: 'Mountain study',
+     alt: 'A dense graphite drawing on lined paper of two dark-haired figures leaning toward one another.',
+     title: 'Graphite study',
      caption: '',
 @@ -40,7 +40,7 @@ export const DEFAULT_SKETCHBOOK_PAGES: readonly SketchbookImagePage[] = [
    {
-     id: 'garden-mantis',
+     id: 'maggi-mantis',
      kind: 'image',
 -    src: '/sketchbook/sketch2.png',
 +    src: './sketchbook/sketch2.png',
-     alt: 'A lined-paper drawing of a long-limbed garden mantis standing on a leaf.',
-     title: 'Garden mantis',
+     alt: 'A lined-paper drawing of Maggi Mantis, a long-limbed mantis with “LOVE YOU” curled into its antennae.',
+     title: 'Maggi Mantis',
      caption: '',
 @@ -48,7 +48,7 @@ export const DEFAULT_SKETCHBOOK_PAGES: readonly SketchbookImagePage[] = [
    {
-     id: 'two-mugs',
+     id: 'side-by-side',
      kind: 'image',
 -    src: '/sketchbook/sketch3.png',
 +    src: './sketchbook/sketch3.png',
-     alt: 'A lined-paper drawing of two steaming mugs side by side on a windowsill.',
-     title: 'Two mugs',
+     alt: 'A lined-paper drawing of two smiling, big-eyed figures holding hands, surrounded by small love doodles.',
+     title: 'Side by side',
      caption: '',
 @@ -81,8 +81,8 @@ export function resolveSketchbookAsset(value: unknown): string | null {
      return null
@@ -133,8 +144,8 @@ index 8491162..07054ec 100644
  
 -  const relative = input.startsWith('/sketchbook/')
 -    ? input.slice('/sketchbook/'.length)
-+  const relative = input.startsWith('./sketchbook/')
-+    ? input.slice('./sketchbook/'.length)
++  const relative = /^\.?\/sketchbook\//.test(input)
++    ? input.replace(/^\.?\/sketchbook\//, '')
      : input.startsWith('/')
        ? ''
        : input
@@ -147,21 +158,21 @@ index 8491162..07054ec 100644
  }
  
  /** Parse untrusted JSON without allowing it to affect anything beyond this viewer. */
-diff --git a/src/game/character/Rowan.tsx b/src/game/character/Rowan.tsx
-index 24cb889..e246fd1 100644
---- a/src/game/character/Rowan.tsx
-+++ b/src/game/character/Rowan.tsx
-@@ -18,7 +18,7 @@ export interface RowanProps {
+diff --git a/src/game/character/Nick.tsx b/src/game/character/Nick.tsx
+index d04adbc..42fc1da 100644
+--- a/src/game/character/Nick.tsx
++++ b/src/game/character/Nick.tsx
+@@ -18,7 +18,7 @@ export interface NickProps {
    castShadow?: boolean
  }
  
--export const NIGHTLOOP_LOGO_URL = '/textures/nightloop-logo.png'
-+export const NIGHTLOOP_LOGO_URL = './textures/nightloop-logo.png'
+-export const SUPERTASK_LOGO_URL = '/textures/supertask-logo.jpg'
++export const SUPERTASK_LOGO_URL = './textures/supertask-logo.jpg'
  
  /** Slightly taller than Girl (0.93) with broader, grounded skater proportions. */
- const ROWAN_SCALE = 0.98
+ const NICK_SCALE = 0.98
 diff --git a/src/scenes/cabin/CabinScene.tsx b/src/scenes/cabin/CabinScene.tsx
-index 74e36d8..2c20c66 100644
+index 5c2b6cc..2c6d536 100644
 --- a/src/scenes/cabin/CabinScene.tsx
 +++ b/src/scenes/cabin/CabinScene.tsx
 @@ -346,7 +346,7 @@ export function CabinScene() {
@@ -170,11 +181,11 @@ index 74e36d8..2c20c66 100644
            detail: {
 -            src: '/memories/table-drawing.png',
 +            src: './memories/table-drawing.png',
-             caption: '"Tomorrow might be a softer day"',
+             caption: '"Maybe tomorrow will be kinder to me"',
            },
          }),
 diff --git a/src/scenes/cabin/room.tsx b/src/scenes/cabin/room.tsx
-index 524b223..e46a889 100644
+index ca63ff2..85910a0 100644
 --- a/src/scenes/cabin/room.tsx
 +++ b/src/scenes/cabin/room.tsx
 @@ -1472,7 +1472,7 @@ function CoffeeTable() {
@@ -187,6 +198,7 @@ index 524b223..e46a889 100644
          if (!live) {
            tex.dispose()
 diff --git a/src/systems/audio/audio.ts b/src/systems/audio/audio.ts
+index 0d52ca6..9a5d830 100644
 --- a/src/systems/audio/audio.ts
 +++ b/src/systems/audio/audio.ts
 @@ -56,31 +56,7 @@ export interface TrafficPassOptions {
@@ -222,41 +234,10 @@ diff --git a/src/systems/audio/audio.ts b/src/systems/audio/audio.ts
  }
  
  const SEMITONE = Math.pow(2, 1 / 12)
-diff --git a/src/systems/environment/Terrain.tsx b/src/systems/environment/Terrain.tsx
-index a69d706..bb6c1b0 100644
---- a/src/systems/environment/Terrain.tsx
-+++ b/src/systems/environment/Terrain.tsx
-@@ -41,7 +41,7 @@ const dummyTex = (() => {
-  * Hollow-grade terrain mesh generated from an analytic height function.
-  *
-  * Combines palette vertex colours with normal-mapped Poly Haven soil & trail
-- * textures (/hollow/dirt, mud, height), procedural fallen-leaf carpets, baked
-+ * textures (./hollow/dirt, mud, height), procedural fallen-leaf carpets, baked
-  * ground ambient occlusion under trees/structures, and a live contact shadow
-  * beneath the player's boots — all in a single draw call.
-  */
 diff --git a/src/systems/environment/hollowAssets.ts b/src/systems/environment/hollowAssets.ts
-index 4eca3c9..7dd55c4 100644
+index 4eca3c9..1c630fb 100644
 --- a/src/systems/environment/hollowAssets.ts
 +++ b/src/systems/environment/hollowAssets.ts
-@@ -8,7 +8,7 @@ import { mulberry32 } from '../../utils/math'
-  * Shared Hollow-grade rendering assets for the R3F story engine:
-  * - Seamless multi-octave procedural cloud/noise texture
-  * - Dynamic 1024x1024 baked Ground Ambient Occlusion (AO) contact shadow map
-- * - Poly Haven CC0 albedo + normal maps and photogrammetry scans (/hollow/*)
-+ * - Poly Haven CC0 albedo + normal maps and photogrammetry scans (./hollow/*)
-  * - Procedural multi-limb furrowed-bark hardwood & spruce geometries
-  * ──────────────────────────────────────────────────────────────────────────── */
- 
-@@ -147,7 +147,7 @@ export function stampGroundAO(x: number, z: number, radius: number, opacity = 0.
-   scheduleAOFlush()
- }
- 
--/* ── Photogrammetry Scans & Normal/Albedo Textures (/hollow/*) ────────────── */
-+/* ── Photogrammetry Scans & Normal/Albedo Textures (./hollow/*) ────────────── */
- 
- export interface HollowBundle {
-   textures: {
 @@ -201,7 +201,7 @@ async function loadScanGeometries(base: string, key: string): Promise<THREE.Buff
    })
  }
