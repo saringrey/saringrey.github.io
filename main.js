@@ -7,8 +7,13 @@
   const root = document.documentElement;
   root.classList.add('js');
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const motionSystem = matchMedia('(prefers-reduced-motion: reduce)');
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  const compactLayout = matchMedia('(max-width: 860px), (any-pointer: coarse)');
+  let paused = false;
+  try { paused = localStorage.getItem('portfolio.motion') === 'reduced'; } catch {}
+  let reduce = motionSystem.matches || paused;
+  let fine = false;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 
@@ -100,13 +105,26 @@
   const dot = $('.cursor__dot');
   const cursorLabel = $('.cursor__label');
 
-  if (fine) root.classList.add('has-cursor');
+  // On a tablet, a trackpad and the touchscreen can both be available.
+  let usingMouse = true;
+  const updatePointer = () => {
+    fine = !reduce && usingMouse && hover.matches;
+    root.classList.toggle('has-cursor', fine);
+  };
+  updatePointer();
+  hover.addEventListener('change', updatePointer);
+  document.addEventListener('pointerover', (e) => {
+    const mouse = e.pointerType === 'mouse';
+    if (mouse === usingMouse) return;
+    usingMouse = mouse;
+    updatePointer();
+  }, { passive: true });
 
   window.addEventListener('pointermove', (e) => {
     mx = e.clientX;
     my = e.clientY;
 
-    if (fine && dot) placeCursor(dot, mx, my);
+    if (fine && dot && e.pointerType === 'mouse') placeCursor(dot, mx, my);
 
     /* the frame loop eases the hero and panel tilt toward the pointer */
     if (!reduce) {
@@ -123,9 +141,10 @@
     }
   }, { passive: true });
 
-  if (fine && cursor) {
+  if (cursor) {
     const hoverables = 'a, button, .index__row, .tilt, .doc__col, .tags li';
     document.addEventListener('pointerover', (e) => {
+      if (!fine || e.pointerType !== 'mouse') return;
       const t = e.target.closest ? e.target.closest(hoverables) : null;
       if (!t) return;
       const isView = !!t.closest('.tilt') || t.classList.contains('index__row');
@@ -219,8 +238,9 @@
   if (fine && ring) placeCursor(ring, cx, cy);
   if (fine && dot) placeCursor(dot, mx, my);
 
-  if (fine && ring) {
+  if (ring) {
     const setPress = (value) => {
+      if (!fine) return;
       pressTarget = value;
       cursorLive = true;
       kick();
@@ -283,7 +303,7 @@
     };
   };
 
-  const fragGroups = reduce ? [] : $$('[data-frag]').map((el) => {
+  const fragGroups = $$('[data-frag]').map((el) => {
     const kids = Array.from(el.children);
     /* roughly a third of the groups send one short piece enormous, so it
        stays an event rather than the house style */
@@ -296,7 +316,7 @@
     return { el, kids };
   });
 
-  const splitGroups = reduce ? [] : $$('[data-split]').map((el) => {
+  const splitGroups = $$('[data-split]').map((el) => {
     const words = splitWords(el);
     words.forEach((w) => {
       w.wRate = rand(0.72, 1.3);
@@ -305,7 +325,7 @@
     return { el, words };
   });
 
-  const zoomSection = reduce ? null : $('.zoom');
+  const zoomSection = $('.zoom');
   const zoomWords = zoomSection ? $$('.zw', zoomSection) : [];
   const zoomCount = $('#zoom-count');
   const zoomBar = $('.zoom__bar i');
@@ -401,7 +421,7 @@
     velocity = y - lastY;
 
     if (nav) {
-      nav.classList.toggle('is-hidden', y > lastY && y > 340);
+      nav.classList.toggle('is-hidden', !reduce && !root.classList.contains('splash-lock') && y > lastY && y > 340);
       nav.classList.toggle('is-solid', y > 40);
     }
     lastY = y;
@@ -430,6 +450,7 @@
 
   const depth = (dt) => {
     const vh = window.innerHeight;
+    const compact = compactLayout.matches;
     const y = window.scrollY;
     const delta = y - smoothY;
     /* -1 above the fold, 0 centred, 1 below */
@@ -483,7 +504,7 @@
         for (let i = 0; i < n; i++) {
           const kid = group.kids[i];
           const s = kid.frag;
-          const k = (fine ? 0.45 : 0.28) * (Number(kid.dataset.depth) || 1);
+          const k = (compact ? 0.13 : fine ? 0.45 : 0.28) * (Number(kid.dataset.depth) || 1);
           const t = c + s.lag;
           const a = Math.abs(t);
           const out = Math.max(0, (a - s.start) / (1 - s.start));
@@ -495,8 +516,9 @@
 
           if (s.mode === 'huge') {
             const q = Math.max(0, (a - 0.06) / 0.94);
-            fs = 1 + q * q * s.grow * k;
-            fz = q * q * s.pop * k;
+            // Leave room for captions even when a gallery tile swells at the edge.
+            fs = 1 + Math.min(q * q * s.grow * k, compact ? 0.035 : Infinity);
+            fz = Math.min(q * q * s.pop * k, compact ? 12 : Infinity);
             fy = t * 14 * k;
             fr = t * s.r * 4 * k;
           } else if (s.mode === 'tunnel') {
@@ -544,9 +566,7 @@
       for (let i = 0; i < n; i++) {
         const w = group.words[i];
         const t = c + w.wLag;
-        const settled = Math.abs(c) < 0.22;
-        const mobile = window.innerWidth < 860;
-        const sp = settled || mobile ? 0 : (n > 1 ? (i - denom) / denom : 0) * w.wRate;
+        const sp = dist < 0.22 || compact ? 0 : (n > 1 ? (i - denom) / denom : 0) * w.wRate;
         setStyle(w, '--wy', `${(t * 18 * sp).toFixed(1)}px`);
         setStyle(w, '--wz2', `${(-Math.abs(t) * 80 * Math.abs(sp)).toFixed(1)}px`);
         setStyle(w, '--wrz', `${(t * 2.2 * sp).toFixed(2)}deg`);
@@ -641,6 +661,7 @@
 
   const frame = (now) => {
     raf = 0;
+    if (reduce) return;
     const dt = lastFrameAt ? Math.min(64, now - lastFrameAt) : 16.7;
     lastFrameAt = now;
 
@@ -716,9 +737,16 @@
   const preview = $('.preview');
   const previewImg = preview ? $('img', preview) : null;
 
-  if (fine && preview && previewImg) {
+  if (preview && previewImg) {
     let activeRow = null;
     let on = false;
+    const hide = () => {
+      on = false;
+      preview.classList.remove('is-on');
+    };
+    compactLayout.addEventListener('change', hide);
+    hover.addEventListener('change', hide);
+    window.addEventListener('portfolio:motion', hide);
 
     const placePreview = () => {
       if (!on || !activeRow) return;
@@ -730,7 +758,8 @@
     };
 
     $$('.index__row').forEach((row) => {
-      const show = () => {
+      const show = (e) => {
+        if (!fine || compactLayout.matches || e.pointerType !== 'mouse') return;
         const src = row.dataset.preview;
         if (src && previewImg.getAttribute('src') !== src) previewImg.src = src;
         const alt = `${row.dataset.label || ''} preview`;
@@ -741,10 +770,7 @@
         preview.classList.add('is-on');
       };
       row.addEventListener('pointerenter', show);
-      row.addEventListener('pointerleave', () => {
-        on = false;
-        preview.classList.remove('is-on');
-      });
+      row.addEventListener('pointerleave', hide);
     });
 
     window.addEventListener('scroll', placePreview, { passive: true });
@@ -768,7 +794,7 @@
     };
 
     const update = () => {
-      if (visible && !document.hidden) {
+      if (visible && !document.hidden && !reduce && !root.classList.contains('splash-lock')) {
         if (!pending) pending = window.requestAnimationFrame(frame);
       } else if (pending) {
         window.cancelAnimationFrame(pending);
@@ -783,6 +809,8 @@
       }).observe(element);
     }
     document.addEventListener('visibilitychange', update);
+    window.addEventListener('sarin:splash', update);
+    window.addEventListener('portfolio:motion', update);
     update();
   };
 
@@ -945,7 +973,7 @@
     };
     window.addEventListener('resize', queueFieldSize, { passive: true });
     sizeField();
-    if (!reduce) animateCanvas(field, draw);
+    animateCanvas(field, draw);
   }
 
   /* ---------------- cursor ring ---------------- */
@@ -1037,9 +1065,10 @@
     window.addEventListener('resize', queueMoshSize, { passive: true });
     size();
 
-    if (wrap && !reduce) {
+    if (wrap) {
       const cursorMark = $('.mosh__cursor', wrap);
       const aim = (e) => {
+        if (reduce) return;
         if (!wrapRect) wrapRect = wrap.getBoundingClientRect();
         const r = wrapRect;
         localX = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
@@ -1055,6 +1084,7 @@
       wrap.addEventListener('pointermove', aim, { passive: true });
       wrap.addEventListener('pointerdown', aim, { passive: true });
       wrap.addEventListener('pointerleave', () => { target = 0; wrapRect = null; }, { passive: true });
+      wrap.addEventListener('pointercancel', () => { target = 0; wrapRect = null; }, { passive: true });
       window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
 
@@ -1133,7 +1163,8 @@
     img.decoding = 'async';
     img.addEventListener('load', buildBuffers, { once: true });
     img.src = 'assets/04-heart.webp';
-    if (!reduce) animateCanvas(mosh, (now) => render(now, false));
+    animateCanvas(mosh, (now) => render(now, false));
+    window.addEventListener('portfolio:motion', () => { if (reduce) render(performance.now(), true); });
   }
 
   /* ---------------- counters ---------------- */
@@ -1153,7 +1184,7 @@
     const stepCounters = (now) => {
       counterRaf = 0;
       for (const item of running) {
-        const p = Math.min((now - item.start) / 1300, 1);
+        const p = reduce ? 1 : Math.min((now - item.start) / 1300, 1);
         const eased = 1 - Math.pow(1 - p, 3);
         const text = counterText(item.el, Math.round(item.target * eased));
         if (item.el.textContent !== text) item.el.textContent = text;
@@ -1186,7 +1217,11 @@
       if (!targetEl) return;
       e.preventDefault();
       const headerOffset = Math.max(64, (nav?.offsetHeight ?? 0) + 8);
-      const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset;
+      // On phones the header and the section's own padding can otherwise
+      // consume most of the first screen after a chapter jump.
+      const inset = targetEl.matches('.sec, .case') && compactLayout.matches
+        ? Math.max(0, parseFloat(getComputedStyle(targetEl).paddingTop) - 20) : 0;
+      const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset + inset;
       targetEl.focus({ preventScroll: true });
       const jump = id === '#artifacts' || Math.abs(top - window.scrollY) > window.innerHeight * 2;
       window.scrollTo({ top, behavior: reduce || jump ? 'auto' : 'smooth' });
@@ -1208,7 +1243,30 @@
     });
   });
 
-  root.dataset.motion = reduce ? 'reduced' : 'full';
+  /* Re-evaluate both sources without reloading the page or resetting a project. */
+  const motionButton = $('[data-motion-toggle]');
+  const applyMotion = () => {
+    reduce = motionSystem.matches || paused;
+    root.dataset.motion = reduce ? 'reduced' : 'full';
+    if (reduce) nav?.classList.remove('is-hidden');
+    updatePointer();
+    if (motionButton) {
+      motionButton.hidden = false;
+      motionButton.textContent = motionSystem.matches ? 'motion off' : paused ? 'resume motion' : 'pause motion';
+      motionButton.disabled = motionSystem.matches;
+    }
+    window.dispatchEvent(new CustomEvent('portfolio:motion', { detail: { reduced: reduce } }));
+    queueMeasure();
+  };
+  motionButton?.addEventListener('click', () => window.dispatchEvent(new CustomEvent('portfolio:motion-toggle')));
+  window.addEventListener('portfolio:motion-toggle', () => {
+    if (motionSystem.matches) return;
+    paused = !paused;
+    try { localStorage.setItem('portfolio.motion', paused ? 'reduced' : 'full'); } catch {}
+    applyMotion();
+  });
+  motionSystem.addEventListener('change', applyMotion);
+  applyMotion();
   onScroll();
   if (!reduce) kick();
 })();

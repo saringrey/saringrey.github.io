@@ -19,8 +19,7 @@
 
   const system = matchMedia('(prefers-reduced-motion: reduce)');
   const narrow = matchMedia('(max-width: 760px)');
-  let preference = null;
-  const isReduced = () => system.matches || (preference ?? (root.dataset.motion === 'reduced'));
+  const isReduced = () => system.matches || root.dataset.motion === 'reduced';
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -976,13 +975,7 @@
   if ('ResizeObserver' in window) new ResizeObserver(markSize).observe(stage);
   window.addEventListener('resize', markSize, { passive: true });
   narrow.addEventListener('change', markSize);
-  window.addEventListener('portfolio:motion', (event) => {
-    preference = event.detail?.reduced ?? null;
-    update();
-  });
-  system.addEventListener('change', () => {
-    preference = system.matches;
-    update();
-  });
+  window.addEventListener('portfolio:motion', update);
+  system.addEventListener('change', update);
   update();
 })();

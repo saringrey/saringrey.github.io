@@ -42,7 +42,7 @@
   document.body.append(runner);
 
   /* ---------------- touch controls, as a gamepad ---------------- */
-  const touchOnly = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const touch = matchMedia('(any-pointer: coarse)');
   const pad = {
     id: 'sarin touch', index: 0, connected: true, mapping: 'standard', timestamp: 0,
     axes: [0, 0, 0, 0],
@@ -112,6 +112,8 @@
   const run = (id) => {
     const app = APPS[id];
     if (!app || runner.open) return;
+    // Attaching a trackpad does not remove an iPad's touchscreen.
+    const hasTouch = touch.matches || navigator.maxTouchPoints > 0;
     title.textContent = app.title;
     tab.href = `play/${id}/`;
     status.textContent = `Loading ${app.title}, ${app.note}.`;
@@ -122,7 +124,7 @@
       if (!frame) return;
       status.textContent = '';
       runner.classList.add('is-ready');
-      if (app.touch && touchOnly) {
+      if (app.touch && hasTouch) {
         Object.defineProperty(frame.contentWindow.navigator, 'getGamepads', { value: () => [pad] });
       }
       frame.focus();
@@ -130,8 +132,8 @@
     frame.src = `play/${id}/`;
     room.append(frame);
     minWidth = app.minWidth || 0;
-    if (app.touch && touchOnly) runner.append(controls);
-    if (minWidth && touchOnly) runner.append(sideways);
+    if (app.touch && hasTouch) runner.append(controls);
+    if (minWidth && hasTouch) runner.append(sideways);
     runner.showModal();
     fitFrame();
     pause(true);
@@ -204,6 +206,18 @@
   prev.addEventListener('click', () => showShot(index - 1));
   next.addEventListener('click', () => showShot(index + 1));
   done.addEventListener('click', () => viewer.close());
+  let swipe = null;
+  picture.addEventListener('pointerdown', (e) => {
+    swipe = e.isPrimary && e.pointerType === 'touch' ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  });
+  picture.addEventListener('pointercancel', () => { swipe = null; });
+  picture.addEventListener('pointerup', (e) => {
+    if (swipe?.id !== e.pointerId) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) showShot(index - Math.sign(dx));
+  });
   viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
   viewer.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') showShot(index - 1);

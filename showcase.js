@@ -41,7 +41,7 @@
   if (!canvas) return;
 
   const $ = (s) => splash.querySelector(s);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reduced = document.documentElement.dataset.motion === 'reduced';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const say = (text) => { const el = $('.boot__hint'); if (el.textContent !== text) el.textContent = text; };
   const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
@@ -189,12 +189,19 @@
   let flowBytes;
   const plate = document.createElement('canvas'); /* the clean frame */
   const pen = plate.getContext('2d');
+  const deck = $('.boot__deck');
+  const topBar = $('.boot__top');
+  let artTop = 0;
+  let artBottom = 0;
 
   const sizeStage = () => {
     const cw = canvas.clientWidth;
     const ch = canvas.clientHeight;
     if (!cw || !ch) return false;
     const s = Math.max(0.66, Math.min(window.devicePixelRatio || 1, 1.5, 1920 / Math.max(cw, ch)) * quality);
+    // The controls sit below the stage in portrait and beside it in landscape.
+    artTop = topBar.offsetHeight * s;
+    artBottom = (deck.offsetLeft >= cw - 1 ? ch : Math.min(ch, deck.offsetTop)) * s;
     const w = Math.round(cw * s);
     const h = Math.round(ch * s);
     if (w === W && h === H) return false;
@@ -239,7 +246,8 @@
   const makeMuse = () => { try { return window.sarinMuse?.stage() || null; } catch (error) { console.warn(error); return null; } };
   const muse = makeMuse();
   const nameLayer = document.createElement('canvas');
-  const MIDDLE = () => (H > W ? (innerHeight < 700 ? 0.36 : 0.4) : 0.43); /* how far down the name sits */
+  const MIDDLE = () => (H > W ? 0.52 : 0.43); /* how far down the name sits */
+  const BESIDE = () => Math.min(1, W / H / 1.6); /* the object shrinks to fit between the words */
   const word = (pen, lines, share) => {
     const tall = H > W;
     pen.fillStyle = '#ece7dd';
@@ -264,15 +272,15 @@
     pen.font = `400 100px ${serif}`;
     if ('letterSpacing' in pen) pen.letterSpacing = '-3.5px';
     const [first, last] = ['sarin', 'grey'].map((t) => pen.measureText(t).width);
-    const gap = tall ? 0 : Math.min(W * 0.2, H * 0.36);
-    const size = Math.min(((tall ? W * 0.9 : W * 0.94 - gap) / (tall ? first : 2 * Math.max(first, last))) * 100, H * (tall ? 0.205 : 0.62));
+    const gap = tall ? 0 : H * 0.32 * BESIDE();
+    const size = Math.min(((tall ? W * 0.9 : W * 0.94 - gap) / (tall ? first : 2 * Math.max(first, last))) * 100, H * (tall ? 0.24 : 0.62));
     pen.font = `400 ${size}px ${serif}`;
     if ('letterSpacing' in pen) pen.letterSpacing = `${-size * 0.035}px`;
     const mid = H * MIDDLE() + size * 0.24;
     pen.textAlign = tall ? 'center' : 'right';
-    pen.fillText('sarin', tall ? W / 2 : (W - gap) / 2, mid - (tall ? size * 0.56 : 0));
+    pen.fillText('sarin', tall ? W / 2 : (W - gap) / 2, mid - (tall ? size * 0.72 : 0));
     pen.textAlign = tall ? 'center' : 'left';
-    pen.fillText('grey', tall ? W / 2 : (W + gap) / 2, mid + (tall ? size * 0.56 : 0));
+    pen.fillText('grey', tall ? W / 2 : (W + gap) / 2, mid + (tall ? size * 0.72 : 0));
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
   };
   const paintLayers = () => {
@@ -360,7 +368,6 @@
   let next = null;     /* one more flight, asked for during this one */
   const flight = { from: 0, to: 0, clock: 1, way: 1, eased: 0 };
   const flying = () => flight.from !== flight.to;
-  let intro = reduced ? 9 : 0;
   let heldOpen = !reduced; /* first paint holds a readable name, then the smash */
   let openedAt = 0;
   const elapsed = () => (openedAt ? (performance.now() - openedAt) / 1000 : 0);
@@ -403,12 +410,12 @@
     const held = modelOf(index);
     if (!held?.on || delta < -0.4) return;
     const { model } = held;
-    const arriveT = Math.max(0, elapsed() - (index === 0 ? NAME_HOLD : 0));
+    const arriveT = reduced ? ARRIVE : Math.max(0, elapsed() - (index === 0 ? NAME_HOLD : 0));
     const u = arriveT - ARRIVE;
     const away = index === 0 && u < 0
       ? 30 * (1 - Math.pow(arriveT / ARRIVE, 1.7))
       : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
-    model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62) * (1 + thump * 0.05) * (1 - charge * 0.3));
+    model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62 * (H > W ? 0.82 : BESIDE())) * (1 + thump * 0.05) * (1 - charge * 0.3));
     const now = performance.now();
     if (now - painted > (index ? 400 : 80)) {
       if (!index) { if (held === models.macbook) model.panel(paintScreen(now)); }
@@ -469,7 +476,7 @@
   const journey = {
     get kind() { return STOPS[stop].key; },
     live: true,
-    arrive() { if (!reduced && !flying() && stop === 0) { intro = 0; heldOpen = true; openedAt = performance.now(); } },
+    arrive() { if (!reduced && !flying() && stop === 0) { heldOpen = true; openedAt = performance.now(); } },
     model: {
       turn(dx, dy) { modelOf(stop)?.model.turn(dx, dy); if (stop) worlds.turn(dx, dy); },
       shatter(power) { modelOf(stop)?.model.shatter(power); if (stop) worlds.shatter(power); },
@@ -477,8 +484,6 @@
     },
     draw(dt) {
       if (reduced) dt = 0;
-      const before = intro;
-      intro += dt;
       since += dt;
       time += dt;
       frame += 1;
@@ -561,9 +566,8 @@
 
   /* photos and camera keep their own shape, above the controls */
   const fit = (w, h) => {
-    const top = 64 * scale;
-    const foot = ($('.boot__deck').offsetHeight + 24) * scale;
-    const room = { w: W - 32 * scale, h: Math.max(H * 0.3, H - top - foot) };
+    const top = artTop;
+    const room = { w: W - 32 * scale, h: Math.max(1, artBottom - top - 12 * scale) };
     const s = Math.min(room.w / w, room.h / h);
     return {
       x: Math.round((W - w * s) / 2), y: Math.round(top + (room.h - h * s) / 2),
@@ -952,9 +956,9 @@
   const refresh = () => { clean = true; vx?.fill(0); vy?.fill(0); lumaBefore = null; wake(); };
 
   /* ---------------- choosing a subject ---------------- */
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const touch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   const HINT = {
-    home: STOPS.length > 1 ? `Break it. ${touch ? 'Flick up' : 'Scroll'} to see what I’ve built.` : 'Break it. Drag, click, hold.',
+    home: STOPS.length > 1 ? (touch ? 'Drag to tear. Swipe up to explore.' : 'Break it. Scroll to see what I’ve built.') : 'Break it. Drag, tap, hold.',
     photo: 'Wreck it. Nothing is uploaded.',
     camera: 'Move. Nothing is uploaded.'
   };
@@ -1088,7 +1092,7 @@
     if (id === 'screen') { panelOf(site(value)); painted = 0; }
     if (id === 'object') {
       modelOf(0);
-      if (!reduced) { intro = 0; heldOpen = true; openedAt = performance.now(); return; } /* it comes through the name again */
+      if (!reduced) { heldOpen = true; openedAt = performance.now(); return; } /* it comes through the name again */
     }
     if (id === 'top') { modelOf(stop); since = 0; emit('sarin:hit', { power: 0.6 }); jolt(1); return; }
     emit('sarin:note', { voice: 'pluck', hz: 220 * 2 ** (Math.floor(Math.random() * 5) / 5), power: 0.7 });
@@ -1404,6 +1408,8 @@
     if (e.ctrlKey || STOPS.length < 2 || browse !== null) return;
     const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     if (sideways && e.target.closest('.boot__rail, .boot__kit')) return;
+    const controls = e.target.closest('.boot__break');
+    if (!sideways && controls && controls.scrollHeight > controls.clientHeight) return;
     e.preventDefault();
     const d = (sideways ? e.deltaX : e.deltaY) * (e.deltaMode ? 32 : 1);
     const now = e.timeStamp; /* when it happened, not when a busy page got to it */
@@ -1539,9 +1545,12 @@
     if (!still) note(`torn ${Math.round(torn).toLocaleString('en-US')}px`);
     if (e.type !== 'pointerup') return;
     if (still) { blow(x, y, 1 + held * 3); return; }
-    /* a quick flick flies; a slow drag only tears */
-    const along = Math.abs(y - y0) > Math.abs(x - x0) ? y - y0 : x - x0;
-    if (finger && e.timeStamp - began < 330 && Math.abs(along) > 56 * scale) move(-Math.sign(along));
+    // Only a deliberate vertical flick changes stops. Fast horizontal strokes
+    // still turn the model, play the keys or tear the image.
+    const dy = y - y0;
+    if (finger && e.timeStamp - began < 330 && Math.abs(dy) > Math.max(56 * scale, Math.abs(x - x0) * 1.3)) {
+      move(-Math.sign(dy));
+    }
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
@@ -1551,7 +1560,7 @@
     const y0 = H * (0.32 + Math.random() * 0.2);
     let i = 0;
     const go = () => {
-      if (!open || paused || i > 26) return;
+      if (!open || paused || reduced || i > 26) return;
       const x = W * (0.12 + (i / 26) * 0.76);
       smear(x, y0 + Math.sin(i / 4) * H * 0.05, 26 * scale, Math.cos(i / 3) * 9 * scale, 84 * scale);
       i += 1;
@@ -1657,13 +1666,14 @@
   clip.addEventListener('click', () => { if (film) film.stop(); else if (W) record(); });
 
   /* resting on a door melts the stage into what is behind it */
-  if (!reduced && matchMedia('(hover: hover)').matches) {
+  {
     splash.querySelectorAll('[data-peek]').forEach((door) => {
-      const look = async () => {
+      const look = async (e) => {
+        if (reduced || e.pointerType !== 'mouse') return;
         const image = peeks[door.dataset.peek] ||= Object.assign(new Image(), { src: door.dataset.peek });
         door.dataset.looking = '';
         try { await image.decode(); } catch { return; }
-        if (!('looking' in door.dataset) || lost || film) return;
+        if (!('looking' in door.dataset) || reduced || lost || film) return;
         peek = image;
         melt(360);
       };
@@ -1679,6 +1689,19 @@
   }
 
   /* ---------------- life cycle ---------------- */
+  window.addEventListener('portfolio:motion', (event) => {
+    reduced = event.detail.reduced;
+    if (reduced) {
+      heldOpen = false;
+      flight.from = flight.to = stop;
+      next = pressed = peek = null;
+      loop = [];
+      charge = thump = 0;
+      lean.x = lean.tx = lean.y = lean.ty = 0;
+      tune();
+    }
+    refresh();
+  });
   window.addEventListener('sarin:splash', (e) => {
     open = e.detail.open;
     if (!open) {
@@ -1709,7 +1732,12 @@
     if (paused) { film?.stop(); worlds?.rest(); peek = null; quiet(); } else { redraw = true; wake(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  new ResizeObserver(() => { if (open && sizeStage()) refresh(); }).observe(canvas);
+  const sizing = new ResizeObserver(() => {
+    if (open && (sizeStage() || subject?.frame)) refresh();
+  });
+  sizing.observe(canvas);
+  sizing.observe(deck);
+
   /* the corner text decodes itself on the way in, and comes apart again when
      the stage is hit. A letter is swapped for one about as wide, so lines hold. */
   const bio = $('.boot__bio');

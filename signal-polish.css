@@ -14,6 +14,11 @@
 }
 
 .nav.is-hidden:focus-within { transform: none; }
+/* Native fragment links, including terminal jumps, clear the fixed header. */
+main > section[id], .case { scroll-margin-top: 72px; }
+html:not(.js) .nav { background: var(--void); }
+html:not(.js) :is(.nav__meta, .uplink__clock, [data-copy], .foot__row button),
+.boot:not(.has-stage) ~ main .ph__own { display: none; }
 .nav__links a { color: #c2b8cc; }
 .nav__links a i { color: #b6a6ee; }
 
@@ -240,26 +245,38 @@ html.has-cursor:has(.mosh:hover) .cursor { display: none; }
   100% { opacity: 0; transform: translateY(940%); }
 }
 
-@media (max-width: 860px) {
-  .nav { flex-wrap: wrap; row-gap: 4px; padding-block: 10px 8px; }
+@media (max-width: 1200px), (any-pointer: coarse) {
+  .nav { padding-block: 5px; gap: 14px; letter-spacing: .08em; }
+  .nav__meta { gap: 10px; }
+  .nav__links { gap: clamp(8px, 1.5vw, 20px); }
+  .nav__links a { min-height: 44px; align-items: center; font-size: 11px; gap: 3px; }
+  .nav__links a::after { bottom: 3px; }
+  .nav__brand { min-height: 44px; align-items: center; }
+  .nav__meta .sound { min-height: 44px; }
+  .signal-aperture { top: 60px; height: calc(100% - 76px); }
+}
+@media (max-width: 980px) {
+  .nav__live, .nav__links a i { display: none; }
+}
+@media (max-width: 740px) {
+  main > section[id], .case { scroll-margin-top: 98px; }
+  .nav { flex-wrap: wrap; row-gap: 0; padding-block: 0; }
   .nav__links {
     display: flex;
     flex: 1 0 100%;
     order: 1;
     justify-content: space-between;
     gap: 2px;
-    padding-top: 4px;
     border-top: 1px solid #c4b4e024;
   }
-  .nav__links a { min-height: 44px; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.02em; padding: 0 2px; flex: 1 1 0; }
-  .nav__links a i { display: none; }
-  .nav__links a::after { bottom: 3px; }
-  .signal-aperture { inset-inline: 12px; top: 88px; height: calc(88svh - 88px); }
+  .nav__links a { justify-content: center; font-size: 12px; letter-spacing: .01em; flex: 1 0 auto; }
+  .hero { padding-top: 92px; }
+  .signal-aperture { inset-inline: 10px; top: 92px; height: calc(100% - 102px); }
 }
 
-@media (max-width: 380px) {
-  .nav__links a { font-size: 12px; }
-  .signal-aperture { inset-inline: 9px; }
+@media (max-width: 360px) {
+  .nav__links a { font-size: 10px; letter-spacing: 0; }
+  .nav__clock { font-size: 10px; }
 }
 
 @media (forced-colors: active) {
