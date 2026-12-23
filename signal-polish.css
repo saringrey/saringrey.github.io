@@ -251,14 +251,14 @@ html.has-cursor:has(.mosh:hover) .cursor { display: none; }
     padding-top: 4px;
     border-top: 1px solid #c4b4e024;
   }
-  .nav__links a { min-height: 44px; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0.02em; padding: 0 2px; flex: 1 1 0; }
+  .nav__links a { min-height: 44px; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.02em; padding: 0 2px; flex: 1 1 0; }
   .nav__links a i { display: none; }
   .nav__links a::after { bottom: 3px; }
   .signal-aperture { inset-inline: 12px; top: 88px; height: calc(88svh - 88px); }
 }
 
 @media (max-width: 380px) {
-  .nav__links a { font-size: 11px; }
+  .nav__links a { font-size: 12px; }
   .signal-aperture { inset-inline: 9px; }
 }
 

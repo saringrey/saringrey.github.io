@@ -329,8 +329,10 @@
   const worlds = makeWorlds();
   const STOPS = worlds ? window.sarinWorlds.list : [{ key: 'home', name: 'sarin grey', label: 'home' }];
   const FRONT = worlds ? window.sarinWorlds.front : 0; /* the last stop of the scroll; the rest are on the all-projects page */
+  const NAME_HOLD = 1.2; /* seconds of a readable name before the smash */
   const ARRIVE = 0.85; /* seconds from far away to the name */
   const FLY = 1.25;    /* seconds between two stops */
+  const SMASH = NAME_HOLD + ARRIVE;
   const DEPTH = 14;    /* how far apart they are, as in worlds.js */
   let stop = 0;        /* where the visitor is, or is flying to */
   let pressed = null;  /* a button pressed while still on the way */
@@ -338,6 +340,9 @@
   const flight = { from: 0, to: 0, clock: 1, way: 1, eased: 0 };
   const flying = () => flight.from !== flight.to;
   let intro = reduced ? 9 : 0;
+  let heldOpen = !reduced; /* first paint holds a readable name, then the smash */
+  let openedAt = 0;
+  const elapsed = () => (openedAt ? (performance.now() - openedAt) / 1000 : 0);
   let since = 9;       /* seconds since the last landing */
   let time = 0;
   let frame = 0;
@@ -377,9 +382,10 @@
     const held = modelOf(index);
     if (!held?.on || delta < -0.4) return;
     const { model } = held;
-    const u = intro - ARRIVE;
+    const arriveT = Math.max(0, elapsed() - (index === 0 ? NAME_HOLD : 0));
+    const u = arriveT - ARRIVE;
     const away = index === 0 && u < 0
-      ? 30 * (1 - Math.pow(intro / ARRIVE, 1.7))
+      ? 30 * (1 - Math.pow(arriveT / ARRIVE, 1.7))
       : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
     model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62) * (1 + thump * 0.05) * (1 - charge * 0.3));
     const now = performance.now();
@@ -442,7 +448,7 @@
   const journey = {
     get kind() { return STOPS[stop].key; },
     live: true,
-    arrive() { if (!reduced && !flying() && stop === 0) intro = 0; },
+    arrive() { if (!reduced && !flying() && stop === 0) { intro = 0; heldOpen = true; openedAt = performance.now(); } },
     model: {
       turn(dx, dy) { modelOf(stop)?.model.turn(dx, dy); if (stop) worlds.turn(dx, dy); },
       shatter(power) { modelOf(stop)?.model.shatter(power); if (stop) worlds.shatter(power); },
@@ -476,15 +482,21 @@
       const { from: a, to: b, way } = flight;
       const atHome = !flying() && a === 0;
       if (atHome) {
-        const place = drawModel(0, 0, dt);
-        if (before < ARRIVE && intro >= ARRIVE && place) {
+        if (!openedAt) openedAt = performance.now();
+        const age = elapsed();
+        const holding = !reduced && heldOpen && age < NAME_HOLD;
+        if (holding) modelOf(0);
+        const place = holding ? null : drawModel(0, 0, dt);
+        if (!holding && heldOpen && age >= SMASH && place) {
           since = 0;
+          heldOpen = false;
           burst(W / 2, H * 0.43, 2.1);
           emit('sarin:hit', { power: 0.9 });
         }
-        if (!place && !reduced) intro = 0; /* it waits for the model */
+        if (!holding && !place && !reduced) openedAt = performance.now() - NAME_HOLD * 1000; /* it waits for the model */
+        const behind = holding || (heldOpen && age < SMASH);
         backdrop();
-        place?.();
+        if (!behind) place?.();
       } else {
         const home = a === 0 ? -t * way : b === 0 ? (1 - t) * way : null;
         if (home === null) ground(); else backdrop(home * DEPTH);
@@ -827,6 +839,7 @@
     if (mic && !reduced) hear();
     const echo = loop.length > 0 && replay(now);
     const live = subject.live || browse !== null;
+    if (heldOpen && elapsed() < SMASH && subject === journey && stop === 0 && !flying()) clean = true;
     if (live || clean || redraw) {
       if (lost) lostScreen();
       else if (browse !== null) browseScreen(dt / 1000);
@@ -1054,7 +1067,7 @@
     if (id === 'screen') { panelOf(site(value)); painted = 0; }
     if (id === 'object') {
       modelOf(0);
-      if (!reduced) { intro = 0; return; } /* it comes through the name again */
+      if (!reduced) { intro = 0; heldOpen = true; openedAt = performance.now(); return; } /* it comes through the name again */
     }
     if (id === 'top') { modelOf(stop); since = 0; emit('sarin:hit', { power: 0.6 }); jolt(1); return; }
     emit('sarin:note', { voice: 'pluck', hz: 220 * 2 ** (Math.floor(Math.random() * 5) / 5), power: 0.7 });
@@ -1440,6 +1453,7 @@
   });
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || lost || from) return;
+    heldOpen = false;
     canvas.setPointerCapture(e.pointerId);
     const p = at(e);
     from = { ...p, x0: p.x, y0: p.y, id: e.pointerId, touch: e.pointerType === 'touch', began: e.timeStamp, still: true, since: performance.now() };
@@ -1536,7 +1550,7 @@
     refresh();
   });
 
-  $('[data-splash-act="blast"]').addEventListener('click', () => { if (W && !lost) blow(W / 2, H * 0.43, 2); });
+  $('[data-splash-act="blast"]').addEventListener('click', () => { heldOpen = false; if (W && !lost) blow(W / 2, H * 0.43, 2); });
 
   const mark = (c, w, h) => {
     const size = Math.max(14, Math.round(Math.min(w, h) * 0.032));
