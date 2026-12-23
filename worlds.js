@@ -632,6 +632,16 @@
     }
   ];
 
+  /* most important first. The scroll shows the front ones; the all-projects
+     page shows every one of them, in this order. */
+  const FRONT = ['greyos', 'greyvision', 'sarinswarm', 'puff-wire', 'island', 'sarin-loop'];
+  const REST = [
+    'sarin-wav', 'cheetah-peach', 'sarinkeys', 'crystal-tops', 'mari', 'sarinspot', 'grey-tape', 'grey-pulse', 'prism',
+    'eyes', 'album-current', 'lut-pack', 'watch-faces', 'watchpad', 'tokenwatch', 'sweeps', 'greyfood'
+  ];
+  const ORDER = ['cyberdeck', ...FRONT, ...REST];
+  LIST.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
+
   for (const stop of LIST) {
     stop.dial = {};
     for (const { id, pick, many, start } of stop.kit || []) {
@@ -1276,5 +1286,5 @@
     };
   };
 
-  window.sarinWorlds = { list: LIST, stage };
+  window.sarinWorlds = { list: LIST, front: FRONT.length, stage };
 })();

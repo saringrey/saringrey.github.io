@@ -323,6 +323,7 @@
   const makeWorlds = () => { try { return window.sarinWorlds?.stage() || null; } catch (error) { console.warn(error); return null; } };
   const worlds = makeWorlds();
   const STOPS = worlds ? window.sarinWorlds.list : [{ key: 'cyberdeck', name: 'sarin grey', label: 'home' }];
+  const FRONT = worlds ? window.sarinWorlds.front : 0; /* the last stop of the scroll; the rest are on the all-projects page */
   const ARRIVE = 0.85; /* seconds from far away to the name */
   const FLY = 1.25;    /* seconds between two stops */
   const DEPTH = 14;    /* how far apart they are, as in worlds.js */
@@ -721,7 +722,7 @@
       note('rebooted');
       emit('sarin:lost', false);
       melt();
-      if (open && subject === journey && !panic) fly(stop + 1, 1);
+      if (open && subject === journey && !panic) fly(stop === FRONT ? 0 : stop + 1, 1);
       panic = false;
       tune();
     }, 1900);
@@ -1114,6 +1115,7 @@
     splash.dataset.subject = subject.kind;
     splash.querySelectorAll('[data-subject-key]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.subjectKey === subject.kind)));
     [...rail.children].forEach((b, i) => {
+      b.hidden = i > FRONT && i !== stop;
       if (here && i === stop) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
@@ -1127,7 +1129,9 @@
     act.hidden = !away || !at.act;
     if (!away) return;
     const following = STOPS[(stop + 1) % STOPS.length];
-    onward.querySelector('b').textContent = following.label || following.name;
+    const last = stop === FRONT;
+    onward.querySelector('b').textContent = last ? 'all projects' : following.label || following.name;
+    onward.querySelector('span').textContent = last ? `see all ${STOPS.length - 1}` : 'fly on';
     if (!at.act) return;
     const [kind, id, verb = 'read how it was made'] = at.act;
     act.querySelector('b').textContent = at.name;
@@ -1193,6 +1197,13 @@
     label();
     say(sayStop());
     wake();
+  };
+  /* one stop on or back. The scroll ends at the all-projects page. */
+  const move = (way) => {
+    const away = subject !== journey; /* leaving a photo comes back to the stop */
+    if (away || lost) { fly(stop, way); return; }
+    if (way > 0 && stop === FRONT) { if (!flying()) showIndex(true); return; }
+    fly(way < 0 && stop === 0 ? FRONT : stop + way, way);
   };
   const toJourney = () => {
     asked = 'journey';
@@ -1302,7 +1313,7 @@
     rail.append(tab);
   });
   if (STOPS.length < 2) rail.remove();
-  onward.addEventListener('click', () => fly(stop + 1, 1));
+  onward.addEventListener('click', () => move(1));
   act.addEventListener('click', () => {
     if (!act.dataset.read) return; /* play.js opens the apps */
     readCase(act.dataset.read);
@@ -1373,7 +1384,7 @@
     const way = Math.sign(wheel.sum);
     wheel.sum = 0;
     wheel.spent = true;
-    fly((subject === journey ? stop : stop - way) + way, way);
+    move(way);
   }, { passive: false });
   window.addEventListener('keydown', (e) => {
     if (open && !paused && !lost && (e.metaKey || e.ctrlKey) && e.key === 'k' && STOPS.length > 1 && !document.querySelector('dialog[open]')) {
@@ -1398,7 +1409,7 @@
     const way = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
     if (!way) return;
     e.preventDefault();
-    fly(stop + way, way);
+    move(way);
   });
   const file = $('#splash-photo');
   file.addEventListener('change', () => { usePhoto(file.files[0]); file.value = ''; });
@@ -1495,7 +1506,7 @@
     if (still) { blow(x, y, 1 + held * 3); return; }
     /* a quick flick flies; a slow drag only tears */
     const along = Math.abs(y - y0) > Math.abs(x - x0) ? y - y0 : x - x0;
-    if (finger && e.timeStamp - began < 330 && Math.abs(along) > 56 * scale) fly(stop - Math.sign(along), -Math.sign(along));
+    if (finger && e.timeStamp - began < 330 && Math.abs(along) > 56 * scale) move(-Math.sign(along));
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
