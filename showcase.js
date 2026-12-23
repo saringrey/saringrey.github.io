@@ -1,7 +1,8 @@
 /* showcase — the splash as a playable surface.
 
-   Whatever is on the stage (the sigil, a 3D object, the visitor's photo or
-   camera) runs through a small WebGL2 datamosh: the picture is a feedback
+   The stage has three layers: the ink sigil, the name, and a 3D object that
+   smashes through the name and lands in front of it. A visitor can swap the
+   whole thing for their photo or camera. Everything runs through a small WebGL2 datamosh: the picture is a feedback
    buffer, split into macroblocks, and each block copies the previous frame
    along its own motion vector instead of taking a fresh one.
 
@@ -9,13 +10,21 @@
      (one step of optical flow on a tiny greyscale copy).
    - A block that has been hurt holds its damage for a moment, then refreshes
      at random, like a decoder waiting for the next keyframe.
+   - Changing the picture does not cut: the old one melts into the new one.
+   - Holding charges a pull towards the pointer; letting go releases it.
+   - Damage drains the signal. At zero the stage goes dark, then reboots with
+     the next object.
    - Photos and camera frames never leave the page: nothing here uploads.
 
    Contract:
    - main.js owns opening and closing the splash and sends `sarin:splash`.
+   - This file sends `sarin:hit`, `sarin:energy`, `sarin:play` and `sarin:lost`,
+     which sound.js turns into noise.
    - play.js sends `sarin:pause` while an app is running on top.
    - The loop stops when the splash is closed, paused, hidden or at rest.
-   - Reduced motion: nothing moves unless the visitor drags it.
+   - Reduced motion: nothing moves unless the visitor drags it. No arrival, no
+     melting, no charge and no blackout.
+   - Slow machines: the stage drops its resolution instead of its frame rate.
    - No WebGL2: the plain title and the doors stay, the stage controls go. */
 (() => {
   const splash = document.querySelector('.boot');
@@ -102,6 +111,7 @@
   let W = 0;
   let H = 0;
   let scale = 1;      /* canvas pixels per CSS pixel */
+  let quality = 1;    /* lowered when frames take too long */
   let block = 16;
   let gw = 0;
   let gh = 0;
@@ -116,7 +126,7 @@
     const cw = canvas.clientWidth;
     const ch = canvas.clientHeight;
     if (!cw || !ch) return false;
-    const s = Math.min(window.devicePixelRatio || 1, 1.5, 1920 / Math.max(cw, ch));
+    const s = Math.max(0.66, Math.min(window.devicePixelRatio || 1, 1.5, 1920 / Math.max(cw, ch)) * quality);
     const w = Math.round(cw * s);
     const h = Math.round(ch * s);
     if (w === W && h === H) return false;
@@ -137,6 +147,7 @@
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    paintLayers();
     return true;
   };
 
@@ -157,16 +168,17 @@
     pen.fillRect(0, 0, W, H);
   };
 
-  /* the name is part of the picture, so it breaks with everything else */
-  const name = () => {
+  /* the name and the sigil are painted once per size, then only copied */
+  const nameLayer = document.createElement('canvas');
+  const sigilLayer = document.createElement('canvas');
+  const word = (pen, lines, share) => {
     const tall = H > W;
     pen.fillStyle = '#ece7dd';
     pen.textAlign = 'center';
     pen.textBaseline = 'alphabetic';
-    const lines = tall ? ['sarin', 'grey'] : ['sarin grey'];
     pen.font = `400 100px ${serif}`;
     const widest = Math.max(...lines.map((l) => pen.measureText(l).width));
-    const size = Math.min((W * 0.93 / widest) * 100, H * (tall ? 0.29 : 0.62));
+    const size = Math.min((W * share / widest) * 100, H * (tall ? 0.29 : 0.62));
     pen.font = `400 ${size}px ${serif}`;
     if ('letterSpacing' in pen) pen.letterSpacing = `${-size * 0.035}px`;
     const lead = size * 0.8;
@@ -174,36 +186,101 @@
     lines.forEach((l, i) => pen.fillText(l, W / 2 - size * 0.0175, top + i * lead));
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
   };
+  const paintLayers = () => {
+    for (const layer of [nameLayer, sigilLayer]) { layer.width = W; layer.height = H; }
+    word(nameLayer.getContext('2d'), H > W ? ['sarin', 'grey'] : ['sarin grey'], 0.93);
+    if (!sigil.naturalWidth) return;
+    const h = Math.min(H * 0.86, (W * 0.92 * 1200) / 896);
+    const w = (h * 896) / 1200;
+    sigilLayer.getContext('2d').drawImage(sigil, (W - w) / 2, H * 0.42 - h / 2, w, h);
+  };
 
   const whole = () => ({ x: 0, y: 0, w: W, h: H });
 
-  const sigilSubject = () => ({
-    kind: 'sigil',
-    live: false,
-    draw() {
-      ground();
-      name();
-      if (!sigil.naturalWidth) return;
-      const h = Math.min(H * 0.86, (W * 0.92 * 1200) / 896);
-      const w = (h * 896) / 1200;
-      pen.globalCompositeOperation = 'screen';
-      pen.drawImage(sigil, (W - w) / 2, H * 0.42 - h / 2, w, h);
-      pen.globalCompositeOperation = 'source-over';
-    }
-  });
+  /* the sigil stays put; the name and the object lean with the pointer */
+  const lean = { x: 0, y: 0, tx: 0, ty: 0 };
+  const backdrop = (between) => {
+    ground();
+    between?.();
+    pen.drawImage(nameLayer, -lean.x * 9 * scale, -lean.y * 5 * scale);
+    pen.globalCompositeOperation = 'screen';
+    pen.drawImage(sigilLayer, 0, 0);
+    pen.globalCompositeOperation = 'source-over';
+  };
 
+  /* no object: while one loads, or if none can */
+  const bareSubject = () => ({ kind: 'sigil', live: false, draw: () => backdrop() });
+
+  /* the cyberdeck's own display: a readout of what is being done to it */
+  const screen = document.createElement('canvas');
+  screen.width = screen.height = 512;
+  const ink = screen.getContext('2d');
+  const trace = new Array(64).fill(0);
+  const log = [];
+  let hits = 0;
+  let torn = 0;
+  let painted = 0;
+  const note = (line) => { log.unshift(line); log.length = Math.min(log.length, 4); };
+  const paintScreen = (now) => {
+    painted = now;
+    const acid = '#b8ff5c';
+    ink.fillStyle = '#07070a';
+    ink.fillRect(0, 0, 512, 512);
+    ink.fillStyle = acid;
+    ink.textBaseline = 'alphabetic';
+    ink.font = '30px ui-monospace, Menlo, Consolas, monospace';
+    ink.fillText('s4rin.xyz', 30, 56);
+    ink.font = `400 150px ${serif}`;
+    ink.fillStyle = signal < 35 ? '#ff4a9e' : '#ece7dd';
+    ink.fillText(`${Math.ceil(signal)}%`, 24, 196);
+    trace.push(Math.min(1, energy / 5 + charge * 0.8));
+    trace.shift();
+    ink.strokeStyle = '#a99cff';
+    ink.lineWidth = 5;
+    ink.beginPath();
+    trace.forEach((v, i) => ink.lineTo(30 + i * 7.2, 268 - (i % 2 ? 1 : -1) * (2 + v * 44)));
+    ink.stroke();
+    ink.font = '30px ui-monospace, Menlo, Consolas, monospace';
+    ink.fillStyle = acid;
+    const lines = charge ? [`holding ${Math.round(charge * 100)}%`, ...log] : log.length ? log : ['break me'];
+    lines.slice(0, 4).forEach((line, i) => {
+      ink.globalAlpha = 1 - i * 0.24;
+      ink.fillText(`> ${line}${i || Math.floor(now / 500) % 2 ? '' : '_'}`, 30, 362 + i * 42);
+    });
+    ink.globalAlpha = 1;
+    return screen;
+  };
+
+  const ARRIVE = 0.85; /* seconds from far away to the name */
   const objectSubject = (key) => {
     const model = window.sarinObjects.stage(key);
+    let clock = reduced ? 9 : 0;
     return {
       kind: key,
       live: true,
       model,
+      arrive() { if (!reduced) clock = 0; },
       draw(dt) {
-        /* drawn at stage size, so shards are not cut off at a box edge */
-        model.render(W, H, reduced ? 0 : dt);
-        ground();
-        name();
-        pen.drawImage(model.canvas, 0, -H * 0.07);
+        const before = clock;
+        clock += dt;
+        const u = clock - ARRIVE;
+        const away = u < 0
+          ? 30 * (1 - Math.pow(clock / ARRIVE, 1.7))
+          : -2.3 * Math.exp(-3.4 * u) * Math.sin(6.5 * u);
+        if (before < ARRIVE && u >= 0) {
+          burst(W / 2, H * 0.43, 2.1);
+          emit('sarin:hit', { power: 0.9 });
+        }
+        model.place(away, (H > W ? 0.9 : 0.8) * (1 - charge * 0.3));
+        const now = performance.now();
+        if (key === 'cyberdeck' && now - painted > 80) model.panel(paintScreen(now));
+        model.render(W, H, reduced ? 0 : dt * (1 + charge * 5));
+        const shake = charge * 9 * scale;
+        const x = lean.x * 26 * scale + (Math.random() - 0.5) * shake;
+        const y = lean.y * 16 * scale + (Math.random() - 0.5) * shake - H * 0.05;
+        const place = () => pen.drawImage(model.canvas, x, y);
+        backdrop(u < 0 ? place : null);
+        if (u >= 0) place();
       }
     };
   };
@@ -245,6 +322,22 @@
       opticalFlow(f);
     }
   });
+
+  const lostScreen = () => {
+    ground();
+    word(pen, H > W ? ['signal', 'lost'] : ['signal lost'], 0.6);
+  };
+
+  /* what a door leads to, shown while the pointer rests on it */
+  const peeks = {};
+  let peek = null;
+  const peekScreen = () => {
+    ground();
+    const s = Math.max(W / peek.naturalWidth, H / peek.naturalHeight);
+    const w = peek.naturalWidth * s;
+    const h = peek.naturalHeight * s;
+    pen.drawImage(peek, (W - w) / 2, (H - h) * 0.35, w, h);
+  };
 
   /* one Lucas-Kanade step per block, on a copy with one pixel per block */
   const small = document.createElement('canvas');
@@ -315,6 +408,63 @@
     }
   };
 
+  /* everything within reach slides towards the pointer */
+  const pull = (x, y, power) => {
+    const reach = Math.min(W, H) * (0.25 + power * 0.45);
+    for (let gy = 0; gy < gh; gy++) {
+      for (let gx = 0; gx < gw; gx++) {
+        const dx = x - (gx + 0.5) * block;
+        const dy = y - (gy + 0.5) * block;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > reach || Math.random() < 0.55) continue;
+        const k = (1 - d / reach) * power * 3.4;
+        push(gy * gw + gx, (dx / d - (dy / d) * 0.7) * k, (dy / d + (dx / d) * 0.7) * k, 260 + Math.random() * 500);
+      }
+    }
+  };
+
+  /* the old picture runs like wet paint while the new one comes through */
+  const melt = (hold = 420) => {
+    if (reduced || !W) { refresh(); return; }
+    redraw = true;
+    for (let gx = 0; gx < gw; gx++) {
+      const run = 3 + Math.random() * 13;
+      const side = (Math.random() - 0.5) * 7;
+      for (let gy = 0; gy < gh; gy++) push(gy * gw + gx, side, run, Math.random() * hold);
+    }
+    wake();
+  };
+
+  /* ---------------- signal ---------------- */
+  const meter = $('.boot__signal b');
+  const ORDER = ['cyberdeck', 'swarm', 'eye', 'prism'];
+  let signal = 100;
+  let calm = 0;
+  let lost = false;
+  const drain = (amount) => {
+    if (reduced || lost) return;
+    signal = Math.max(0, signal - amount);
+    calm = 0;
+    if (signal === 0) lose();
+  };
+  const lose = () => {
+    lost = true;
+    charge = 0;
+    from = null;
+    emit('sarin:lost', true);
+    burst(W / 2, H * 0.43, 3);
+    melt(500);
+    setTimeout(() => {
+      lost = false;
+      signal = 100;
+      note('rebooted');
+      emit('sarin:lost', false);
+      const next = ORDER[(ORDER.indexOf(subject.kind) + 1) % ORDER.length];
+      if (open && subject.model) useKey(next);
+      else melt();
+    }, 1900);
+  };
+
   /* ---------------- frame ---------------- */
   let open = !splash.classList.contains('is-out');
   let paused = false;
@@ -322,6 +472,12 @@
   let last = 0;
   let front = 0;
   let clean = true;  /* the next step takes every block fresh */
+  let redraw = false; /* a still subject changed */
+  let slow = 0;
+  let charge = 0;    /* 0 to 1 while the pointer is held */
+  let from = null;   /* where the pressed pointer is */
+  let travelled = 0;
+  let film = null;   /* a clip being recorded */
   let energy = 0;
 
   const upload = (tex, unit, source) => {
@@ -351,9 +507,30 @@
     last = now;
     const dt = Math.min(gap, 50);
 
-    if (subject.live || clean) {
-      subject.draw(dt / 1000);
+    slow = gap > 30 && gap < 400 ? slow + 1 : Math.max(0, slow - 2);
+    if (slow > 40 && quality > 0.5 && !film) {
+      slow = 0;
+      quality *= 0.75;
+      if (sizeStage()) clean = true;
+    }
+
+    if (from?.still && !reduced && now - from.since > 200) {
+      charge = Math.min(1, (now - from.since - 200) / 1300);
+      pull(from.x, from.y, 0.3 + charge);
+    }
+    lean.x += (lean.tx - lean.x) * 0.07;
+    lean.y += (lean.ty - lean.y) * 0.07;
+    calm += dt;
+    if (calm > 1500 && signal < 100 && !lost) signal = Math.min(100, signal + dt * 0.006);
+    const reading = lost ? '--' : `${Math.ceil(signal)}%`;
+    if (meter.textContent !== reading) meter.textContent = reading;
+
+    if (subject.live || clean || redraw) {
+      if (lost) lostScreen();
+      else if (peek) peekScreen();
+      else subject.draw(dt / 1000);
       upload(srcTex, 1, plate);
+      redraw = false;
     }
 
     /* idle blocks of a live subject stay fresh; hurt ones hold, then heal */
@@ -410,22 +587,28 @@
     front = back;
     clean = false;
     present();
+    if (film) film.frame();
 
     emit('sarin:energy', Math.min(1, energy / 3));
+    emit('sarin:play', { x: hand.x / W, y: hand.y / H, level: from && !charge ? hand.level : 0, charge, tone: subject.kind });
+    hand.level *= 0.86;
     const spinning = subject.live && !(reduced && subject.model && !subject.model.busy());
-    if (alive || spinning) raf = requestAnimationFrame(tick);
-    else { last = 0; emit('sarin:energy', 0); }
+    if (alive || spinning || from || film || lost || signal < 100) raf = requestAnimationFrame(tick);
+    else { last = 0; quiet(); }
   };
 
+  const quiet = () => {
+    emit('sarin:energy', 0);
+    emit('sarin:play', { x: 0, y: 0, level: 0, charge: 0, tone: subject?.kind });
+  };
   const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const refresh = () => { clean = true; vx?.fill(0); vy?.fill(0); lumaBefore = null; wake(); };
 
   /* ---------------- choosing a subject ---------------- */
   const HINT = {
-    sigil: 'Drag across the name to break it.',
-    object: 'Drag to turn it and tear it. Click to shatter it.',
-    photo: 'Drag to wreck it. Your photo stays in this browser.',
-    camera: 'Move, and the picture drags behind you. Nothing is recorded or uploaded.'
+    object: matchMedia('(pointer: coarse)').matches ? 'Break it. Drag, tap, hold.' : 'Break it. Drag, click, hold.',
+    photo: 'Wreck it. Nothing is uploaded.',
+    camera: 'Move. Nothing is uploaded.'
   };
 
   const stopCamera = () => {
@@ -442,30 +625,31 @@
       b.setAttribute('aria-pressed', String(b.dataset.subjectKey === next.kind));
     });
     say(hint);
-    refresh();
+    next.arrive?.();
+    melt();
   };
 
+  let asked = '';
   const useKey = async (key) => {
-    if (key === 'sigil') choose(sigilSubject(), HINT.sigil);
-    else if (key === 'camera') await useCamera();
-    else if (window.sarinObjects) {
-      const next = objectSubject(key);
-      say('Loading the model.');
-      try { await next.model.ready; } catch { say('That model did not load. Pick another one.'); return; }
-      choose(next, HINT.object);
-    }
+    asked = key;
+    if (key === 'camera') { await useCamera(); return; }
+    if (!window.sarinObjects) return;
+    const next = objectSubject(key);
+    const wait = setTimeout(() => say('Loading.'), 400);
+    try { await next.model.ready; } catch { say('Didn’t load. Pick another.'); return; } finally { clearTimeout(wait); }
+    if (asked === key) choose(next, HINT.object);
   };
 
   const useCamera = async () => {
     if (stream) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      say('This browser has no camera access here. Drop in a photo instead.');
+      say('No camera here. Use a photo.');
       return;
     }
-    say('Waiting for you to allow the camera.');
+    say('Allow the camera.');
     try {
       const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
-      if (!open || paused) { got.getTracks().forEach((t) => t.stop()); return; }
+      if (!open || paused || asked !== 'camera') { got.getTracks().forEach((t) => t.stop()); return; }
       stream = got;
       video.srcObject = got;
       await video.play();
@@ -473,8 +657,8 @@
     } catch (error) {
       stopCamera();
       say(error?.name === 'NotAllowedError'
-        ? 'The camera is blocked. Allow it in the address bar, or use a photo.'
-        : 'No camera found. Use a photo instead.');
+        ? 'Camera blocked. Allow it in the address bar, or use a photo.'
+        : 'No camera found. Use a photo.');
     }
   };
 
@@ -488,10 +672,11 @@
       picture.height = Math.max(1, Math.round(full.height * s));
       picture.getContext('2d').drawImage(full, 0, 0, picture.width, picture.height);
       full.close();
+      asked = 'photo';
       choose(photoSubject(), HINT.photo);
       if (!reduced) sweep();
     } catch {
-      say('This browser can’t open that file. Try a JPG or PNG.');
+      say('Can’t open that file. Try a JPG or PNG.');
     }
   };
 
@@ -514,20 +699,28 @@
   });
 
   /* ---------------- pointer ---------------- */
-  let from = null;
-  let travelled = 0;
+  const hand = { x: 0, y: 0, level: 0 };
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale };
   };
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    canvas.setPointerCapture(e.pointerId);
-    from = at(e);
-    travelled = 0;
+  splash.addEventListener('pointermove', (e) => {
+    if (reduced || e.pointerType !== 'mouse') return;
+    lean.tx = (e.clientX / innerWidth) * 2 - 1;
+    lean.ty = (e.clientY / innerHeight) * 2 - 1;
   });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || lost || from) return;
+    canvas.setPointerCapture(e.pointerId);
+    from = { ...at(e), id: e.pointerId, still: true, since: performance.now() };
+    travelled = 0;
+    wake();
+  });
+  canvas.addEventListener('contextmenu', (e) => { if (from) e.preventDefault(); });
   canvas.addEventListener('pointermove', (e) => {
     const to = at(e);
+    if (lost || (from && e.pointerId !== from.id)) return;
+    if (from && charge > 0.15) { from.x = to.x; from.y = to.y; return; }
     /* a hovering mouse only scratches; a drag tears */
     const hover = !from;
     if (hover && (e.pointerType !== 'mouse' || reduced)) return;
@@ -535,7 +728,17 @@
     const dx = to.x - a.x;
     const dy = to.y - a.y;
     const length = Math.hypot(dx, dy);
-    if (!hover) { from = to; travelled += length; }
+    if (!hover) {
+      from.x = to.x;
+      from.y = to.y;
+      travelled += length;
+      if (travelled > 8 * scale) { from.still = false; charge = 0; }
+      hand.x = to.x;
+      hand.y = to.y;
+      hand.level = Math.min(1, hand.level + length / (90 * scale));
+      torn += length / scale;
+      drain((length / scale) * 0.012);
+    }
     if (length < 0.5 || !W) return;
     const force = hover ? 0.35 : 1;
     const radius = (hover ? 44 : 92) * scale;
@@ -543,17 +746,26 @@
     for (let s = 1; s <= steps; s++) {
       smear(a.x + (dx * s) / steps, a.y + (dy * s) / steps, (dx / steps) * force * 1.6, (dy / steps) * force * 1.6, radius);
     }
-    if (!hover) subject?.model?.turn(dx / scale, dy / scale);
+    if (!hover && from) subject?.model?.turn(dx / scale, dy / scale);
     wake();
   });
+  const blow = (x, y, power) => {
+    burst(x, y, power);
+    if (!reduced) subject?.model?.shatter(power);
+    hits += 1;
+    note(power > 1.5 ? `blast ${Math.round(power * 25)}%` : `hit ${hits}`);
+    emit('sarin:hit', { power: Math.min(1.3, (subject?.model ? 0.8 : 0.5) * (0.8 + power * 0.25)) });
+    drain(power * 11);
+    wake();
+  };
   const release = (e) => {
-    if (from && travelled < 6 * scale && e.type === 'pointerup') {
-      burst(from.x, from.y, 1);
-      if (!reduced) subject?.model?.shatter();
-      emit('sarin:hit', { power: subject?.model ? 0.9 : 0.5 });
-      wake();
-    }
+    if (!from || e.pointerId !== from.id) return;
+    const { x, y, still } = from;
+    const held = charge;
     from = null;
+    charge = 0;
+    if (!still) note(`torn ${Math.round(torn).toLocaleString('en-US')}px`);
+    if (still && e.type === 'pointerup') blow(x, y, 1 + held * 3);
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
@@ -576,6 +788,31 @@
   /* ---------------- save and mend ---------------- */
   $('[data-splash-act="mend"]').addEventListener('click', () => { hurt.fill(-1e6); refresh(); });
 
+  $('[data-splash-act="blast"]').addEventListener('click', () => { if (W && !lost) blow(W / 2, H * 0.43, 2); });
+
+  const mark = (c, w, h) => {
+    const size = Math.max(14, Math.round(Math.min(w, h) * 0.032));
+    c.font = `${size}px ui-monospace, Menlo, Consolas, monospace`;
+    c.textAlign = 'right';
+    c.fillStyle = '#ece7dd';
+    c.shadowColor = 'rgba(0,0,0,.8)';
+    c.shadowBlur = size * 0.6;
+    c.fillText('s4rin.xyz', w - size, h - size);
+  };
+  const handOver = async (blob, filename) => {
+    const image = new File([blob], filename, { type: blob.type });
+    /* phones get the share sheet, which includes saving to photos */
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [image] })) {
+      try { await navigator.share({ files: [image] }); return; } catch (error) { if (error?.name === 'AbortError') return; }
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    say('Saved.');
+  };
+
   $('[data-splash-act="save"]').addEventListener('click', () => {
     if (!W) return;
     present(); /* draw and read in one task: the buffer is not preserved */
@@ -585,46 +822,99 @@
     out.height = f.h;
     const c = out.getContext('2d');
     c.drawImage(canvas, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-    const size = Math.max(14, Math.round(Math.min(f.w, f.h) * 0.032));
-    c.font = `${size}px ui-monospace, Menlo, Consolas, monospace`;
-    c.textAlign = 'right';
-    c.fillStyle = '#ece7dd';
-    c.shadowColor = 'rgba(0,0,0,.8)';
-    c.shadowBlur = size * 0.6;
-    c.fillText('s4rin.xyz', f.w - size, f.h - size);
-    out.toBlob(async (blob) => {
-      if (!blob) { say('The image could not be saved.'); return; }
-      const image = new File([blob], 'broken-by-me-s4rin.png', { type: 'image/png' });
-      /* phones get the share sheet, which includes saving to photos */
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [image] })) {
-        try { await navigator.share({ files: [image] }); return; } catch (error) { if (error?.name === 'AbortError') return; }
-      }
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = image.name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-      say('Image saved.');
+    mark(c, f.w, f.h);
+    out.toBlob((blob) => {
+      if (blob) handOver(blob, 'broken-by-me-s4rin.png');
+      else say('Couldn’t save that.');
     }, 'image/png');
   });
+
+  /* a five second clip of the stage, with sound when it is on */
+  const CLIP = 5;
+  const clip = $('[data-splash-act="clip"]');
+  const format = window.MediaRecorder && canvas.captureStream
+    && ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((f) => MediaRecorder.isTypeSupported(f));
+  if (!format) clip.remove();
+  const record = () => {
+    const f = subject.frame || whole();
+    const s = Math.min(1, 1280 / Math.max(f.w, f.h));
+    const out = document.createElement('canvas');
+    out.width = Math.round((f.w * s) / 2) * 2;
+    out.height = Math.round((f.h * s) / 2) * 2;
+    const c = out.getContext('2d', { alpha: false });
+    const tracks = [...out.captureStream(30).getVideoTracks(), ...(window.sarinSound?.tracks() || [])];
+    const parts = [];
+    let recorder;
+    try { recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: format, videoBitsPerSecond: 9e6 }); } catch { say('Can’t record here.'); return; }
+    const start = performance.now();
+    film = {
+      stop() { if (recorder.state !== 'inactive') recorder.stop(); },
+      frame() {
+        const left = Math.ceil(CLIP - (performance.now() - start) / 1000);
+        c.shadowBlur = 0;
+        c.drawImage(canvas, f.x, f.y, f.w, f.h, 0, 0, out.width, out.height);
+        mark(c, out.width, out.height);
+        if (left <= 0) this.stop();
+        else if (clip.textContent !== `rec ${left}`) clip.textContent = `rec ${left}`;
+      }
+    };
+    recorder.addEventListener('dataavailable', (e) => { if (e.data.size) parts.push(e.data); });
+    recorder.addEventListener('stop', () => {
+      film = null;
+      clip.textContent = 'clip';
+      clip.removeAttribute('data-on');
+      tracks.forEach((track) => track.stop());
+      const type = format.split(';')[0];
+      if (parts.length) handOver(new Blob(parts, { type }), `broken-by-me-s4rin.${type.slice(6)}`);
+    });
+    clip.setAttribute('data-on', '');
+    recorder.start();
+    wake();
+  };
+  clip.addEventListener('click', () => { if (film) film.stop(); else if (W) record(); });
+
+  /* resting on a door melts the stage into what is behind it */
+  if (!reduced && matchMedia('(hover: hover)').matches) {
+    splash.querySelectorAll('[data-peek]').forEach((door) => {
+      const look = async () => {
+        const image = peeks[door.dataset.peek] ||= Object.assign(new Image(), { src: door.dataset.peek });
+        door.dataset.looking = '';
+        try { await image.decode(); } catch { return; }
+        if (!('looking' in door.dataset) || lost || film) return;
+        peek = image;
+        melt(360);
+      };
+      const away = () => {
+        delete door.dataset.looking;
+        if (!peek) return;
+        peek = null;
+        melt(360);
+      };
+      door.addEventListener('pointerenter', look);
+      door.addEventListener('pointerleave', away);
+    });
+  }
 
   /* ---------------- life cycle ---------------- */
   window.addEventListener('sarin:splash', (e) => {
     open = e.detail.open;
     if (!open) {
-      if (stream) choose(sigilSubject(), HINT.sigil);
-      emit('sarin:energy', 0);
+      film?.stop();
+      if (stream) useKey(ORDER[0]);
+      from = null;
+      charge = 0;
+      quiet();
       return;
     }
     if (sizeStage()) clean = true;
     if (e.detail.subject) splash.querySelector(`[data-subject-key="${e.detail.subject}"], #splash-photo`)?.focus();
     refresh();
+    subject.arrive?.();
   });
   window.addEventListener('sarin:pause', (e) => {
     paused = e.detail;
-    if (paused && stream) choose(sigilSubject(), HINT.sigil);
-    if (paused) emit('sarin:energy', 0);
-    else wake();
+    if (paused && stream) useKey(ORDER[0]);
+    if (paused) { film?.stop(); peek = null; quiet(); } else { redraw = true; wake(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   new ResizeObserver(() => { if (open && sizeStage()) refresh(); }).observe(canvas);
@@ -634,11 +924,14 @@
   });
 
   sizeStage();
-  choose(sigilSubject(), HINT.sigil);
-  sigil.decode().then(() => {
-    if (subject.kind !== 'sigil') return;
-    refresh();
-    if (!reduced) setTimeout(() => { if (subject.kind === 'sigil') sweep(); }, 900);
-  }).catch(() => {});
-  if (!window.sarinObjects) splash.querySelectorAll('[data-object]').forEach((b) => b.remove());
+  subject = bareSubject();
+  splash.dataset.subject = subject.kind;
+  say(HINT.object);
+  refresh();
+  sigil.decode().then(() => { if (W) paintLayers(); refresh(); }).catch(() => {});
+  if (window.sarinObjects) useKey(ORDER[0]);
+  else {
+    splash.querySelectorAll('[data-object]').forEach((b) => b.remove());
+    if (!reduced) setTimeout(sweep, 900);
+  }
 })();

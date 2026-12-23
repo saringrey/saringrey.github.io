@@ -204,7 +204,7 @@
     uniform vec3 uAngles, uPosition;
     uniform vec2 uProjection;
     uniform float uSize, uBreak;
-    out vec3 vNormal, vColor, vPosition;
+    out vec3 vNormal, vColor, vPosition, vLocal;
     out float vFragment;
     mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
     vec3 orient(vec3 p) {
@@ -215,6 +215,7 @@
     }
     void main() {
       vec3 p = aPosition.xyz;
+      vLocal = p;
       vec3 n = aNormal;
       vFragment = 0.;
       if (uBreak > 0.) {
@@ -244,10 +245,11 @@
 
   const fragment = `#version 300 es
     precision highp float;
-    in vec3 vNormal, vColor, vPosition;
+    in vec3 vNormal, vColor, vPosition, vLocal;
     in float vFragment;
     uniform vec3 uAccent;
-    uniform float uTime;
+    uniform float uTime, uLive;
+    uniform sampler2D uPanel;
     out vec4 color;
     void main() {
       vec3 n = normalize(vNormal);
@@ -259,6 +261,12 @@
       float scan = exp(-abs(fract(vPosition.y * 0.5 + uTime * 0.28) - 0.5) * 38.);
       lit += uAccent * scan * 0.12;
       lit += uAccent * vFragment * (1. - vFragment) * 1.8;
+      /* the laptop's display is one flat pane of the scan; it shows uPanel */
+      vec2 pane = (vLocal.xy + vec2(0.377, 0.55)) / vec2(1.119, 1.121);
+      float off = abs(vLocal.z + 0.564 + (vLocal.y + 0.502) * 0.1668);
+      if (uLive > 0. && vColor.r > 0.85 && off < 0.014 && pane == clamp(pane, 0., 1.)) {
+        lit = texture(uPanel, pane).rgb * (0.94 + 0.12 * sin(pane.y * 420.)) + uAccent * rim * 0.15;
+      }
       float fade = 1. - smoothstep(0.70, 1.06, vFragment);
       color = vec4(lit * fade, fade);
     }`;
@@ -286,6 +294,13 @@
 
   let prog;
   try { prog = compile(); } catch { return; }
+
+  const panelTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, panelTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([7, 7, 10, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);
 
   const geometry = {};
   const pending = {};
@@ -501,6 +516,9 @@
     gl.uniform3f(prog.u.uAccent, accent[0], accent[1], accent[2]);
     gl.uniform1f(prog.u.uTime, clock);
     gl.uniform1f(prog.u.uBreak, brk);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, panelTexture);
+    gl.uniform1i(prog.u.uPanel, 0);
 
     const cy = Math.cos(s.yaw);
     const sy = Math.sin(s.yaw);
@@ -524,12 +542,15 @@
       const z1 = -x * sy + z * cy;
       const y1 = y * cp - z1 * sp;
       const z2 = y * sp + z1 * cp;
-      gl.uniform3f(prog.u.uPosition, x1, y1, z2 - s.scene.distance);
+      gl.uniform3f(prog.u.uPosition, x1, y1, z2 - s.scene.distance - (s.away || 0));
       gl.uniform3f(prog.u.uAngles,
-        (pose.yaw || 0) + s.yaw + clock * (pose.spin || pose.orbit * 0.8 || 0),
+        (pose.yaw || 0) + s.yaw + Math.max(0, s.away || 0) * 0.22 + (s.sways && pose.spin
+          ? Math.sin(clock * 0.55) * 0.3
+          : clock * (pose.spin || pose.orbit * 0.8 || 0)),
         (pose.pitch || 0) + s.pitch * 0.6,
         (pose.roll || 0));
-      gl.uniform1f(prog.u.uSize, pose.size);
+      gl.uniform1f(prog.u.uLive, s.panel && pose.mesh === 'cyberdeck' ? 1 : 0);
+      gl.uniform1f(prog.u.uSize, pose.size * (s.grow || 1));
       gl.bindVertexArray(g.vao);
       gl.drawArrays(gl.TRIANGLES, 0, g.count);
     }
@@ -567,19 +588,36 @@
       const canvas = document.createElement('canvas');
       const s = {
         scene, canvas, ctx: canvas.getContext('2d'),
-        yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, shatter: 0, blast: 0
+        yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, shatter: 0, blast: 0, away: 0, grow: 1,
+        sways: true, panel: false /* on the splash a model faces the visitor */
       };
       return {
         canvas,
         ready: Promise.all([...new Set(scene.poses.map((p) => p.mesh))].map(need)),
-        turn(dx, dy) { s.vyaw += dx * 0.0022; s.vpitch += dy * 0.0016; },
-        shatter() { s.blast = 1.25; },
+        turn(dx, dy) { s.vyaw += dx * 0.0006; s.vpitch += dy * 0.0005; },
+        shatter(power = 1) { s.blast = 0.9 + power * 0.35; },
+        /* away: extra distance from the lens. grow: size, 1 is normal. */
+        place(away, grow) { s.away = away; s.grow = grow; },
+        /* what the laptop's display shows; other models have no display */
+        panel(source) {
+          s.panel = true;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, panelTexture);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        },
         busy: () => s.blast > 0 || Math.abs(s.vyaw) + Math.abs(s.vpitch) > 1e-3,
         render(w, h, dt) {
           clock += dt;
           refreshAccents(performance.now());
           s.yaw += s.vyaw;
           s.pitch = clamp(s.pitch + s.vpitch, -0.9, 0.9);
+          /* after a spin it drifts back round to face you */
+          const home = Math.round(s.yaw / (Math.PI * 2)) * Math.PI * 2;
+          s.yaw += (home - s.yaw) * Math.min(1, dt * 0.9);
+          s.pitch -= s.pitch * Math.min(1, dt * 0.9);
           s.vyaw *= 0.95;
           s.vpitch *= 0.95;
           s.blast = Math.max(0, s.blast - dt * 0.8);

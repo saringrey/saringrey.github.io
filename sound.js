@@ -1,13 +1,16 @@
-/* sound — a synthesised drone, off until someone asks for it.
+/* sound — a synthesised drone, on unless the visitor has muted it.
 
    - Drone: detuned oscillators through a low-pass. Scrolling bends the pitch
      down and opens the filter; at rest it settles.
    - Crackle: filtered noise that follows how hard the splash is being torn.
+   - Lead: dragging on the splash plays a minor scale, left to right, and each
+     object has its own key. Holding winds a riser up.
    - Hits: the descent's two impacts, shattering a model, a click on the splash.
-   - "SIGNAL LOST" in the descent cuts everything to silence at once.
+   - "SIGNAL LOST", here and in the descent, cuts everything to silence at once.
 
-   No audio files. Nothing is created before the first click on a
-   [data-sound] button, and it suspends when the tab is hidden or an app runs. */
+   No audio files. Browsers refuse sound before the visitor does something, so
+   it starts with the first click, tap or key. Muting is remembered. It
+   suspends when the tab is hidden or an app runs. */
 (() => {
   const Context = window.AudioContext || window.webkitAudioContext;
   const buttons = [...document.querySelectorAll('[data-sound]')];
@@ -16,7 +19,8 @@
   const descent = document.getElementById('signal-descent');
   const IMPACTS = [[0.33, 0.75], [0.76, 1]]; /* descent progress, power */
 
-  let on = false;
+  let on = true;
+  try { on = localStorage.getItem('sarin-sound') !== 'off'; } catch { /* private mode */ }
   let held = false;
   let ctx = null;
   let nodes = null;
@@ -26,6 +30,10 @@
   let speed = 0;
   let energy = 0;
   let lost = false;
+  let dark = false;   /* the splash lost its signal */
+  let play = { x: 0, y: 0, level: 0, charge: 0 };
+  const KEYS = { cyberdeck: 110, swarm: 98, eye: 130.8, prism: 146.8, photo: 123.5, camera: 82.4 };
+  const SCALE = [1, 1.2, 4 / 3, 1.5, 1.8];
 
   const build = () => {
     ctx = new Context();
@@ -86,7 +94,24 @@
     hiss.connect(band).connect(crackle).connect(gate);
     hiss.start(now);
 
-    nodes = { master, gate, filter, voices, noise, crackle, band };
+    /* the lead and the riser share one filter; both rest at zero */
+    const leadFilter = ctx.createBiquadFilter();
+    leadFilter.type = 'lowpass';
+    leadFilter.Q.value = 7;
+    leadFilter.connect(gate);
+    const voice = (type) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      gain.gain.value = 0;
+      osc.connect(gain).connect(leadFilter);
+      osc.start(now);
+      return { osc, gain };
+    };
+    const lead = voice('square');
+    const riser = voice('sawtooth');
+
+    nodes = { master, limiter, gate, filter, bed, voices, noise, crackle, band, leadFilter, lead, riser };
   };
 
   const hit = (power = 1) => {
@@ -140,26 +165,40 @@
     const y = window.scrollY;
     speed += (Math.min(1, Math.abs(y - lastY) / 70) - speed) * 0.12;
     lastY = y;
-    nodes.voices.forEach((osc, i) => osc.detune.setTargetAtTime(-speed * (420 + i * 130), t, 0.08));
+    const root = (splashOpen() && KEYS[play.tone]) || 110;
+    const key = 1200 * Math.log2(root / 110);
+    nodes.voices.forEach((osc, i) => osc.detune.setTargetAtTime(key - speed * (420 + i * 130), t, 0.08));
+    /* quieter behind the reading, until something moves */
+    nodes.bed.gain.setTargetAtTime(splashOpen() ? 0.2 : 0.08 + speed * 0.14, t, 0.3);
+
+    const note = Math.floor(Math.min(0.999, Math.max(0, play.x)) * 13);
+    nodes.lead.osc.frequency.setTargetAtTime(root * SCALE[note % 5] * 2 ** Math.floor(note / 5), t, 0.012);
+    nodes.lead.gain.gain.setTargetAtTime(play.level * 0.16, t, play.level > 0.05 ? 0.02 : 0.12);
+    nodes.riser.osc.frequency.setTargetAtTime(root * 0.5 * 2 ** (play.charge * 4), t, 0.03);
+    nodes.riser.gain.gain.setTargetAtTime(play.charge * 0.2, t, play.charge ? 0.05 : 0.015);
+    nodes.leadFilter.frequency.setTargetAtTime(500 + (1 - play.y) * 2600 + play.charge * 3000, t, 0.04);
+
     nodes.filter.frequency.setTargetAtTime(260 + speed * 1500 + energy * 500, t, 0.08);
-    nodes.crackle.gain.setTargetAtTime(energy * 0.3 + speed * 0.05, t, 0.03);
+    nodes.crackle.gain.setTargetAtTime(energy * 0.3 + play.charge * 0.12 + speed * 0.05, t, 0.03);
     nodes.band.frequency.setTargetAtTime(900 + energy * 2600, t, 0.05);
 
+    let gone = false;
     if (descent) {
       const style = descent.style;
       const p = Number(style.getPropertyValue('--descent-p')) || 0;
       IMPACTS.forEach(([at, power]) => { if (!splashOpen() && lastP < at && p >= at && p - lastP < 0.4) hit(power); });
       lastP = p;
       /* silence lasts only while the lost screen is what you are looking at */
-      const gone = !splashOpen()
+      gone = !splashOpen()
         && Number(style.getPropertyValue('--descent-loss')) > 0.5
         && descent.getBoundingClientRect().bottom > window.innerHeight * 0.45;
-      if (gone !== lost) {
-        lost = gone;
-        nodes.gate.gain.cancelScheduledValues(t);
-        if (gone) nodes.gate.gain.setValueAtTime(0, t);
-        else nodes.gate.gain.setTargetAtTime(1, t, 0.7);
-      }
+    }
+    gone ||= dark;
+    if (gone !== lost) {
+      lost = gone;
+      nodes.gate.gain.cancelScheduledValues(t);
+      if (gone) nodes.gate.gain.setValueAtTime(0, t);
+      else nodes.gate.gain.setTargetAtTime(1, t, 0.25);
     }
     raf = requestAnimationFrame(follow);
   };
@@ -178,21 +217,45 @@
     }
   };
 
+  const label = () => buttons.forEach((b) => {
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? 'sound on' : 'sound off';
+  });
   const set = async (next) => {
     on = next;
+    try { localStorage.setItem('sarin-sound', on ? 'on' : 'off'); } catch { /* private mode */ }
     if (on && !ctx) build();
-    buttons.forEach((b) => {
-      b.setAttribute('aria-pressed', String(on));
-      b.textContent = on ? 'sound on' : 'sound off';
-    });
+    label();
     await settle();
   };
+
+  /* the first gesture the browser accepts starts it; the switch itself is
+     left out, so muting first never lets a blip through */
+  const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+  const begin = (e) => {
+    if (!on || held || e.target.closest?.('[data-sound]')) return;
+    if (ctx?.state === 'running') { GESTURES.forEach((n) => window.removeEventListener(n, begin, true)); return; }
+    if (!ctx) build();
+    settle();
+  };
+  GESTURES.forEach((n) => window.addEventListener(n, begin, true));
+  label();
 
   buttons.forEach((b) => b.addEventListener('click', () => set(!on)));
   window.addEventListener('sarin:hit', (e) => hit(e.detail.power));
   window.addEventListener('sarin:energy', (e) => { energy = e.detail; });
+  window.addEventListener('sarin:play', (e) => { play = e.detail; });
+  window.addEventListener('sarin:lost', (e) => { dark = e.detail; });
   window.addEventListener('sarin:pause', (e) => { held = e.detail; settle(); });
   document.addEventListener('visibilitychange', settle);
 
-  window.sarinSound = { set, get on() { return on; } };
+  /* for clips: a copy of what is playing */
+  const tracks = () => {
+    if (!on || !ctx || ctx.state !== 'running') return [];
+    const out = ctx.createMediaStreamDestination();
+    nodes.limiter.connect(out);
+    return out.stream.getAudioTracks();
+  };
+
+  window.sarinSound = { set, tracks, get on() { return on; } };
 })();

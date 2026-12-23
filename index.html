@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://saringrey.github.io/assets/share.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="The name sarin grey in large serif type behind a violet ink sigil, both torn into datamoshed blocks." />
+<meta property="og:image:alt" content="A rugged laptop in front of the name sarin grey and a violet ink sigil, one side torn into datamoshed blocks." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#07070a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
@@ -30,33 +30,34 @@
 
   <div class="boot__top">
     <p class="boot__line">code dreamweaver, chicago</p>
-    <button class="sound" type="button" data-sound aria-pressed="false">sound off</button>
+    <button class="sound" type="button" data-sound aria-pressed="true">sound on</button>
   </div>
 
   <h1 class="boot__line--title" id="splash-title">sarin grey</h1>
 
   <div class="boot__deck">
     <div class="boot__break">
-      <p class="boot__hint" role="status">Drag across the name to break it.</p>
+      <p class="boot__hint" role="status">Break it. Drag, click, hold.</p>
+      <p class="boot__signal" aria-hidden="true">signal <b>100%</b></p>
       <div class="boot__subjects" role="group" aria-label="Choose what to break">
-        <button type="button" data-subject-key="sigil" aria-pressed="true">sigil</button>
-        <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" />your photo</label>
-        <button type="button" data-subject-key="camera" aria-pressed="false">your camera</button>
+        <button type="button" data-subject-key="cyberdeck" data-object aria-pressed="true">cyberdeck</button>
         <button type="button" data-subject-key="swarm" data-object aria-pressed="false">drone</button>
-        <button type="button" data-subject-key="cyberdeck" data-object aria-pressed="false">cyberdeck</button>
         <button type="button" data-subject-key="eye" data-object aria-pressed="false">eye</button>
         <button type="button" data-subject-key="prism" data-object aria-pressed="false">prism</button>
+        <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" aria-label="your photo" />photo</label>
+        <button type="button" data-subject-key="camera" aria-pressed="false">camera</button>
       </div>
       <div class="boot__acts">
-        <button type="button" data-splash-act="save">Save image</button>
-        <button type="button" data-splash-act="mend">Mend it</button>
+        <button type="button" data-splash-act="blast">blast</button>
+        <button type="button" data-splash-act="mend">mend</button>
+        <button type="button" data-splash-act="save">save</button>
+        <button type="button" data-splash-act="clip" aria-label="Record a five second clip">clip</button>
       </div>
     </div>
-
     <div class="boot__doors">
-      <button type="button" data-play="cheetah-peach"><b>Cheetah &amp; Peach</b><span>Play the 3D story game</span></button>
-      <button type="button" data-play="puff-wire"><b>puff.wire</b><span>Run the device studio</span></button>
-      <button type="button" data-terminal><b>terminal</b><span>Type your way around</span></button>
+      <button type="button" data-play="cheetah-peach" data-peek="assets/peek/cheetah-peach.webp"><b>Cheetah &amp; Peach</b><span>play the game</span></button>
+      <button type="button" data-play="puff-wire" data-peek="assets/peek/puff-wire.webp"><b>puff.wire</b><span>run the app</span></button>
+      <button type="button" data-terminal><b>terminal</b><span>type around</span></button>
       <button class="boot__enter" type="button">Enter the portfolio</button>
     </div>
   </div>
@@ -92,7 +93,7 @@
   </nav>
   <div class="nav__meta">
     <span class="nav__live"><span class="dot" aria-hidden="true"></span>signal live</span>
-    <button class="sound" type="button" data-sound aria-pressed="false">sound off</button>
+    <button class="sound" type="button" data-sound aria-pressed="true">sound on</button>
     <span class="nav__clock" id="clock">--:--</span>
   </div>
 </header>
@@ -870,7 +871,7 @@ rarely (striate 20) $ ...
     <span>© sarin grey 2026</span>
     <span>hand-written, half-broken</span>
     <span>chicago · 41.8781n</span>
-    <button type="button" data-splash-open="sigil">open the splash</button>
+    <button type="button" data-splash-open="cyberdeck">open the splash</button>
     <a href="#top">back to signal ↑</a>
   </div>
 </footer>
