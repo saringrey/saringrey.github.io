@@ -265,7 +265,7 @@
       { mesh: 'swarm', x: -0.95, y: -0.95, z: -0.95, size: 0.4, yaw: 0.81, roll: 0.21, orbit: 0.28 }
     ] },
     macbook: { accent: '--violet', distance: 3.9, screen: 'assets/shots/greyos-vm-desktop.webp', poses: [
-      { mesh: 'macbook', size: 1.05, yaw: 0.36, pitch: 0.34, roll: -0.03, spin: 0.22 }
+      { mesh: 'macbook', size: 1.05, pitch: 0.34, spin: 0.22 }
     ] },
     eye: { accent: '--cyan', distance: 3.9, poses: [
       { mesh: 'eye', size: 1.05, yaw: -0.27, pitch: 0.11, roll: 0.27, spin: 0.18 }
