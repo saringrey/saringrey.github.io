@@ -1,7 +1,8 @@
 /* showcase — the splash as a playable surface.
 
    It opens on the figure and the name (muse.js), and a MacBook that smashes
-   through them and lands in front. From there a visitor flies
+   through them and lands in front. Once it has landed, the name tears off
+   the room, sits on the laptop screen, and is printed back out. From there a visitor flies
    from project to project (worlds.js holds the stops and draws them), or swaps
    the stage for their photo or camera. Everything runs through a small WebGL2 datamosh: the picture is a feedback
    buffer, split into macroblocks, and each block copies the previous frame
@@ -267,29 +268,118 @@
   };
   /* the name leaves its middle to the object: a word either side of it, or one
      above and one below when the stage is tall */
-  const nameplate = (pen) => {
+  const nameMetrics = (pen) => {
     const tall = H > W;
-    pen.fillStyle = '#ece7dd';
     pen.textBaseline = 'alphabetic';
     pen.font = `400 100px ${serif}`;
     if ('letterSpacing' in pen) pen.letterSpacing = '-3.5px';
-    const [first, last] = ['sarin', 'grey'].map((t) => pen.measureText(t).width);
+    const words = ['sarin', 'grey'];
+    const [first, last] = words.map((t) => pen.measureText(t).width);
     const gap = tall ? 0 : H * 0.32 * BESIDE();
     const size = Math.min(((tall ? W * 0.9 : W * 0.94 - gap) / (tall ? first : 2 * Math.max(first, last))) * 100, H * (tall ? 0.24 : 0.62));
     pen.font = `400 ${size}px ${serif}`;
     if ('letterSpacing' in pen) pen.letterSpacing = `${-size * 0.035}px`;
     const mid = H * MIDDLE() + size * 0.24;
+    const letters = [];
+    words.forEach((text, wi) => {
+      const y = mid + (tall ? (wi ? size * 0.72 : -size * 0.72) : 0);
+      const width = pen.measureText(text).width;
+      let x = tall ? (W - width) / 2 : wi ? (W + gap) / 2 : (W - gap) / 2 - width;
+      for (const ch of text) {
+        const w = pen.measureText(ch).width;
+        letters.push({ ch, x: x + w / 2, y });
+        x += w;
+      }
+    });
+    if ('letterSpacing' in pen) pen.letterSpacing = '0px';
+    return { tall, size, mid, gap, letters };
+  };
+  const nameplate = (pen) => {
+    const { tall, size, mid, gap } = nameMetrics(pen);
+    pen.fillStyle = '#ece7dd';
+    pen.font = `400 ${size}px ${serif}`;
+    if ('letterSpacing' in pen) pen.letterSpacing = `${-size * 0.035}px`;
     pen.textAlign = tall ? 'center' : 'right';
     pen.fillText('sarin', tall ? W / 2 : (W - gap) / 2, mid - (tall ? size * 0.72 : 0));
     pen.textAlign = tall ? 'center' : 'left';
     pen.fillText('grey', tall ? W / 2 : (W + gap) / 2, mid + (tall ? size * 0.72 : 0));
     if ('letterSpacing' in pen) pen.letterSpacing = '0px';
   };
+  /* after the laptop lands, the name leaves the room, waits on the screen,
+     and is printed back. Reduced motion never starts it. */
+  const PRINT = 2.35;
+  let print = null;
+  const printAge = () => (print && !print.wait ? (performance.now() - print.started) / 1000 : 0);
+  const printing = () => Boolean(print) && !print.wait && printAge() < PRINT;
+  const endPrint = () => {
+    if (!print) return;
+    print = null;
+    if (W && H) paintLayers();
+  };
   const paintLayers = () => {
     nameLayer.width = W;
     nameLayer.height = H;
-    nameplate(nameLayer.getContext('2d'));
+    const ink = nameLayer.getContext('2d');
+    if (printing()) ink.clearRect(0, 0, W, H);
+    else nameplate(ink);
     muse?.name(nameLayer);
+  };
+  const drawPrint = () => {
+    if (!printing()) return;
+    const age = printAge();
+    const smooth = (t) => t * t * (3 - 2 * t);
+    let pull = 0;
+    let scale = 1;
+    let alpha = 1;
+    let split = 0;
+    if (age < 0.72) {
+      const u = smooth(age / 0.72);
+      pull = u;
+      scale = 1 - u * 0.9;
+      alpha = 1 - u * u;
+      split = u;
+    } else if (age < 1.08) {
+      pull = 1;
+      scale = 0.1;
+      alpha = 0;
+      split = 1;
+    } else if (age < 1.88) {
+      const u = (age - 1.08) / 0.8;
+      const back = 1 - (1 - u) ** 3;
+      pull = 1 - back;
+      scale = 0.1 + 1.12 * back;
+      alpha = Math.min(1, u * 2.4);
+      split = 1 - u;
+    } else {
+      const u = smooth(Math.min(1, (age - 1.88) / 0.47));
+      scale = 1.22 - 0.22 * u;
+    }
+    if (age >= 1.08 && age < 1.22) {
+      pen.fillStyle = `rgba(236, 231, 221, ${(1 - (age - 1.08) / 0.14) * 0.42})`;
+      pen.fillRect(0, 0, W, H);
+    }
+    if (alpha < 0.03) return;
+    const { size, letters } = nameMetrics(pen);
+    const cx = W / 2;
+    const cy = H * MIDDLE();
+    pen.save();
+    pen.textAlign = 'center';
+    pen.textBaseline = 'alphabetic';
+    pen.font = `400 ${Math.max(8, size * scale)}px ${serif}`;
+    letters.forEach((letter, i) => {
+      const x = letter.x + (cx - letter.x) * pull;
+      const y = letter.y + (cy + size * 0.18 - letter.y) * pull;
+      const fringe = split * (8 + i * 1.4) * scale;
+      pen.globalAlpha = alpha * 0.5;
+      pen.fillStyle = '#ff4a9e';
+      pen.fillText(letter.ch, x - fringe, y);
+      pen.fillStyle = '#5fe6ea';
+      pen.fillText(letter.ch, x + fringe, y);
+      pen.globalAlpha = alpha;
+      pen.fillStyle = '#ece7dd';
+      pen.fillText(letter.ch, x, y);
+    });
+    pen.restore();
   };
 
   const whole = () => ({ x: 0, y: 0, w: W, h: H });
@@ -331,6 +421,23 @@
     ink.fillStyle = '#07070a';
     ink.fillRect(0, 0, 1024, 662);
     ink.textBaseline = 'alphabetic';
+    ink.textAlign = 'left';
+    if (printing() && printAge() < 1.72) {
+      const age = printAge();
+      const flare = age >= 1.02 && age < 1.2;
+      ink.fillStyle = flare ? '#ece7dd' : '#07070a';
+      ink.fillRect(0, 0, 1024, 662);
+      ink.fillStyle = flare ? '#07070a' : '#ece7dd';
+      ink.textAlign = 'center';
+      ink.font = `400 168px ${serif}`;
+      ink.fillText('sarin', 512, 292);
+      ink.fillText('grey', 512, 468);
+      ink.textAlign = 'left';
+      ink.fillStyle = flare ? '#07070a' : acid;
+      ink.font = `36px ${mono}`;
+      ink.fillText(age < 1.08 ? '> inside_' : '> printed', 54, 600);
+      return screen;
+    }
     ink.fillStyle = acid;
     ink.font = `36px ${mono}`;
     ink.fillText('s4rin.xyz', 54, 104);
@@ -427,7 +534,7 @@
       : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
     model.place(away, (H > W ? 0.9 : 0.8) * (index ? (STOPS[index].panes ? 0.72 : 1) : 0.62 * (H > W ? 0.82 : BESIDE())) * (1 + thump * 0.05) * (1 - charge * 0.3));
     const now = performance.now();
-    if (now - painted > (index ? 400 : 80)) {
+    if (now - painted > (printing() && printAge() < 1.72 ? 0 : index ? 400 : 80)) {
       if (!index) { if (held === models.macbook) model.panel(paintScreen(now)); }
       else if (STOPS[index].panel) { const c = panelOf(STOPS[index].panel(STOPS[index].dial)); if (c) { painted = now; model.panel(c); } }
     }
@@ -486,7 +593,7 @@
   const journey = {
     get kind() { return STOPS[stop].key; },
     live: true,
-    arrive() { if (!reduced && !flying() && stop === 0) { swap = null; heldOpen = true; openedAt = performance.now(); } },
+    arrive() { if (!reduced && !flying() && stop === 0) { swap = null; endPrint(); heldOpen = true; openedAt = performance.now(); } },
     model: {
       turn(dx, dy) { modelOf(stop)?.model.turn(dx, dy); if (stop) worlds.turn(dx, dy); },
       shatter(power) { modelOf(stop)?.model.shatter(power); if (stop) worlds.shatter(power); },
@@ -519,6 +626,11 @@
       const atHome = !flying() && a === 0;
       if (atHome) {
         if (!openedAt) openedAt = performance.now();
+        if (print?.wait) {
+          print.wait = false;
+          print.started = performance.now();
+          paintLayers();
+        } else if (print && !printing()) endPrint();
         const age = elapsed();
         const holding = !reduced && heldOpen && age < NAME_HOLD;
         if (holding) modelOf(0);
@@ -528,12 +640,24 @@
           heldOpen = false;
           burst(W / 2, H * MIDDLE(), swap ? 0.6 : 2.1, swap ? 0.2 : 1);
           if (!swap?.alone) emit('sarin:hit', { power: 0.9 });
+          if (!reduced && !swap) print = { wait: true, started: 0, burst: false };
           swap = null;
         }
         if (!holding && !place && !reduced) openedAt = performance.now() - NAME_HOLD * 1000; /* it waits for the model */
         const behind = holding || (heldOpen && age < SMASH);
         backdrop();
-        if (!behind) place?.();
+        if (!behind) {
+          place?.();
+          if (printing()) {
+            if (!print.burst && printAge() >= 1.08) {
+              print.burst = true;
+              burst(W / 2, H * MIDDLE(), 2.4, 0.65);
+              emit('sarin:hit', { power: 1 });
+              tear(0.9, 820, true);
+            }
+            drawPrint();
+          }
+        }
       } else {
         const home = a === 0 ? -t * way : b === 0 ? (1 - t) * way : null;
         if (home === null) ground(); else backdrop(home * DEPTH);
@@ -862,7 +986,7 @@
     if (mic && !reduced) hear();
     const echo = loop.length > 0 && replay(now);
     const live = subject.live || browse !== null;
-    if (heldOpen && !swap && elapsed() < SMASH && subject === journey && stop === 0 && !flying()) clean = true;
+    if (((heldOpen && !swap && elapsed() < SMASH) || printing() || print?.wait) && subject === journey && stop === 0 && !flying()) clean = true;
     if (live || clean || redraw) {
       if (lost) lostScreen();
       else if (browse !== null) browseScreen(dt / 1000);
@@ -1079,7 +1203,7 @@
     const tour = tourOf(owner());
     const { steps, n } = tour;
     rest = from ? 2200 : Math.max(0, rest - dt);
-    if (steps.length < 2 || rest || flying() || lost || browse !== null || (heldOpen && !swap)) return;
+    if (steps.length < 2 || rest || flying() || lost || browse !== null || (heldOpen && !swap) || printing() || print?.wait) return;
     if (cycle.matches(':focus-visible') || (hovers.matches && cycle.matches(':hover'))) return;
     tour.t += dt / 1000;
     if (tour.fresh) { if (tour.t > 0.6) runStep(n, true); return; }
@@ -1276,6 +1400,7 @@
     if (flying()) { next = index === stop ? null : [index, way]; return; }
     const back = subject !== journey;
     if (index === stop && !back) return;
+    endPrint();
     const mine = ++trip;
     /* neighbours are loaded already; anything else gets a moment to arrive */
     await Promise.race([worlds.load(index), new Promise((done) => { setTimeout(done, index ? 700 : 0); })]);
@@ -1535,6 +1660,7 @@
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || lost || from) return;
     heldOpen = false;
+    endPrint();
     canvas.setPointerCapture(e.pointerId);
     const p = at(e);
     from = { ...p, x0: p.x, y0: p.y, id: e.pointerId, touch: e.pointerType === 'touch', began: e.timeStamp, still: true, since: performance.now() };
@@ -1722,6 +1848,7 @@
     reduced = event.detail.reduced;
     if (reduced) {
       heldOpen = false;
+      endPrint();
       flight.from = flight.to = stop;
       next = pressed = swap = null;
       loop = [];
@@ -1744,6 +1871,7 @@
       loop = [];
       from = null;
       charge = 0;
+      endPrint();
       quiet();
       return;
     }
