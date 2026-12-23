@@ -15,12 +15,12 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#07070a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307070a'/%3E%3Cpath d='M16 5 27 16 16 27 5 16Z' fill='none' stroke='%23ece7dd' stroke-width='2'/%3E%3Cpath d='M16 12 20 16 16 20 12 16Z' fill='%23ece7dd'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="styles.css?v=14" />
-<link rel="stylesheet" href="signal-polish.css?v=14" />
-<link rel="stylesheet" href="signal-descent.css?v=14" />
-<link rel="stylesheet" href="cyberfx.css?v=14" />
-<link rel="stylesheet" href="artifact-shots.css?v=14" />
-<link rel="stylesheet" href="showcase.css?v=14" />
+<link rel="stylesheet" href="styles.css?v=15" />
+<link rel="stylesheet" href="signal-polish.css?v=15" />
+<link rel="stylesheet" href="signal-descent.css?v=15" />
+<link rel="stylesheet" href="cyberfx.css?v=15" />
+<link rel="stylesheet" href="artifact-shots.css?v=15" />
+<link rel="stylesheet" href="showcase.css?v=15" />
 </head>
 <body>
 
@@ -34,36 +34,28 @@
   </div>
 
   <div class="boot__bio">
-    <p>Based in Chicago, compiling wherever. <span>I build Mac and iPhone apps, visual engines, agent swarms and an operating system.</span></p>
-    <p>Code and art, at the same time. Swift, Rust, Metal, GLSL. <a href="mailto:grey@s4rin.xyz">grey@s4rin.xyz</a></p>
+    <div class="boot__me">
+      <p class="is-on">im sarin, an artists brain with engineer hands.</p>
+      <p>i build at the intersection of organic chaos and machine precision.... where art, code, and autonomous systems collide.</p>
+      <p>i'm a creative coder and fullstack dev based out of chicago.</p>
+      <p>multimodal wiring, images, swarms, intelligence systems, automation, sound, code... its all one language.</p>
+      <p>agent swarms, local models, real-time visual engines, operating systems. all designed, engineered, and shipped by me.</p>
+    </div>
+    <p class="boot__mail">Code and art, at the same time. Swift, Rust, Metal, GLSL. <a href="mailto:grey@s4rin.xyz">grey@s4rin.xyz</a></p>
   </div>
 
   <h1 class="boot__line--title" id="splash-title">sarin grey</h1>
 
   <div class="boot__deck">
-    <div class="boot__break">
+    <div class="boot__now">
       <p class="boot__say" role="status"><b class="boot__name"></b><span class="boot__hint">Break it. Drag, click, hold.</span></p>
-      <p class="boot__signal" aria-hidden="true">signal <b>100%</b></p>
-      <div class="boot__kit" role="group" hidden></div>
-      <div class="boot__way">
-        <nav class="boot__rail" aria-label="Fly to a project"></nav>
-        <button type="button" data-splash-act="index" aria-haspopup="true">all projects</button>
-      </div>
-      <div class="boot__acts">
-        <button type="button" data-splash-act="blast">blast</button>
-        <button type="button" data-splash-act="mend">mend</button>
-        <button type="button" data-splash-act="save">save</button>
-        <button type="button" data-splash-act="clip" aria-label="Record a five second clip">clip</button>
-        <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" aria-label="your photo" />photo</label>
-        <button type="button" data-subject-key="camera" aria-pressed="false">camera</button>
+      <div class="boot__row">
+        <button class="boot__cycle" type="button" hidden><span class="boot__which"></span><span class="boot__bars" aria-hidden="true"></span></button>
+        <div class="boot__more"></div>
       </div>
     </div>
-    <div class="boot__doors">
-      <button type="button" data-home data-play="cheetah-peach" data-peek="assets/peek/cheetah-peach.webp"><b>Cheetah &amp; Peach</b><span>play the game</span></button>
-      <button type="button" data-home data-play="puff-wire" data-peek="assets/peek/puff-wire.webp"><b>puff.wire</b><span>run the app</span></button>
-      <button type="button" data-splash-door="act" hidden><b></b><span></span></button>
-      <button type="button" data-splash-door="next" hidden><b></b><span>fly on</span></button>
-      <button type="button" data-terminal><b>terminal</b><span>type around</span></button>
+    <div class="boot__go">
+      <button type="button" data-splash-act="index" aria-haspopup="true">all projects</button>
       <button class="boot__enter" type="button">Enter the portfolio</button>
     </div>
   </div>
@@ -72,6 +64,13 @@
     <header><p class="boot__line">Pick one and fly there.</p><button type="button" data-close>close</button></header>
     <ul></ul>
     <p class="boot__about"></p>
+    <div class="boot__tools">
+      <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" aria-label="Break your own photo" />photo</label>
+      <button type="button" data-subject-key="camera">camera</button>
+      <button type="button" data-splash-act="save" aria-label="Save a picture">save</button>
+      <button type="button" data-splash-act="clip" aria-label="Record a five second clip">clip</button>
+      <button type="button" data-terminal>terminal</button>
+    </div>
   </section>
 </div>
 
@@ -914,16 +913,16 @@ rarely (striate 20) $ ...
   </div>
 </footer>
 
-<script src="main.js?v=14" defer></script>
-<script src="signal-descent.js?v=14" defer></script>
-<script src="cyberfx.js?v=14" defer></script>
-<script src="artifact-shots.js?v=14" defer></script>
-<script src="worlds.js?v=14" defer></script>
-<script src="muse.js?v=14" defer></script>
-<script src="sound.js?v=14" defer></script>
-<script src="play.js?v=14" defer></script>
-<script src="terminal.js?v=14" defer></script>
-<script src="groove.js?v=14" defer></script>
-<script src="showcase.js?v=14" defer></script>
+<script src="main.js?v=15" defer></script>
+<script src="signal-descent.js?v=15" defer></script>
+<script src="cyberfx.js?v=15" defer></script>
+<script src="artifact-shots.js?v=15" defer></script>
+<script src="worlds.js?v=15" defer></script>
+<script src="muse.js?v=15" defer></script>
+<script src="sound.js?v=15" defer></script>
+<script src="play.js?v=15" defer></script>
+<script src="terminal.js?v=15" defer></script>
+<script src="groove.js?v=15" defer></script>
+<script src="showcase.js?v=15" defer></script>
 </body>
 </html>
