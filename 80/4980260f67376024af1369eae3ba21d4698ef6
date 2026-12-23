@@ -1,0 +1,31 @@
+play/README.md
+  s_90d21c8f4d7238::t_40f3c1e6b83ece 25-26
+play/cheetah-peach/assets/systems-D0Zp3y1-.js
+  s_a7bf259a468967::t_5e50be4ad5c264 1
+play/patches/cheetah-peach.patch
+  s_a7bf259a468967::t_a5798043e64b51 192,221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "804980260f67376024af1369eae3ba21d4698ef6",
+  "prompts": {},
+  "sessions": {
+    "s_90d21c8f4d7238": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1bd-ef5c-7f92-985e-68f31a59022d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    },
+    "s_a7bf259a468967": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1c1-d1c7-7903-a670-2d60eb3bfb4a",
+        "model": "unknown"
+      },
+      "human_author": "grey <grey@sarin-2.local>"
+    }
+  }
+}
