@@ -82,12 +82,15 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, var(--signal-rose), #9277ef 42%, var(--signal-mint) 86%);
-  mask: url("assets/ink-sigil-bone.svg") center / contain no-repeat;
-  mix-blend-mode: screen;
-  opacity: 0.66;
-  translate: -5px 1px;
+  background: linear-gradient(112deg, transparent 38%, var(--signal-rose) 44%, #9277ef 50%, var(--signal-mint) 56%, transparent 62%) 70% 0 / 300% 100% no-repeat;
+  mask: url("assets/muse.webp") center / contain no-repeat;
+  mix-blend-mode: color-dodge;
+  opacity: 0.8;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .hero__sigil::after { animation: muse-band 8s ease-in-out infinite; }
+}
+@keyframes muse-band { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
 
 .hero__title {
   text-shadow: -1px 0 #f9948b44, 2px 0 #8ee9db3d, 0 8px 42px #08061380;

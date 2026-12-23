@@ -55,6 +55,27 @@ html.splash-lock body { overflow: hidden; }
   color: rgba(236, 231, 221, 0.78);
 }
 
+/* who made this, either side of the figure; it leaves with the first flight */
+.boot__bio {
+  position: absolute;
+  inset: 68px var(--pad) auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+  font: 400 clamp(19px, 1.75vw, 30px)/1.2 var(--serif);
+  letter-spacing: -0.01em;
+  color: var(--bone);
+  text-shadow: 0 0 18px var(--void), 0 0 4px var(--void);
+  transition: opacity 0.3s, visibility 0.3s;
+}
+.boot__bio p { max-width: 15.5em; margin: 0; text-wrap: pretty; }
+.boot__bio p + p { max-width: 13.5em; text-align: right; }
+.boot__bio a { color: var(--acid); text-decoration: none; pointer-events: auto; }
+.boot__bio a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.boot__bio a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.boot.is-away .boot__bio { opacity: 0; visibility: hidden; }
+
 /* the name is drawn on the stage; this copy is for screen readers, and shows
    when there is no stage */
 .boot__line--title {
@@ -86,14 +107,27 @@ html.splash-lock body { overflow: hidden; }
   align-items: end;
 }
 .boot__say { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 0; }
-.boot__name { font: 400 clamp(30px, 3.4vw, 52px)/1 var(--serif); letter-spacing: -0.03em; color: var(--bone); }
+.boot__name { font: 400 clamp(42px, 5.2vw, 84px)/1 var(--serif); letter-spacing: -0.035em; color: var(--bone); padding: 0.06em 0.06em 0.24em 0; margin-bottom: -0.24em; }
 .boot__name:empty { display: none; }
 .boot__hint {
   font-family: var(--serif);
-  font-size: clamp(18px, 1.7vw, 24px);
-  line-height: 1.25;
+  font-size: clamp(19px, 1.95vw, 29px);
+  line-height: 1.2;
   color: var(--bone);
 }
+/* a band of colour crosses a project's name now and then */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .boot__name, .case__title > .wd {
+      background: linear-gradient(105deg, var(--bone) 42%, #b9adff 46%, #8df7ff 49%, #ff9ccb 52%, var(--bone) 57%) 100% 0 / 320% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: name-sheen 7s ease-in-out infinite;
+    }
+  }
+}
+@keyframes name-sheen { 0% { background-position: 100% 0; } 38%, 100% { background-position: 0% 0; } }
 .boot__signal { margin: 0; font: 14px/1 var(--mono); color: rgba(236, 231, 221, 0.68); text-align: right; }
 .boot__signal b { display: inline-block; min-width: 4ch; font-weight: 400; color: var(--acid); }
 .boot__acts [data-on] { color: var(--acid); }
@@ -166,7 +200,7 @@ html.splash-lock body { overflow: hidden; }
   background: rgba(7, 7, 10, 0.3);
 }
 .boot__index[hidden] { display: none; }
-.boot.is-index :is(.boot__deck, .boot__top) { visibility: hidden; }
+.boot.is-index :is(.boot__deck, .boot__top, .boot__bio) { visibility: hidden; }
 .boot__index header { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); }
 .boot__index header button {
   min-height: 44px;
@@ -598,6 +632,7 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
 
 /* ---------- small screens ---------- */
 @media (max-width: 860px) {
+  .boot__bio { font-size: 17px; }
   .boot__deck { gap: 14px; padding-top: 60px; }
   .boot__break { gap: 2px 16px; }
   .boot__way,
@@ -619,7 +654,14 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
   .viewer__bar { flex-wrap: wrap; }
   .viewer__cap { flex-basis: 100%; }
 }
+@media (max-width: 600px) {
+  .boot__bio { inset-block-start: 58px; }
+  .boot__bio p { max-width: none; }
+  .boot__bio p + p { display: none; } /* the address is also in the portfolio */
+}
 @media (max-height: 560px) {
+  .boot__bio { inset-block-start: 52px; font-size: 15px; }
+  .boot__bio p { max-width: 21em; }
   .boot__deck { gap: 8px; padding-top: 20px; }
   .boot__doors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .boot__doors button { min-height: 52px; }

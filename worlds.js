@@ -1,7 +1,7 @@
 /* worlds — every project as a place the splash can fly to.
 
    window.sarinWorlds.list holds the stops, in flight order; the first one is
-   the cyberdeck, which showcase.js draws itself. window.sarinWorlds.stage()
+   home, which showcase.js and muse.js draw themselves. window.sarinWorlds.stage()
    returns a renderer with its own WebGL2 canvas. For each stop it draws:
 
    - a moving background from the BACK shader, picked by `back`;
@@ -350,7 +350,8 @@
   /* loops: what is played here comes round again. soft: a drag plays more than
      it tears. beat: a heart sets the pace.
      pane: art (file in assets/worlds, a path, or ink:name), w (1 = half the
-     stage's height), at [x, y, z], yaw, roll, uv [x, y, w, h], round, rim */
+     stage's height), at [x, y, z], yaw, roll, uv [x, y, w, h], round, rim,
+     glass (how solid it is, below 1 what is behind shows through) */
   const watch = { round: 0.23, rim: 0.045, crown: true };
   const phone = { round: 0.13, rim: 0.028 };
   const mac = { round: 0.018, rim: 0.006 };
@@ -370,9 +371,9 @@
 
   const LIST = [
     {
-      key: 'cyberdeck', name: 'sarin grey', label: 'home', tone: 110,
+      key: 'home', name: 'sarin grey', label: 'home', tone: 110,
       model: (dial) => dial.object,
-      kit: [{ id: 'object', pick: [['cyberdeck', 'cyberdeck'], ['drones', 'swarm'], ['eye', 'eye'], ['glass', 'prism'], ['crystal', 'cathedral']] }]
+      kit: [{ id: 'object', pick: [['macbook', 'macbook'], ['drones', 'swarm'], ['eye', 'eye'], ['glass', 'prism'], ['crystal', 'cathedral']] }]
     },
     {
       key: 'grey-pulse', name: 'grey.pulse', line: 'Your heartbeat runs the music. Apple Watch.',
@@ -417,9 +418,9 @@
       tip: 'Layer the loops.',
       kit: [{ id: 'layers', many: [['drums', 'drums'], ['bass', 'bass'], ['chords', 'chords'], ['melody', 'melody'], ['vocals', 'vocals']], start: ['drums', 'chords'] }],
       panes: [
-        { art: 'loop-looper', w: 1.62, at: [0, 0.04, 0.1], yaw: 0.2, ...mac },
-        { art: 'loop-launch', w: 1.05, at: [-1.12, 0.2, -0.6], yaw: 0.62, ...mac },
-        { art: 'loop-morph', w: 1.05, at: [1.14, 0.14, -0.6], yaw: -0.62, ...mac }
+        { art: 'loop-launch', w: 1.62, at: [0, 0.03, 0.3], yaw: 0.06, glass: 0.8, ...mac },
+        { art: 'loop-looper', w: 1.5, at: [-0.82, 0.13, -0.5], yaw: 0.36, ...mac },
+        { art: 'loop-morph', w: 1.5, at: [0.84, 0.07, -0.55], yaw: -0.36, ...mac }
       ]
     },
     {
@@ -463,9 +464,10 @@
       tip: 'Look through an effect.',
       kit: [{ id: 'lens', pick: LENSES }],
       panes: [
-        { art: 'vision-console', w: 0.6, at: [-1.02, 0.04, 0.05], yaw: 0.46, ...phone },
-        { art: 'vision-effects', w: 0.6, at: [1.02, 0.04, 0.05], yaw: -0.46, ...phone },
-        { art: 'vision-entry', w: 0.5, at: [-1.62, 0.12, -0.7], yaw: 0.6, ...phone }
+        { art: site('shots/vision-fx-horizon'), w: 0.72, at: [-0.98, 0.04, 0.05], yaw: 0.42, ...phone },
+        { art: site('shots/vision-fx-cybergrid'), w: 0.72, at: [0.98, 0.04, 0.05], yaw: -0.42, ...phone },
+        { art: site('shots/vision-fx-contour'), w: 0.64, at: [-1.62, 0.1, -0.6], yaw: 0.56, ...phone },
+        { art: 'vision-launch', w: 0.56, at: [1.62, 0.1, -0.6], yaw: -0.56, ...phone }
       ]
     },
     {
@@ -499,7 +501,7 @@
       ],
       panes: [
         { art: site('projects/puff-wire'), w: 1.5, at: [-0.2, 0.05, 0.1], yaw: 0.22, ...mac },
-        { art: site('peek/puff-wire'), w: 1.0, at: [1.06, 0.16, -0.35], yaw: -0.5, ...mac }
+        { art: site('peek/puff-wire'), w: 1.12, at: [1.12, 0.16, -0.35], yaw: -0.46, ...mac }
       ]
     },
     {
@@ -511,14 +513,14 @@
     },
     {
       key: 'greyos', name: 'greyOS', line: 'An offensive OS forked from Kali.', act: ['read', 'greyos'],
-      tone: 82.4, back: 10, ink: ['#ff3b6b', '#a99cff', '#ece7dd'], model: 'cyberdeck', panel: (dial) => site(dial.screen),
+      tone: 82.4, back: 10, ink: ['#ff3b6b', '#a99cff', '#ece7dd'], model: 'macbook', panel: (dial) => site(dial.screen),
       kit: [
-        { id: 'screen', pick: [['desktop', 'shots/greyos-vm-desktop'], ['terminal', 'shots/greyos-vm-terminal'], ['overview', 'shots/greyos-vm-overview']] },
+        { id: 'screen', pick: [['desktop', 'shots/greyos-vm-desktop'], ['login', 'shots/greyos-greeter'], ['settings', 'shots/greyos-vm-settings'], ['boot', 'shots/greyos-grub']] },
         { tap: [['panic', 'panic']] }
       ],
       panes: [
-        { art: site('shots/greyos-vm-terminal'), w: 1.15, at: [-1.14, 0.24, -0.5], yaw: 0.55, ...mac },
-        { art: site('shots/greyos-vm-overview'), w: 1.15, at: [1.14, 0.2, -0.5], yaw: -0.55, ...mac }
+        { art: site('08-greyos'), w: 1.15, at: [-1.14, 0.24, -0.5], yaw: 0.55, ...mac },
+        { art: site('shots/greyos-greeter'), w: 1.15, at: [1.14, 0.2, -0.5], yaw: -0.55, ...mac }
       ]
     },
     {
@@ -552,7 +554,7 @@
       panes: [{ art: site('peek/cheetah-peach'), w: 1.9, at: [0, 0.06, 0], yaw: 0.14, ...mac }]
     },
     {
-      key: 'eyes', name: 'EYES', line: 'Every camera on one wall. Today they all watch you. Mac.',
+      key: 'eyes', name: 'EYES', line: 'A Wyze platform for Mac. Every cam on one wall, with webcams and RTSP as extras.',
       tone: 73.4, back: 7, ink: ['#ece7dd', '#ff3b3b', '#38ff8a'],
       kit: [
         { id: 'grid', pick: [['1 × 1', 1], ['2 × 2', 2], ['3 × 3', 3], ['4 × 4', 4], ['focus', 0]], start: 3 },
@@ -593,7 +595,7 @@
       panes: [{ art: 'ink:keys', w: 2.3, at: [0, -0.02, 0.1], yaw: 0, tip: -0.5, round: 0.02, rim: 0.008 }]
     },
     {
-      key: 'mari', name: 'Mari', line: 'Talk to models and work beside coding agents. Mac.', act: ['read', 'mari'],
+      key: 'mari', name: 'Mari', line: 'Uncensored agentic coding. Zero refusals, zero lectures. You say it, it ships.', act: ['read', 'mari'],
       tone: 116.5, back: 16, ink: ['#ff9ec4', '#ffd6e6', '#a99cff'],
       links: { code: 'https://github.com/saringrey/Mari' },
       rate: (dial) => dial.wind,
@@ -639,7 +641,7 @@
     'sarin-wav', 'cheetah-peach', 'sarinkeys', 'crystal-tops', 'mari', 'sarinspot', 'grey-tape', 'grey-pulse', 'prism',
     'eyes', 'album-current', 'lut-pack', 'watch-faces', 'watchpad', 'tokenwatch', 'sweeps', 'greyfood'
   ];
-  const ORDER = ['cyberdeck', ...FRONT, ...REST];
+  const ORDER = ['home', ...FRONT, ...REST];
   LIST.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
 
   for (const stop of LIST) {
@@ -888,7 +890,7 @@
     precision highp float;
     in vec2 vUv; in vec3 vNormal; in float vDepth;
     uniform sampler2D uArt; uniform vec4 uCrop; uniform vec2 uSize;
-    uniform float uRound, uRim, uTear, uTime, uFade, uGone; uniform int uKind; uniform highp int uFx; /* 0 screen, 1 cut-out, 2 edge */
+    uniform float uRound, uRim, uTear, uTime, uFade, uGone, uGlass; uniform int uKind; uniform highp int uFx; /* 0 screen, 1 cut-out, 2 edge */
     uniform vec3 uGlow;
     out vec4 color;
     float hash(float n) { return fract(sin(n * 91.7) * 43758.5); }
@@ -926,7 +928,8 @@
       vec3 o = vec3(red.r, mid.g, blue.b) * (.55 + .45 * facing) + vec3(.5, .52, .6) * glare * .28;
       float edge = smoothstep(-rim - aa, -rim, d);
       o = mix(o, mix(vec3(.13, .125, .16), vec3(.72, .7, .78), pow(.5 + .5 * sin(atan(p.y, p.x) * 2. + vNormal.x * 5. + .6), 2.)) + uGlow * .12, edge);
-      color = vec4(o * fog + ember, 1.) * inside;
+      float solid = mix(uGlass, 1., clamp(edge * .8 + max(o.r, max(o.g, o.b)) * .55, 0., 1.)); /* what glows stays solid */
+      color = vec4(o * fog + ember, 1.) * inside * solid;
     }`;
   const DUST_VERT = `#version 300 es
     uniform float uAspect, uLift, uGo, uSpeed; out float vA;
@@ -1160,7 +1163,7 @@
         parts.push({
           tex: entry.tex, crop, at, turn, size: [w * swell, w * shape * swell], kind: pane.cut ? 1 : 0, round: pane.round, rim: pane.rim * near,
           cells: stop.orbit ? [3, 4] : pane.cut ? [14, 14] : [14, Math.max(4, Math.round(14 * shape))], tear: env.tear + (pane.cut ? env.beat * 0.2 + 0.04 : 0),
-          thick: pane.cut ? 0 : stop.orbit ? 2 : 5, crown: pane.crown, seed: i * 31, fx: pane.cut ? 0 : fx, shut: Math.min(1, shut * (1.12 - i * 0.06))
+          thick: pane.cut || pane.glass ? 0 : stop.orbit ? 2 : 5, glass: pane.glass || 1, crown: pane.crown, seed: i * 31, fx: pane.cut ? 0 : fx, shut: Math.min(1, shut * (1.12 - i * 0.06))
         });
       });
       parts.sort((a, b) => a.at[2] - b.at[2]);
@@ -1190,6 +1193,7 @@
         gl.uniform3fv(u('uTurn'), part.turn);
         gl.uniform1f(u('uRound'), part.round);
         gl.uniform1f(u('uRim'), part.rim);
+        gl.uniform1f(u('uGlass'), part.glass || 1);
         gl.uniform1f(u('uTear'), Math.min(1, part.tear));
         gl.uniform1f(u('uSeed'), part.seed || 0);
         const closing = part.fx && part.shut > 0;
