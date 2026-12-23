@@ -1106,7 +1106,8 @@
         wrapRect = null;
       }, { passive: true });
       const cancel = (e) => {
-        if (e && heldId != null && e.pointerId !== heldId) return;
+        if (!held || heldId == null) return;
+        if (e && e.pointerId !== heldId) return;
         held = false;
         heldId = null;
         target = 0;
