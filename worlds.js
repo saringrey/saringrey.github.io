@@ -15,6 +15,16 @@
 
    To add a project: add an entry to LIST. To remove one: delete its entry and
    its files in assets/worlds. Nothing else refers to them.
+
+   A stop's buttons are its `kit`, a list of groups:
+     { id, pick: [[label, value]…], start }   one of these at a time
+     { id, many: [[label, value]…], start }   any of these, on or off
+     { tap: [[label, value]…] }               happens once
+   What is chosen lives in `stop.dial`, which showcase.js writes. Here it steers
+   `tint` (the three inks), `rate` (how fast the background runs), `knob` (one
+   number for the shader), `arrange` (where panes go) and the live drawings.
+   `links` are the ways out: `code` is a repository, `read` a case study.
+
    Images load for the current stop and its neighbours only. */
 (() => {
   const A = 'assets/worlds/';
@@ -32,7 +42,7 @@
   const wipe = (c, color) => { c.globalAlpha = 1; c.fillStyle = color; c.fillRect(0, 0, c.canvas.width, c.canvas.height); };
   const pictures = {};
   const picture = (name) => {
-    const held = pictures[name] ??= Object.assign(new Image(), { src: `${A}${name}.webp` });
+    const held = pictures[name] ??= Object.assign(new Image(), { src: `${name.includes('/') ? 'assets/' : A}${name}.webp` });
     return held.complete && held.naturalWidth ? held : null;
   };
   const trail = [];
@@ -72,22 +82,40 @@
       const w = 250 + env.beat * 14;
       c.drawImage(figure, 180 - w / 2, 390 - w * 0.48, w, w * 0.97);
     }],
-    pointer: [640, 400, (c, env) => {
+    /* a small desktop; the buttons do to it what the watch does to the Mac */
+    pointer: [640, 400, (c, env, dial) => {
       const g = c.createLinearGradient(0, 0, 640, 400);
       g.addColorStop(0, '#1b1433'); g.addColorStop(0.6, '#0c2430'); g.addColorStop(1, '#07070a');
       c.fillStyle = g;
       c.fillRect(0, 0, 640, 400);
       c.fillStyle = 'rgba(236,231,221,.85)';
       c.fillRect(0, 0, 640, 14);
-      [[70, 70, 260, 170], [250, 150, 300, 190]].forEach(([x, y, w, h], i) => {
-        const near = env.hand.x * 640 > x && env.hand.x * 640 < x + w && env.hand.y * 400 > y && env.hand.y * 400 < y + h;
-        c.fillStyle = near ? '#a99cff' : i ? '#23202f' : '#191722';
-        c.fillRect(x, y, w, h);
-        c.fillStyle = near ? '#07070a' : '#ece7dd';
-        c.fillRect(x, y, w, 16);
+      const act = recent(dial, 1.6);
+      const swing = act.name === 'drag' ? Math.sin(Math.min(1, act.t / 1.2) * Math.PI) : 0;
+      const down = act.name === 'scroll' ? 1 - (1 - Math.min(1, act.t)) ** 3 : 0;
+      dial.rolled = (dial.rolled || 0) + (act.name === 'scroll' ? (1 - Math.min(1, act.t)) * 7 : 0);
+      const x = env.hand.x * 640 + swing * 120;
+      const y = env.hand.y * 400 - swing * 60;
+      [[70, 70, 260, 170], [250, 150, 300, 190]].forEach(([wx, wy, w, h], i) => {
+        if (i) { wx += swing * 120; wy -= swing * 60; }
+        const near = x > wx && x < wx + w && y > wy && y < wy + h;
+        const lit = near !== (i === 1 && act.name === 'click' && act.t < 0.5);
+        c.fillStyle = lit ? '#a99cff' : i ? '#23202f' : '#191722';
+        c.fillRect(wx, wy, w, h);
+        c.save();
+        c.beginPath(); c.rect(wx, wy + 16, w, h - 16); c.clip();
+        c.fillStyle = lit ? 'rgba(7,7,10,.5)' : 'rgba(236,231,221,.24)';
+        for (let k = -1; k < 12; k++) c.fillRect(wx + 18, wy + 34 + k * 22 - (dial.rolled % 22), (w - 40) * (0.35 + 0.6 * Math.abs(Math.sin((k + Math.floor(dial.rolled / 22)) * 2.3))), 9);
+        c.restore();
+        c.fillStyle = lit ? '#07070a' : '#ece7dd';
+        c.fillRect(wx, wy, w, 16);
       });
-      const x = env.hand.x * 640;
-      const y = env.hand.y * 400;
+      if (act.name === 'click') {
+        c.strokeStyle = '#8df7ff';
+        c.lineWidth = 8 * (1 - act.t / 1.6);
+        c.beginPath(); c.arc(x, y, 10 + act.t * 190, 0, TAU); c.stroke();
+      }
+      if (down) { c.fillStyle = '#8df7ff'; c.fillRect(622, 30 + down * 240, 8, 90); }
       c.fillStyle = '#fff';
       c.strokeStyle = '#000';
       c.lineWidth = 3;
@@ -96,9 +124,9 @@
       c.closePath(); c.stroke(); c.fill();
     }],
     /* thirteen notes, the same ones a drag plays from left to right */
-    keys: [1040, 420, (c, env) => {
+    keys: [1040, 420, (c, env, dial) => {
       wipe(c, '#0d0c12');
-      const lit = env.down ? Math.floor(Math.min(0.999, Math.max(0, env.hand.x)) * 13) : -1;
+      const lit = dial.lit && env.t - dial.lit.at < 0.4 ? dial.lit.note : -1;
       for (let i = 0; i < 13; i++) {
         c.fillStyle = i === lit ? '#ff9a5c' : '#e9e4da';
         c.fillRect(i * 80 + 2, 60, 76, 356);
@@ -110,39 +138,95 @@
       }
       c.fillStyle = '#ff9a5c';
       for (let x = 0; x < 1040; x += 10) {
-        const h = 4 + Math.abs(Math.sin(x * 0.021 + env.t * 4) * Math.sin(x * 0.006 - env.t * 1.7)) * (env.down ? 44 : 14);
+        const h = 4 + Math.abs(Math.sin(x * 0.021 + env.t * 4) * Math.sin(x * 0.006 - env.t * 1.7)) * (lit >= 0 ? 44 : 14);
         c.fillRect(x, 54 - h, 6, h);
       }
     }],
     /* TokenWatch counts tokens; this counts what the visitor has burned here */
-    meter: [512, 512, (c, env) => {
+    meter: [512, 512, (c, env, dial) => {
       wipe(c, '#0a0908');
       c.fillStyle = '#f29d29';
       c.font = `30px ${mono}`;
       c.fillText('burned by you', 34, 66);
-      const n = Math.round(env.torn).toLocaleString('en-US');
+      const [n, unit] = {
+        pixels: [Math.round(env.torn).toLocaleString('en-US'), 'pixels'],
+        cost: [`$${((env.torn * 15) / 1e6).toFixed(2)}`, 'at $15 a million'],
+        rate: [Math.round((env.torn / Math.max(20, env.t)) * 3600).toLocaleString('en-US'), 'pixels an hour']
+      }[dial.metric];
       c.font = `400 100px ${serif}`;
       c.font = `400 ${Math.min(170, (100 * 440) / c.measureText(n).width)}px ${serif}`;
       c.fillStyle = '#ece7dd';
       c.fillText(n, 30, 216);
       c.font = `30px ${mono}`;
-      c.fillText('pixels', 34, 266);
+      c.fillText(unit, 34, 266);
+      const act = recent(dial, 1.4);
       env.bars.forEach((v, i) => {
         c.fillStyle = ['#f29d29', '#7a6bfa', '#29bd85', '#29b8e6'][i % 4];
-        const h = 6 + v * 170;
+        const h = 6 + Math.min(1, v + (act.name ? Math.max(0, 1 - Math.abs(act.t * 24 - i) / 5) : 0)) * 170;
         c.fillRect(34 + i * 19, 480 - h, 13, h);
       });
     }],
-    /* the topics are sweepdeck's own */
-    sweep: [900, 620, (c, env) => {
+    /* three apps with one job, each in its own clothes */
+    sweep: [900, 620, (c, env, dial) => {
+      const act = recent(dial, 2.6);
+      const done = act.name ? act.t / 2.6 : 1;
+      const at = Math.floor(Math.min(0.999, Math.max(0, env.hand.y)) * 7);
+      if (dial.app === 'codingsweep') {
+        wipe(c, '#000');
+        c.font = `34px ${mono}`;
+        c.fillStyle = '#fff';
+        c.fillText('CODINGSWEEP', 36, 62);
+        c.fillText(act.name ? `${Math.round(done * 100)}%` : '▶ RUN SWEEP', 610, 62);
+        ['coding agents', 'editors', 'terminals', 'harnesses', 'model routes', 'free credits', 'TestFlight betas'].forEach((row, i) => {
+          const y = 146 + i * 68;
+          if (i / 7 > done) return;
+          if (i === at) { c.fillStyle = '#fff'; c.fillRect(20, y - 42, 860, 60); }
+          c.fillStyle = i === at ? '#000' : '#fff';
+          c.fillText(row, 36, y);
+          c.globalAlpha = i % 3 ? 1 : 0.5;
+          c.fillText(i % 3 ? '[verified]' : '[search-only]', 580, y);
+          c.globalAlpha = 1;
+        });
+        return;
+      }
+      if (dial.app === 'sweeper') {
+        wipe(c, '#1b1816');
+        c.fillStyle = '#f3e9dc';
+        c.font = `400 58px ${serif}`;
+        c.fillText('Discover', 40, 76);
+        let x = 40;
+        c.font = `22px ${mono}`;
+        ['All', 'Launch Boards', 'TestFlight Betas', 'Datamosh'].forEach((chip, i) => {
+          const w = c.measureText(chip).width + 36;
+          c.fillStyle = i ? '#2d2825' : '#d98355';
+          c.beginPath(); c.roundRect(x, 104, w, 46, 23); c.fill();
+          c.fillStyle = i ? '#cdbfae' : '#1b1816';
+          c.fillText(chip, x + 18, 134);
+          x += w + 12;
+        });
+        for (let i = 0; i < 6; i++) {
+          const cx = 40 + (i % 2) * 415;
+          const cy = 176 + Math.floor(i / 2) * 142;
+          const lift = i === at % 6 ? 8 : 0;
+          c.globalAlpha = i / 6 > done ? 0.12 : 1;
+          c.fillStyle = lift ? '#3a322d' : '#282320';
+          c.beginPath(); c.roundRect(cx, cy - lift, 400, 126, 22); c.fill();
+          c.fillStyle = '#f3e9dc'; c.beginPath(); c.roundRect(cx + 24, cy + 26 - lift, 210 + ((i * 53) % 120), 16, 8); c.fill();
+          c.fillStyle = '#8d8074'; c.beginPath(); c.roundRect(cx + 24, cy + 58 - lift, 330 - ((i * 37) % 90), 11, 6); c.fill();
+          c.fillStyle = i % 2 ? '#8fb09a' : '#d98355'; c.beginPath(); c.roundRect(cx + 24, cy + 86 - lift, 92, 18, 9); c.fill();
+        }
+        c.globalAlpha = 1;
+        return;
+      }
+      /* the topics are sweepdeck's own */
       wipe(c, '#000');
       const topics = ['agents', 'audio & MIDI', 'cameras & film', 'local AI', 'terminal', 'Apple Watch', 'creative code', 'developer perks', 'typography'];
-      const at = Math.floor(Math.min(0.999, Math.max(0, env.hand.y)) * topics.length);
       c.font = `34px ${mono}`;
       c.fillStyle = '#9f9f9f';
       c.fillText('$ sweepdeck', 36, 58);
       topics.forEach((topic, i) => {
         const y = 118 + i * 55;
+        if (i / 9 > done) return;
         if (i === at) { c.fillStyle = '#fff'; c.fillRect(20, y - 38, 860, 52); }
         c.fillStyle = i === at ? '#000' : '#cdcdcd';
         c.fillText(topic, 36, y);
@@ -153,7 +237,7 @@
         c.globalAlpha = 1;
       });
     }],
-    food: [512, 512, (c, env) => {
+    food: [512, 512, (c, env, dial) => {
       wipe(c, '#14110f');
       c.translate(256, 256);
       const a = env.t * 1.6;
@@ -166,17 +250,100 @@
       c.strokeStyle = 'rgba(183,217,138,.4)';
       c.lineWidth = 3;
       [78, 157, 236].forEach((r) => { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); });
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 25; i++) {
+        const kind = i % 5;
         const b = i * 2.4;
         const r = 50 + ((i * 67) % 170);
         const since = ((a - b) % TAU + TAU) % TAU;
-        c.globalAlpha = Math.max(0.12, 1 - since / 4);
-        c.fillStyle = i % 3 ? '#e8a37c' : '#b7d98a';
-        c.beginPath(); c.arc(Math.cos(b) * r, Math.sin(b) * r, 9 + (since < 0.5 ? 9 : 0), 0, TAU); c.fill();
+        const wanted = dial.kind === 'all' || dial.kind === kind;
+        c.globalAlpha = wanted ? Math.max(0.3, 1 - since / 4) : 0.07;
+        c.fillStyle = ['#c98f5a', '#e8a37c', '#ffd9e4', '#ff7f5c', '#b7d98a'][kind];
+        c.beginPath(); c.arc(Math.cos(b) * r, Math.sin(b) * r, (wanted && dial.kind !== 'all' ? 15 : 9) + (since < 0.5 && wanted ? 9 : 0), 0, TAU); c.fill();
       }
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = 1;
+    }],
+    /* Album Current: two pills in the menu bar, coloured by the cover */
+    album: [1040, 650, (c, env, dial) => {
+      const [low, mid, high] = colours(dial);
+      const cover = picture(COVERS[dial.cover]?.art || 'figure');
+      wipe(c, '#0b0a10');
+      if (cover) {
+        c.globalAlpha = 0.35;
+        c.filter = 'blur(26px)';
+        c.drawImage(cover, -60, -200, 1160, 1160);
+        c.filter = 'none';
+        c.globalAlpha = 1;
+      }
+      const level = [env.beat, 0.47 + 0.37 * Math.sin(env.t * 4.1), 0.39 + 0.35 * Math.cos(env.t * 7.2)];
+      [[14, 430], [470, 556]].forEach(([x, w], i) => {
+        const g = c.createLinearGradient(x, 0, x + w, 0);
+        g.addColorStop(0, i ? mid : low);
+        g.addColorStop(Math.min(0.95, 0.2 + level[0] * 0.6), i ? high : mid);
+        g.addColorStop(1, i ? low : high);
+        c.fillStyle = g;
+        c.globalAlpha = 0.62 + level[i + 1] * 0.38;
+        c.beginPath(); c.roundRect(x, 12, w, 54, 27); c.fill();
+        c.globalAlpha = 1;
+        c.fillStyle = 'rgba(255,255,255,.92)';
+        for (let k = 0; k < (i ? 5 : 4); k++) c.fillRect(i ? x + w - 60 - k * 74 : x + 34 + k * 92, 34, i ? 34 : 62, 11);
+      });
+      const s = 380 + env.beat * 22;
+      if (cover) {
+        const side = Math.min(cover.naturalWidth, cover.naturalHeight);
+        c.drawImage(cover, (cover.naturalWidth - side) / 2, (cover.naturalHeight - side) / 2, side, side, 300 - s / 2, 350 - s / 2, s, s);
+      }
+      for (let k = 0; k < 13; k++) {
+        const h = 24 + Math.abs(Math.sin(env.t * (2.2 + k * 0.31) + k)) * (110 + env.beat * 190);
+        c.fillStyle = [low, mid, high][k % 3];
+        c.fillRect(560 + k * 34, 350 - h / 2, 20, h);
+      }
+    }],
+    /* every hue at every lightness: what a look does shows here first */
+    chart: [640, 480, (c) => {
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) {
+        c.fillStyle = y === 7 ? `hsl(0 0% ${(x / 11) * 100}%)` : `hsl(${x * 30} ${35 + y * 9}% ${84 - y * 10}%)`;
+        c.fillRect(x * 53.4, y * 60, 54, 60);
+      }
     }]
+  };
+
+  /* what was tapped last, while it still matters */
+  const recent = (dial, seconds) => (dial.tap && dial.tap.t < seconds ? dial.tap : { name: '', t: 0 });
+
+  /* three colours out of a picture, the way Album Current reads a cover */
+  const COVERS = {
+    violet: { colours: ['#30388c', '#a64d8c', '#29879c'] },
+    jade: { colours: ['#1f524f', '#40854f', '#b55e2b'], art: 'dials' },
+    figure: { art: 'figure' }, neon: { art: 'island-neon' }, peach: { art: 'peek/cheetah-peach' }, milkdrop: { art: 'shots/spot-milkdrop' }
+  };
+  const colours = (dial) => {
+    const cover = COVERS[dial.cover];
+    if (cover.colours) return cover.colours;
+    const image = picture(cover.art);
+    if (!image) return COVERS.violet.colours;
+    const c = paper(24, 24).getContext('2d', { willReadFrequently: true });
+    c.drawImage(image, 0, 0, 24, 24);
+    const px = c.getImageData(0, 0, 24, 24).data;
+    const bins = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+      const top = Math.max(r, g, b);
+      const span = top - Math.min(r, g, b);
+      if (span < 14) continue;
+      const hue = (top === r ? ((g - b) / span + 6) % 6 : top === g ? (b - r) / span + 2 : (r - g) / span + 4) * 2;
+      const bin = bins[Math.floor(hue) % 12];
+      const weight = span * (px[i + 3] / 255);
+      bin[0] += r * weight; bin[1] += g * weight; bin[2] += b * weight; bin[3] += weight;
+    }
+    const best = bins.filter((b) => b[3]).sort((x, y) => y[3] - x[3]).slice(0, 3)
+      .map(([r, g, b, w]) => {
+        const lift = Math.max(1, 190 / (Math.max(r, g, b) / w));
+        return `#${[r, g, b].map((v) => Math.min(255, Math.round((v / w) * lift)).toString(16).padStart(2, '0')).join('')}`;
+      });
+    while (best.length < 3) best.push(best[0] || '#a99cff');
+    cover.colours = best;
+    return best;
   };
 
   /* ---------------- the stops ---------------- */
@@ -191,11 +358,27 @@
   const cell = (n, of) => [n / of, 0, 1 / of, 1];
   const site = (name) => `assets/${name}.webp`;
 
+  /* effects laid over the whole stage; showcase.js draws them */
+  const LENSES = [['off', 'off'], ['kaleidoscope', 'kaleidoscope'], ['pixel sort', 'sort'], ['point smear', 'points'], ['halftone', 'halftone'], ['thermal', 'thermal'], ['edges', 'edges'], ['analog', 'analog']];
+  /* nine of the pack's own .cube files, in the order they sit in looks.bin.gz */
+  const LOOKS = ['off', 'Golden Hour', 'Rose Gold', 'Teal Ember', 'Cyanosis', 'Violet Drift', 'Acid Bloom', 'Decay Protocol', 'Chromatic Ruin', 'Solarized Dream'].map((name, i) => [name, i]);
+  /* grey.tape's four pad kits */
+  const PADS = {
+    dark808: ['808', 'hat', 'fm m7', 'zap'], industrial: ['clang', 'shard', 'drone', 'static'],
+    dubfm: ['sub', 'rim', 'chord', 'spring'], glitch: ['thump', 'tick', 'fold', 'burst']
+  };
+
   const LIST = [
-    { key: 'cyberdeck', name: 'sarin grey', label: 'home', tone: 110 },
+    {
+      key: 'cyberdeck', name: 'sarin grey', label: 'home', tone: 110,
+      model: (dial) => dial.object,
+      kit: [{ id: 'object', pick: [['cyberdeck', 'cyberdeck'], ['drones', 'swarm'], ['eye', 'eye'], ['glass', 'prism'], ['crystal', 'cathedral']] }]
+    },
     {
       key: 'grey-pulse', name: 'grey.pulse', line: 'Your heartbeat runs the music. Apple Watch.',
       tone: 98, back: 0, ink: ['#a99cff', '#8df7ff', '#ff4a9e'], beat: true,
+      tip: 'Pick a pace.',
+      kit: [{ id: 'pace', pick: [['still', 62], ['walk', 98], ['run', 144], ['sprint', 182]] }],
       panes: [
         { art: 'pulse', uv: (env) => cell(Math.min(3, Math.floor(env.heat * 4)), 4), w: 0.98, at: [0, 0.02, 0.25], yaw: -0.28, ...watch },
         { art: 'pulse', uv: cell(1, 4), w: 0.52, at: [-1.16, 0.2, -0.25], yaw: 0.5, roll: 0.08, ...watch },
@@ -205,6 +388,12 @@
     {
       key: 'grey-tape', name: 'grey.tape', line: 'A four-track live looper for watch, iPhone and Mac.', loops: true,
       tone: 116.5, back: 1, ink: ['#ece7dd', '#8df7ff', '#ff3b6b'],
+      tip: 'Hit the pads. They loop.',
+      kit: [
+        { id: 'pads', pick: [['dark 808', 'dark808'], ['industrial', 'industrial'], ['dub fm', 'dubfm'], ['glitch', 'glitch']], quiet: true },
+        { tap: (dial) => PADS[dial.pads].map((name) => [name, `pad:${name}`]) },
+        { tap: [['clear', 'clear']], quiet: true }
+      ],
       panes: [
         { art: 'tape-mac', w: 1.75, at: [0.32, 0.1, -0.35], yaw: -0.3, ...mac },
         { art: 'tape', uv: (env) => cell(Math.floor(env.t / 3) % 3, 3), w: 0.66, at: [-0.82, -0.02, 0.4], yaw: 0.34, roll: 0.05, ...watch },
@@ -214,6 +403,8 @@
     {
       key: 'island', name: 'Island', line: 'The Mac’s notch, alive. With effects for every window, cursor and desktop.',
       tone: 130.8, back: 5, ink: ['#38e0ff', '#a24bff', '#ff4ad2'],
+      tip: 'Close a window.',
+      kit: [{ tap: [['burn', 'fx:burn'], ['melt', 'fx:melt'], ['shatter', 'fx:shatter'], ['glitch', 'fx:glitch'], ['pixelate', 'fx:pixelate'], ['black hole', 'fx:hole'], ['tv off', 'fx:tv'], ['suck to notch', 'fx:notch']] }],
       panes: [
         { art: 'island.mp4', w: 1.34, at: [-0.28, 0.06, 0.05], yaw: 0.24, ...mac },
         { art: 'island-lock', w: 0.66, at: [0.92, 0.12, 0.3], yaw: -0.4, roll: -0.03, round: 0.05, rim: 0.008 },
@@ -223,6 +414,8 @@
     {
       key: 'sarin-loop', name: 'sarin.loop', line: 'Keyboard, live looper and effects rack for Mac.', loops: true,
       tone: 110, back: 2, ink: ['#5fe6ea', '#8d7bff', '#e07bc4'],
+      tip: 'Layer the loops.',
+      kit: [{ id: 'layers', many: [['drums', 'drums'], ['bass', 'bass'], ['chords', 'chords'], ['melody', 'melody'], ['vocals', 'vocals']], start: ['drums', 'chords'] }],
       panes: [
         { art: 'loop-looper', w: 1.62, at: [0, 0.04, 0.1], yaw: 0.2, ...mac },
         { art: 'loop-launch', w: 1.05, at: [-1.12, 0.2, -0.6], yaw: 0.62, ...mac },
@@ -232,6 +425,11 @@
     {
       key: 'watch-faces', name: 'watch faces', line: 'Every one a different way to lose time. Apple Watch.',
       tone: 146.8, back: 6, ink: ['#ff8a3c', '#a99cff', '#ece7dd'], orbit: true,
+      rate: (dial) => dial.time,
+      kit: [
+        { id: 'time', pick: [['tick', 1], ['stop', 0], ['rewind', -3], ['race', 9]] },
+        { tap: [['pull one close', 'close']] }
+      ],
       panes: Array.from({ length: 36 }, (_, i) => ({
         art: 'dials', uv: [(i % 9) / 9, Math.floor(i / 9) / 4, 1 / 9, 1 / 4], w: 0.36, ...watch, crown: false
       }))
@@ -239,6 +437,9 @@
     {
       key: 'prism', name: 'Prism', line: 'The room’s sound as light, on your phone.',
       tone: 123.5, back: 4, ink: ['#ff2fd0', '#38ff8a', '#3aa0ff'],
+      knob: (dial) => (dial.light === 'all' ? 0 : 1),
+      tint: (dial) => ({ all: null, rose: ['#ff2f7d', '#ffb0d0', '#ff2fd0'], acid: ['#b8ff5c', '#29bd85', '#ffd23c'], ice: ['#8df7ff', '#3a6bff', '#ece7dd'] })[dial.light],
+      kit: [{ id: 'light', pick: [['spectrum', 'all'], ['rose', 'rose'], ['acid', 'acid'], ['ice', 'ice']] }, { id: 'ear', many: [['listen to the room', 'mic']] }],
       panes: [
         { art: 'ink:prism', w: 0.66, at: [0.5, 0.02, 0], yaw: -0.36, ...phone },
         { art: 'figure', w: 0.98, at: [-0.34, 0.02, 0.35], yaw: 0.2, ...loose }
@@ -247,6 +448,9 @@
     {
       key: 'sarinswarm', name: 'SarinSwarm', line: 'Any model, any agent. One swarm.', act: ['read', 'sarinswarm'],
       tone: 98, back: 8, ink: ['#8effb6', '#a99cff', '#60e1ff'], model: 'swarm',
+      links: { code: 'https://github.com/saringrey/SarinSwarm' },
+      knob: (dial) => 2 + Math.log2(dial.agents || 3),
+      kit: [{ tap: [['+1 agent', 'agents:1'], ['+8', 'agents:8'], ['+64', 'agents:64'], ['recall', 'agents:0']] }],
       panes: [
         { art: 'swarm-splash', w: 1.3, at: [-0.98, 0.2, -0.5], yaw: 0.5, ...mac },
         { art: site('shots/swarm-cockpit'), w: 1.3, at: [0.98, 0.14, -0.5], yaw: -0.5, ...mac }
@@ -255,6 +459,9 @@
     {
       key: 'greyvision', name: 'greyVISION', line: 'Tears images apart and rebuilds them, live. iPhone.', act: ['read', 'greyvision'],
       tone: 130.8, back: 9, ink: ['#b8ff5c', '#ece7dd', '#60e1ff'], model: 'eye',
+      links: { code: 'https://github.com/saringrey/greyVISION' },
+      tip: 'Look through an effect.',
+      kit: [{ id: 'lens', pick: LENSES }],
       panes: [
         { art: 'vision-console', w: 0.6, at: [-1.02, 0.04, 0.05], yaw: 0.46, ...phone },
         { art: 'vision-effects', w: 0.6, at: [1.02, 0.04, 0.05], yaw: -0.46, ...phone },
@@ -262,21 +469,53 @@
       ]
     },
     {
+      key: 'lut-pack', name: 'LUT pack', line: 'Colour looks for Blackmagic Camera.', tip: 'Pick one. It stays on while you fly.',
+      tone: 130.8, back: 22, ink: ['#ff8a5c', '#5fe6ea', '#ffd23c'],
+      kit: [{ id: 'look', pick: LOOKS }],
+      panes: [
+        { art: site('peek/cheetah-peach'), w: 1.42, at: [-0.42, 0.1, 0.1], yaw: 0.26, ...mac },
+        { art: 'ink:chart', w: 0.92, at: [0.86, 0.02, 0.25], yaw: -0.42, ...mac }
+      ]
+    },
+    {
       key: 'sarin-wav', name: 'sarin.wav', line: 'An audio workstation you play live. Mac.', loops: true,
       tone: 87.3, back: 3, ink: ['#ece7dd', '#ff4a9e', '#8df7ff'],
+      tip: 'Throw a pad effect on it.',
+      kit: [
+        { id: 'run', many: [['play', 'play']], start: ['play'] },
+        { tap: [['beat repeat', 'pad-fx:repeat'], ['slice shuffle', 'pad-fx:shuffle'], ['reverse', 'pad-fx:reverse'], ['halftime', 'pad-fx:half'], ['trance gate', 'pad-fx:gate'], ['filter sweep', 'pad-fx:sweep'], ['tape stop', 'pad-fx:stop']] }
+      ],
       panes: [{ art: 'wav-icon', w: 1.24, at: [0, 0.02, 0.25], yaw: 0, ...loose }]
     },
     {
       key: 'puff-wire', name: 'puff.wire', line: 'Control and light a Puffco Peak Pro over Bluetooth.', act: ['play', 'puff-wire', 'run the app'],
       tone: 110, back: 11, ink: ['#38d6c8', '#a24bff', '#ff9a5c'],
+      links: { read: 'puff-wire', code: 'https://github.com/saringrey/puff.wire' },
+      tint: (dial) => ({ teal: null, violet: ['#7a4bff', '#ff4ad2', '#a99cff'], ember: ['#ff5a2c', '#ffb03c', '#ff2f5c'], ice: ['#e8f4ff', '#7fb6ff', '#ffffff'] })[dial.light],
+      knob: (dial) => { const act = recent(dial, 5); return act.name ? Math.sin((act.t / 5) * Math.PI) * 0.6 : 0; },
+      kit: [
+        { id: 'light', pick: [['teal', 'teal'], ['violet', 'violet'], ['ember', 'ember'], ['ice', 'ice']] },
+        { tap: [['heat', 'heat']] }
+      ],
       panes: [
         { art: site('projects/puff-wire'), w: 1.5, at: [-0.2, 0.05, 0.1], yaw: 0.22, ...mac },
         { art: site('peek/puff-wire'), w: 1.0, at: [1.06, 0.16, -0.35], yaw: -0.5, ...mac }
       ]
     },
     {
+      key: 'crystal-tops', name: 'crystal tops', line: 'Puffco Peak Pro tops, sculpted for the 3D printer.', tip: 'Pick one. Spin it, break it.',
+      tone: 164.8, back: 21, ink: ['#a99cff', '#ff9ec4', '#8df7ff'],
+      model: (dial) => dial.top,
+      tint: (dial) => ({ cathedral: null, bloom: ['#5fe6c8', '#29879c', '#ece7dd'], relic: ['#e0b862', '#b5562b', '#ffe2b8'], moonstone: ['#ff9ec4', '#8a4b9c', '#ffd6e6'], crescent: ['#7fb0ff', '#3a4bc0', '#ece7dd'] })[dial.top],
+      kit: [{ id: 'top', pick: [['Crystal Cathedral II', 'cathedral'], ['Borosilicate Bloom', 'bloom'], ['Orbital Relic', 'relic'], ['Opal Moonstone', 'moonstone'], ['Crescent Tide', 'crescent']] }]
+    },
+    {
       key: 'greyos', name: 'greyOS', line: 'An offensive OS forked from Kali.', act: ['read', 'greyos'],
-      tone: 82.4, back: 10, ink: ['#ff3b6b', '#a99cff', '#ece7dd'], model: 'cyberdeck', panel: site('shots/greyos-vm-desktop'),
+      tone: 82.4, back: 10, ink: ['#ff3b6b', '#a99cff', '#ece7dd'], model: 'cyberdeck', panel: (dial) => site(dial.screen),
+      kit: [
+        { id: 'screen', pick: [['desktop', 'shots/greyos-vm-desktop'], ['terminal', 'shots/greyos-vm-terminal'], ['overview', 'shots/greyos-vm-overview']] },
+        { tap: [['panic', 'panic']] }
+      ],
       panes: [
         { art: site('shots/greyos-vm-terminal'), w: 1.15, at: [-1.14, 0.24, -0.5], yaw: 0.55, ...mac },
         { art: site('shots/greyos-vm-overview'), w: 1.15, at: [1.14, 0.2, -0.5], yaw: -0.55, ...mac }
@@ -285,62 +524,121 @@
     {
       key: 'sarinspot', name: 'SarinSpot', line: 'A Spotify theme with a live MilkDrop visualizer.', act: ['read', 'sarinspot'],
       tone: 146.8, back: 13, ink: ['#38ff8a', '#ff2fd0', '#ffd23c'], model: 'prism',
+      links: { code: 'https://github.com/saringrey/SarinSpot' },
+      knob: (dial) => dial.folds + (dial.preset || 0) * 100,
+      kit: [
+        { id: 'folds', pick: [['3 folds', 3], ['6', 6], ['9', 9], ['16', 16]], start: 6 },
+        { tap: [['next preset', 'preset']] }
+      ],
       panes: [
         { art: site('shots/spot-theme'), w: 1.25, at: [-1.02, 0.18, -0.45], yaw: 0.5, ...mac },
         { art: site('shots/spot-milkdrop'), w: 1.25, at: [1.02, 0.12, -0.45], yaw: -0.5, ...mac }
       ]
     },
     {
+      key: 'album-current', name: 'Album Current', line: 'Paints the Mac’s menu bar from the album cover, to the beat.', tip: 'Pick a cover.',
+      tone: 123.5, back: 20, ink: ['#30388c', '#a64d8c', '#29879c'], beat: true,
+      tint: (dial) => colours(dial),
+      kit: [{ id: 'cover', pick: [['violet / cyan', 'violet'], ['jade / amber', 'jade'], ['figure', 'figure'], ['neon', 'neon'], ['peach', 'peach'], ['milkdrop', 'milkdrop']] }],
+      panes: [{ art: 'ink:album', w: 1.72, at: [0, 0.05, 0.1], yaw: 0.2, ...mac }]
+    },
+    {
       key: 'cheetah-peach', name: 'Cheetah & Peach', line: 'A small world to walk through.', act: ['play', 'cheetah-peach', 'play the game'],
       tone: 164.8, back: 12, ink: ['#ffb08a', '#ff7f9e', '#ffe2b8'],
+      links: { code: 'https://github.com/saringrey/the-cheetah-and-the-peach' },
+      tint: (dial) => ({ dusk: null, dawn: ['#ffd9b0', '#8fb6d9', '#ff9e9e'], noon: ['#ffe2a0', '#5fc3e8', '#ffffff'], night: ['#cfd6ff', '#2a2f7a', '#a99cff'] })[dial.sky],
+      knob: (dial) => ({ dawn: -0.22, noon: 0.42, dusk: 0.1, night: 0.34 })[dial.sky],
+      kit: [{ id: 'sky', pick: [['dawn', 'dawn'], ['noon', 'noon'], ['dusk', 'dusk'], ['night', 'night']], start: 'dusk' }],
       panes: [{ art: site('peek/cheetah-peach'), w: 1.9, at: [0, 0.06, 0], yaw: 0.14, ...mac }]
     },
     {
       key: 'eyes', name: 'EYES', line: 'Every camera on one wall. Today they all watch you. Mac.',
       tone: 73.4, back: 7, ink: ['#ece7dd', '#ff3b3b', '#38ff8a'],
-      panes: Array.from({ length: 9 }, (_, i) => {
-        const x = i % 3;
-        const y = Math.floor(i / 3);
-        return {
-          art: 'feed', w: 0.64, at: [(x - 1) * 0.71, (1 - y) * 0.43 + 0.09, 0.12 - Math.abs(x - 1) * 0.02], yaw: (1 - x) * 0.3, round: 0.012, rim: 0.008,
-          uv: i === 4 ? [0, 0, 1, 0.62] : [0.06 + x * 0.24, 0.02 + y * 0.16, 0.4, 0.26], tally: i % 4 === 0
-        };
-      })
+      kit: [
+        { id: 'grid', pick: [['1 × 1', 1], ['2 × 2', 2], ['3 × 3', 3], ['4 × 4', 4], ['focus', 0]], start: 3 },
+        { id: 'eye', many: [['use my camera', 'camera']] }
+      ],
+      arrange(i, { grid }, env) {
+        const n = grid || 4;
+        if (i >= (grid ? n * n : 5)) return null;
+        const x = i % n;
+        const y = Math.floor(i / n);
+        const mid = (n - 1) / 2;
+        const w = (n === 1 ? 1.75 : 2.05 / n) * 0.96;
+        const spot = grid
+          ? { w, at: [((x - mid) * w) / 0.94, ((mid - y) * w * 0.62) / 0.92 + 0.09, 0.12], yaw: (mid - x) * (0.6 / n) }
+          : i ? { w: 0.42, at: [0.93, 0.5 - (i - 1) * 0.275, 0.12], yaw: -0.3 } : { w: 1.42, at: [-0.1, 0.09, 0.12], yaw: 0.06 };
+        const seen = env.eye
+          ? [[0, 0, 1, 1], [0.2, 0.05, 0.6, 0.6], [0.3, 0.12, 0.4, 0.4]][(i * 2) % 3]
+          : n === 1 || (!grid && !i) ? [0, 0, 1, 0.62] : [0.06 + ((x * 0.24 * 3) / n), 0.02 + ((y * 0.16 * 3) / n), 0.4, 0.26];
+        return { ...spot, uv: seen };
+      },
+      panes: Array.from({ length: 16 }, () => ({ art: 'feed', w: 0.64, at: [0, 0, 0], round: 0.012, rim: 0.008 }))
     },
     {
       key: 'watchpad', name: 'Watchpad', line: 'Your watch as the Mac’s trackpad.',
       soft: true, tone: 123.5, back: 15, ink: ['#8df7ff', '#a99cff', '#ece7dd'],
+      tip: 'Work the desktop.',
+      kit: [{ tap: [['click', 'click'], ['scroll', 'scroll'], ['drag', 'drag']] }],
       panes: [
         { art: 'ink:pointer', w: 1.5, at: [0.42, 0.12, -0.25], yaw: -0.26, ...mac },
         { art: 'ink:watchpad', w: 0.7, at: [-0.86, -0.02, 0.35], yaw: 0.34, ...watch }
       ]
     },
     {
-      key: 'sarinkeys', name: 'sarinkeys', line: 'My fork of Virtual FM-1, a software FM synth. Drag to play it.',
+      key: 'sarinkeys', name: 'sarinkeys', line: 'My fork of Virtual FM-1, a software FM synth. Drag to play.',
       soft: true, tone: 130.8, back: 14, ink: ['#ff9a5c', '#ffd23c', '#a99cff'],
+      tip: matchMedia('(hover: hover)').matches ? 'Or type A to K.' : '',
+      kit: [{ id: 'patch', pick: [['electric', 'electric'], ['bell', 'bell'], ['bass', 'bass'], ['brass', 'brass'], ['broken', 'broken']] }],
       panes: [{ art: 'ink:keys', w: 2.3, at: [0, -0.02, 0.1], yaw: 0, tip: -0.5, round: 0.02, rim: 0.008 }]
     },
     {
       key: 'mari', name: 'Mari', line: 'Talk to models and work beside coding agents. Mac.', act: ['read', 'mari'],
       tone: 116.5, back: 16, ink: ['#ff9ec4', '#ffd6e6', '#a99cff'],
+      links: { code: 'https://github.com/saringrey/Mari' },
+      rate: (dial) => dial.wind,
+      kit: [{ id: 'wind', pick: [['still', 0.12], ['breeze', 1], ['gust', 3.5], ['storm', 8]], start: 1 }],
       panes: [{ art: site('projects/mari'), w: 1.36, at: [0, 0.04, 0.1], yaw: -0.24, ...mac }]
     },
     {
       key: 'tokenwatch', name: 'TokenWatch', line: 'What your AI agents burn, live in the Mac’s menu bar.',
       tone: 98, back: 17, ink: ['#f29d29', '#7a6bfa', '#29bd85'],
-      panes: [{ art: 'ink:meter', w: 1.02, at: [0, 0.03, 0.2], yaw: 0.26, round: 0.05, rim: 0.012 }]
+      kit: [
+        { id: 'metric', pick: [['pixels', 'pixels'], ['cost', 'cost'], ['burn rate', 'rate']] },
+        { tap: [['burn 10,000', 'burn']] }
+      ],
+      panes: [
+        { art: 'ink:meter', w: 1.02, at: [-0.34, 0.03, 0.15], yaw: 0.3, round: 0.05, rim: 0.012 },
+        { art: 'icon-tokenwatch', w: 0.86, at: [0.72, 0.06, 0.3], yaw: -0.36, ...loose }
+      ]
     },
     {
       key: 'sweeps', name: 'sweeps', line: 'CodingSweep, Sweeper and sweepdeck: new coding tools every morning, on iPhone, Mac and terminal.',
       tone: 110, back: 18, ink: ['#ece7dd', '#e6b062', '#8df7ff'],
+      kit: [
+        { id: 'app', pick: [['sweepdeck', 'sweepdeck'], ['Sweeper', 'sweeper'], ['CodingSweep', 'codingsweep']] },
+        { tap: [['run a sweep', 'sweep']] }
+      ],
       panes: [{ art: 'ink:sweep', w: 1.5, at: [0, 0.03, 0.15], yaw: -0.22, ...mac }]
     },
     {
       key: 'greyfood', name: 'GreyFood', line: 'Free food near you, and how to claim it. iPhone and Mac.',
       tone: 146.8, back: 19, ink: ['#b7d98a', '#e8a37c', '#ffe2b8'],
-      panes: [{ art: 'ink:food', w: 1.12, at: [0, 0.03, 0.2], yaw: 0.22, round: 0.5, rim: 0.012 }]
+      kit: [{ id: 'kind', pick: [['everything', 'all'], ['coffee', 0], ['fast food', 1], ['bakery', 2], ['pizza', 3], ['rescue', 4]] }],
+      panes: [
+        { art: 'ink:food', w: 1.12, at: [-0.3, 0.03, 0.2], yaw: 0.22, round: 0.5, rim: 0.012 },
+        { art: 'icon-greyfood', w: 0.56, at: [0.78, 0.08, 0.35], yaw: -0.4, roll: -0.05, round: 0.22, rim: 0.01 }
+      ]
     }
   ];
+
+  for (const stop of LIST) {
+    stop.dial = {};
+    for (const { id, pick, many, start } of stop.kit || []) {
+      if (pick) stop.dial[id] = start ?? pick[0][1];
+      if (many) stop.dial[id] = new Set(start || []);
+    }
+  }
 
   /* ---------------- shaders ---------------- */
   const BACK_VERT = `#version 300 es
@@ -348,10 +646,11 @@
   const BACK = `#version 300 es
     precision highp float;
     uniform vec2 uRes, uHand;
-    uniform float uLift, uT, uE, uBeat, uMix, uZoomA, uZoomB, uSpeed;
+    uniform float uLift, uE, uBeat, uMix, uZoomA, uZoomB, uTimeA, uTimeB, uKnobA, uKnobB;
     uniform int uA, uB;
     uniform vec3 uInkA[3], uInkB[3];
     out vec4 color;
+    float clock, K; /* this stop's own time, and its dial */
     float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -365,7 +664,7 @@
       return exp(-pow((x - .3) * 40., 2.)) - .4 * exp(-pow((x - .345) * 40., 2.)) + .22 * exp(-pow((x - .55) * 13., 2.));
     }
     vec3 scene(int m, vec2 p, vec3 a, vec3 b, vec3 c) {
-      float r = length(p), th = atan(p.y, p.x), T = uT;
+      float r = length(p), th = atan(p.y, p.x), T = clock;
       vec3 o = vec3(0);
       if (m == 0) { /* heartbeats */
         for (int i = 0; i < 6; i++) {
@@ -401,6 +700,7 @@
         float swirl = th + log(r + .02) * 1.9 - T * .35;
         float hole = smoothstep(.46 - uE * .16, .62, r) * exp(-max(0., r - .6) * 1.15);
         vec3 hue = .5 + .5 * cos(swirl + vec3(0., 2.1, 4.2) + T * .2);
+        hue = mix(hue, mix(a, b, .5 + .5 * sin(swirl + T)) + c * .25 * (.5 + .5 * cos(swirl * 2.)), K);
         float thread = pow(.5 + .5 * sin(swirl * 34. + noise(p * 5.) * 5.), 3.) * .8 + .35;
         o = hue * hole * thread * (1. + uE);
       } else if (m == 5) { /* caustics */
@@ -427,13 +727,14 @@
         o = a * in_ * (live * s * .28 + .035) * (.7 + .3 * sin(p.y * 420.));
         o += b * step(.9, f.x) * step(f.x, .94) * step(.86, f.y) * step(f.y, .93) * live;
       } else if (m == 8) { /* a flock */
-        for (int i = 0; i < 3; i++) {
-          float k = float(i); vec2 q = rot(.3 * k + .1) * p * (3.5 + k * 2.4) + vec2(T * (.5 - .2 * k), sin(T * .4 + k));
+        for (int i = 0; i < 9; i++) {
+          float k = float(i); if (k >= K) break;
+          vec2 q = rot(.3 * k + .1) * p * (3.5 + k * 2.4) + vec2(T * (.5 - .2 * mod(k, 4.)), sin(T * .4 + k));
           vec2 id = floor(q), f = fract(q) - .5; float h = hash(id + k * 7.);
           f += .3 * vec2(sin(T * 1.3 + h * 40.), cos(T + h * 23.));
           f = rot(h * 6. + sin(T + h * 9.)) * f;
           float tri = max(abs(f.x) * 1.6 + f.y * .8, -f.y) - .075;
-          o += (h > .6 ? a : h > .3 ? b : c) * smoothstep(.02, 0., tri) * (.9 - k * .24);
+          o += (h > .6 ? a : h > .3 ? b : c) * smoothstep(.02, 0., tri) * max(.22, .9 - k * .2) * clamp(K - k, 0., 1.);
         }
       } else if (m == 9) { /* contours */
         float h = fbm(p * 1.5 + vec2(T * .06, -T * .04)) + .16 * exp(-dot(p - uHand, p - uHand) * 5.);
@@ -448,17 +749,17 @@
         o += a * exp(-abs(y) * 16.) * .6 + c * step(.997, hash(floor(p * 90.))) * .5 * step(0., y);
       } else if (m == 11) { /* vapour */
         vec2 q = p * 1.2; q.y -= T * .13; float f = fbm(q + 1.7 * vec2(fbm(q * 1.3 + T * .05), fbm(q + 5. - T * .04)));
-        o = mix(a, b, smoothstep(-1., 1., p.x + f)) * smoothstep(.34, .85, f) * 1.15 + c * smoothstep(.62, .9, f) * .5;
+        o = mix(a, b, smoothstep(-1., 1., p.x + f)) * smoothstep(.34 - K * .3, .85 - K * .25, f) * (1.15 + K * .5) + c * smoothstep(.62 - K * .3, .9 - K * .2, f) * (.5 + K);
       } else if (m == 12) { /* a low sun, in few colours */
-        vec2 q = floor(p * 74.) / 74.; float d = length(q - vec2(0., .1)) - .74;
+        vec2 q = floor(p * 74.) / 74.; float d = length(q - vec2(0., K)) - .74;
         float bayer = fract(dot(floor(p * 74.), vec2(.5, .25)) + .125 * mod(floor(p.y * 74.), 4.));
-        float sky = smoothstep(-.9, 1.1, q.y), band = step(.5, fract(q.y * 9. + T * .3)) * step(q.y, .1);
+        float sky = smoothstep(-.9, 1.1, q.y), band = step(.5, fract(q.y * 9. + T * .3)) * step(q.y, K);
         o = mix(b, vec3(.09, .04, .12), step(bayer, sky)) * .8; o = mix(o, mix(c, a, step(bayer, .5 - q.y)), step(d, 0.) * (1. - band));
         o = mix(o, vec3(.1, .03, .09), step(q.y, -.38 + .12 * noise(vec2(q.x * 3. + T * .1, 1.))));
         o *= .72;
       } else if (m == 13) { /* a folded preset */
-        float n = 6.; th = abs(mod(th + T * .1, TAU_ / n) - 3.14159 / n); vec2 q = vec2(cos(th), sin(th)) * r;
-        for (int i = 0; i < 4; i++) { q = abs(q) - vec2(.34, .16 + .06 * sin(T * .5)); q = rot(.6 + T * .06) * q * 1.32; }
+        float n = mod(K, 100.), sd = floor(K / 100.); th = abs(mod(th + T * .1, TAU_ / n) - 3.14159 / n); vec2 q = vec2(cos(th), sin(th)) * r;
+        for (int i = 0; i < 4; i++) { q = abs(q) - vec2(.34 + .11 * sin(sd * 2.1), .16 + .06 * sin(T * .5) + .09 * sin(sd * 1.3)); q = rot(.6 + sd * .83 + T * .06) * q * 1.32; }
         float f = sin(q.x * 5. + T) * cos(q.y * 5. - T * .7);
         o = (a * smoothstep(.2, 1., f) + b * smoothstep(.2, 1., -f)) * .6 + c * line(length(q) - .7, .012) * .4;
         o *= smoothstep(1.9, .2, r);
@@ -497,6 +798,24 @@
         float hot = step(.95, hash(vec2(row, col)));
         o = mix(a * .3, b, hot) * step(.3, f) * step(x, len) * word;
         o += c * exp(-abs(p.y - 1.2 + fract(T * .16) * 2.6) * 30.) * .4;
+      } else if (m == 20) { /* the cover's colours, running along the bar */
+        vec2 q = p * .8; float f = fbm(q + vec2(T * .25, -T * .1)), g = fbm(q * 1.6 - vec2(T * .2, T * .16) + 4.);
+        o = mix(mix(a, b, smoothstep(.25, .6, f)), c, smoothstep(.35, .7, g)) * (.25 + .7 * f + uBeat * .5);
+        float x = floor((p.x + 4.) * 16.), h = noise(vec2(x * .4, T * 2.2)) * (.35 + uBeat * .7 + uE * .5);
+        o += mix(b, c, noise(vec2(x, 1.))) * step(abs(p.y), h) * step(.3, fract((p.x + 4.) * 16.)) * .5;
+      } else if (m == 21) { /* inside the crystal */
+        vec2 q = p * 1.5 + .25 * vec2(sin(T * .2), cos(T * .17)); vec2 id = floor(q), f = fract(q); float d1 = 9., d2 = 9., h = 0.;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          vec2 g = vec2(x, y); float n = hash(id + g); vec2 at = g + .5 + .4 * sin(T * .12 + TAU_ * vec2(n, fract(n * 13.))) - f;
+          float d = max(abs(at.x) + abs(at.y) * .5, abs(at.y)); if (d < d1) { d2 = d1; d1 = d; h = n; } else if (d < d2) d2 = d;
+        }
+        float face = .5 + .5 * sin(h * 40. + dot(p, vec2(cos(h * TAU_), sin(h * TAU_))) * 3. + T * .5);
+        o = mix(a, b, h) * face * face * .62 + c * smoothstep(.07, .0, d2 - d1) * (.35 + uE) + a * pow(face, 12.) * .6;
+      } else if (m == 22) { /* every colour there is */
+        vec2 g = floor(p * 11.) / 11.; vec3 hue = .5 + .5 * cos(TAU_ * (g.x * .33 + T * .04 + vec3(0., .33, .67)));
+        float lift = .5 + .5 * sin(g.y * 2.4 + T * .5 + sin(g.x * 3.)); vec2 e = fract(p * 11.);
+        o = mix(vec3(lift), hue * (.25 + lift), smoothstep(-1., .8, sin(g.y * 5. - T * .3))) * step(.05, e.x) * step(.05, e.y);
+        o *= .7 + .3 * hash(g * 11. + floor(T * 2.));
       } else { /* a town, from above */
         vec2 q = rot(.4) * p * 5. + T * .12, id = floor(q), f = fract(q); float h = hash(id);
         float road = step(.12, f.x) * step(.12, f.y), ping = fract(T * .5 + h * 7.);
@@ -513,6 +832,7 @@
       int m = next ? uB : uA;
       vec2 q = p * (next ? uZoomB : uZoomA);
       if (m < 0) { color = vec4(0); return; }
+      clock = next ? uTimeB : uTimeA; K = next ? uKnobB : uKnobA;
       vec3 o = next ? scene(m, q, uInkB[0], uInkB[1], uInkB[2]) : scene(m, q, uInkA[0], uInkA[1], uInkA[2]);
       o = o / (1. + max(o.r, max(o.g, o.b)) * .35);
       o *= .8 * (1. - .35 * smoothstep(.6, 2.1, length(p)));
@@ -523,7 +843,7 @@
     precision highp float;
     uniform vec3 uAt, uTurn, uGroup;       /* group: yaw, pitch, distance */
     uniform vec2 uSize, uCells;
-    uniform float uAspect, uLift, uBreak, uDeep, uSeed;
+    uniform float uAspect, uLift, uBreak, uDeep, uSeed, uGone; uniform highp int uFx; /* how a window closes, and how far */
     out vec2 vUv; out vec3 vNormal; out float vDepth;
     vec3 rx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
     vec3 ry(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
@@ -541,21 +861,29 @@
         p += vec3(mid * 1.6 + (h.xy - .5) * 1.1, .15 + h.z * 1.5) * uBreak * (.5 + h.x);
       }
       p += vec3(mid, uDeep);
+      if (uFx == 6) { float r = length(p.xy); p.xy *= 1. - uGone; float a = uGone * uGone * (9. - r * 4.); p.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xy; p.z -= uGone * 1.2; }
+      if (uFx == 7) { p.y *= max(.006, 1. - uGone * 1.7); p.x *= 1. - smoothstep(.6, 1., uGone); }
       p = ry(rx(rz(p, uTurn.z), uTurn.y), uTurn.x) + uAt; nrm = ry(rx(rz(nrm, uTurn.z), uTurn.y), uTurn.x);
       p = rx(ry(p, uGroup.x), uGroup.y); nrm = rx(ry(nrm, uGroup.x), uGroup.y);
       p.z += uGroup.z;
       float w = 2.6 - p.z;
       vNormal = nrm; vDepth = w;
       gl_Position = vec4(p.x * 2.6 / uAspect, p.y * 2.6 + uLift * w, (w * .9 - .1), w);
+      if (uFx == 8) { /* the top edge goes first and drags the rest along */
+        float k = smoothstep(0., 1., clamp(uGone * 2.2 - (1. - vUv.y) * 1.2, 0., 1.));
+        gl_Position.xy = mix(gl_Position.xy, vec2((vUv.x - .5) * .12 / uAspect, 1.) * w, k);
+      }
     }`;
   const SLAB = `#version 300 es
     precision highp float;
     in vec2 vUv; in vec3 vNormal; in float vDepth;
     uniform sampler2D uArt; uniform vec4 uCrop; uniform vec2 uSize;
-    uniform float uRound, uRim, uTear, uTime, uFade; uniform int uKind; /* 0 screen, 1 cut-out, 2 edge */
+    uniform float uRound, uRim, uTear, uTime, uFade, uGone; uniform int uKind; uniform highp int uFx; /* 0 screen, 1 cut-out, 2 edge */
     uniform vec3 uGlow;
     out vec4 color;
     float hash(float n) { return fract(sin(n * 91.7) * 43758.5); }
+    float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float n = i.x + i.y * 57.;
+      return mix(mix(hash(n), hash(n + 1.), f.x), mix(hash(n + 57.), hash(n + 58.), f.x), f.y); }
     void main() {
       vec2 p = (vUv - .5) * uSize, h = uSize * .5;
       float rim = uRim, rad = uRound * min(uSize.x, uSize.y);
@@ -566,6 +894,19 @@
       float facing = abs(vNormal.z), glare = pow(max(0., 1. - abs(dot(vNormal.xy, vec2(.8, .5)) * 2.6 + p.x * .7 - p.y * .9 - .25) * 2.2), 3.);
       if (uKind == 2) { color = vec4(mix(vec3(.05, .05, .07), vec3(.36, .35, .42) + uGlow * .3, .25 + .5 * abs(vNormal.x)) * fog, 1.) * inside; return; }
       vec2 uv = (p / (h - rim)) * .5 + .5; uv.y = 1. - uv.y;
+      vec3 ember = vec3(0);
+      if (uFx == 1) { /* burn */
+        float left = grain(vUv * vec2(9., 6.)) * .6 + grain(vUv * 26.) * .25 + vUv.y * .35 - uGone * 1.3;
+        if (left < 0.) discard; ember = vec3(3., .9, .15) * exp(-left * 26.) * step(.01, uGone);
+      } else if (uFx == 2) { /* melt */
+        uv.y -= uGone * (.35 + 1.3 * grain(vec2(vUv.x * 13., 1.))) * (.4 + uGone); if (uv.y < 0.) discard;
+      } else if (uFx == 4) { /* glitch */
+        float bar = floor(vUv.y * 22.), beat = floor(uTime * 18.);
+        uv.x += (hash(bar + beat) - .5) * uGone; if (hash(bar * 3. + floor(vUv.x * 9.) * 7. + beat) < uGone * uGone * 1.05) discard;
+      } else if (uFx == 5) { /* pixelate */
+        vec2 n = max(vec2(3., 2.), floor(vec2(90., 56.) * (1. - uGone))), g = floor(uv * n); uv = (g + .5) / n;
+        if (hash(g.x + g.y * 41.) < uGone * uGone * 1.05) discard;
+      } else if (uFx == 7) ember = vec3(.7, .9, 1.) * smoothstep(.2, .8, uGone) * 1.6;
       float row = floor(uv.y * 30.) + floor(uTime * 14.) * 31.;
       float slip = step(1. - uTear * .8, hash(row)) * (hash(row + 5.) - .5) * uTear * .5;
       vec2 at = vec2(uv.x + slip, uv.y); float split = .0015 + uTear * .02;
@@ -575,7 +916,7 @@
       vec3 o = vec3(red.r, mid.g, blue.b) * (.55 + .45 * facing) + vec3(.5, .52, .6) * glare * .28;
       float edge = smoothstep(-rim - aa, -rim, d);
       o = mix(o, mix(vec3(.13, .125, .16), vec3(.72, .7, .78), pow(.5 + .5 * sin(atan(p.y, p.x) * 2. + vNormal.x * 5. + .6), 2.)) + uGlow * .12, edge);
-      color = vec4(o * fog, 1.) * inside;
+      color = vec4(o * fog + ember, 1.) * inside;
     }`;
   const DUST_VERT = `#version 300 es
     uniform float uAspect, uLift, uGo, uSpeed; out float vA;
@@ -608,7 +949,7 @@
       }
       gl.linkProgram(id);
       if (!gl.getProgramParameter(id, gl.LINK_STATUS)) {
-        throw new Error(gl.getAttachedShaders(id).map((s) => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(id));
+        throw new Error([gl.getProgramInfoLog(id), ...gl.getAttachedShaders(id).map((s) => gl.getShaderInfoLog(s))].join('\n'));
       }
       const places = {};
       return { id, at: (name) => (places[name] ??= gl.getUniformLocation(id, name)) };
@@ -643,7 +984,7 @@
       if (name.startsWith('ink:')) {
         const [w, h, draw] = INK[name.slice(4)];
         const c = paper(w, h).getContext('2d');
-        Object.assign(entry, { tex: texture(false), shape: h / w, ready: Promise.resolve(), refresh(env) { draw(c, env); upload(entry.tex, c.canvas); } });
+        Object.assign(entry, { tex: texture(false), shape: h / w, ready: Promise.resolve(), refresh(env, dial) { draw(c, env, dial); upload(entry.tex, c.canvas); } });
       } else if (name === 'feed') {
         Object.assign(entry, { tex: texture(false), shape: 0.62, ready: Promise.resolve(), refresh(env) { upload(entry.tex, env.feed); } });
       } else if (name.endsWith('.mp4')) {
@@ -712,6 +1053,23 @@
 
     const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     LIST.forEach((stop) => { if (stop.ink) stop.rgb = stop.ink.map(rgb); });
+    const FX = { burn: 1, melt: 2, shatter: 3, glitch: 4, pixelate: 5, hole: 6, tv: 7, notch: 8 };
+    /* a stop's own clock, its inks on their way to the chosen ones, its last tap */
+    const live = (stop, dt) => {
+      if (!stop.rgb) return;
+      const { dial } = stop;
+      stop.time = (stop.time || 40) + dt * (stop.rate ? stop.rate(dial) : 1);
+      if (dial.tap) dial.tap.t += dt;
+      const to = stop.tint?.(dial) || stop.ink;
+      stop.rgb = to.map((hex, i) => rgb(hex).map((v, k) => stop.rgb[i][k] + (v - stop.rgb[i][k]) * (dt ? Math.min(1, dt * 5) : 1)));
+    };
+    /* closed in a second, gone for a moment, back in another */
+    const gone = (stop) => {
+      const act = recent(stop.dial, 2.4);
+      if (!act.name?.startsWith('fx:')) return [0, 0];
+      const t = act.t < 1.2 ? Math.min(1, act.t / 0.95) : Math.max(0, (2.4 - act.t) / 1.0);
+      return [FX[act.name.slice(3)], Math.min(1, t) ** 1.4];
+    };
     const BLACK = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 
     const group = { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, blast: 0, power: 0, go: 0 };
@@ -739,10 +1097,16 @@
       const room = Math.min(2 * aspect * 0.93, (tall ? 1.05 : 1.2) / name.shape) * deep;
       parts.push({ tex: name.tex, crop: [0, 0, 1, 1], size: [room, room * name.shape], at: [lean.x * -0.03, tall ? 0.16 : 0.04, -0.9], turn: [0, 0, 0], kind: 1, cells: [Math.round(12 / name.shape / 2) || 6, 6], tear: env.tear * 0.5, round: 0, rim: 0, still: true });
 
+      const [fx, shut] = gone(stop);
       (stop.panes || []).forEach((pane, i) => {
+        if (stop.arrange) {
+          const put = stop.arrange(i, stop.dial, env);
+          if (!put) return;
+          pane = { ...pane, ...put };
+        }
         const entry = art.get(pane.art);
         if (!entry?.tex) return;
-        if (entry.refresh && entry.at !== env.frame && (!entry.video || env.frame % 2)) { entry.at = env.frame; entry.refresh(env); }
+        if (entry.refresh && entry.at !== env.frame && (!entry.video || env.frame % 2)) { entry.at = env.frame; entry.refresh(env, stop.dial); }
         const crop = typeof pane.uv === 'function' ? pane.uv(env) : pane.uv || [0, 0, 1, 1];
         const shape = pane.art === 'feed' ? 0.62 : (entry.shape * crop[3]) / crop[2];
         let w = pane.w * near;
@@ -751,7 +1115,7 @@
         let roll = pane.roll || 0;
         if (stop.orbit) {
           const row = i % 3;
-          const a = (Math.floor(i / 3) / 12) * TAU + row * 0.35 + env.t * (0.14 + row * 0.03) * (row % 2 ? -1 : 1);
+          const a = (Math.floor(i / 3) / 12) * TAU + row * 0.35 + stop.time * (0.14 + row * 0.03) * (row % 2 ? -1 : 1);
           at = [Math.cos(a) * 1.72 * Math.max(0.42, spread), (row - 1) * 0.52 + Math.sin(a * 2 + row) * 0.07 + 0.04, Math.sin(a) * 1.1 - 0.75];
           yaw = -Math.cos(a) * 0.55;
           /* they get out of the pointer's way */
@@ -762,6 +1126,13 @@
           at[1] += dy * flee * 2;
           at[2] += flee * 0.9;
           roll = flee * 1.6 * Math.sign(dx);
+          const act = recent(stop.dial, 6);
+          if (act.name === 'close' && i === (act.n * 11) % stop.panes.length) {
+            const k = Math.min(1, act.t * 1.6, Math.max(0, 6 - act.t)) ** 2 * (3 - 2 * Math.min(1, act.t * 1.6, Math.max(0, 6 - act.t)));
+            at = at.map((v, axis) => v + ([0, 0.05, 0.75][axis] - v) * k);
+            yaw *= 1 - k;
+            w *= 1 + k * 1.1;
+          }
         } else {
           at = [pane.at[0] * spread, pane.at[1] * (tall ? 1.5 : 1) + Math.sin(env.t * 0.8 + i * 1.9) * 0.014, pane.at[2]];
           /* on a tall screen the side panes step up and down instead of out */
@@ -779,7 +1150,7 @@
         parts.push({
           tex: entry.tex, crop, at, turn, size: [w * swell, w * shape * swell], kind: pane.cut ? 1 : 0, round: pane.round, rim: pane.rim * near,
           cells: stop.orbit ? [3, 4] : pane.cut ? [14, 14] : [14, Math.max(4, Math.round(14 * shape))], tear: env.tear + (pane.cut ? env.beat * 0.2 + 0.04 : 0),
-          thick: pane.cut ? 0 : stop.orbit ? 2 : 5, crown: pane.crown, seed: i * 31
+          thick: pane.cut ? 0 : stop.orbit ? 2 : 5, crown: pane.crown, seed: i * 31, fx: pane.cut ? 0 : fx, shut: Math.min(1, shut * (1.12 - i * 0.06))
         });
       });
       parts.sort((a, b) => a.at[2] - b.at[2]);
@@ -811,7 +1182,12 @@
         gl.uniform1f(u('uRim'), part.rim);
         gl.uniform1f(u('uTear'), Math.min(1, part.tear));
         gl.uniform1f(u('uSeed'), part.seed || 0);
-        if (!breakBy) {
+        const closing = part.fx && part.shut > 0;
+        const apart = closing && part.fx === 3 ? part.shut * 1.5 : breakBy;
+        if (closing && part.shut >= 1) continue;
+        gl.uniform1i(u('uFx'), closing ? part.fx : 0);
+        gl.uniform1f(u('uGone'), part.shut || 0);
+        if (!apart && !closing) {
           if (part.crown) {
             const side = Math.cos(part.turn[0]) * (part.size[0] / 2 + 0.012);
             const into = -Math.sin(part.turn[0]) * (part.size[0] / 2);
@@ -819,7 +1195,7 @@
           }
           for (let k = part.thick || 0; k > 0; k--) quad(part, 2, part.size, part.at, -k * 0.012, [1, 1], 0);
         }
-        quad(part, part.kind, part.size, part.at, 0, breakBy ? part.cells : [1, 1], breakBy * (part.still ? 0.45 : 1));
+        quad(part, part.kind, part.size, part.at, 0, apart || closing ? part.cells : [1, 1], apart * (part.still ? 0.45 : 1));
       }
     };
 
@@ -830,7 +1206,8 @@
       shatter(power) { group.blast = 1; group.power = 0.45 + power * 0.28; },
       busy: () => group.blast > 0 || Math.abs(group.vyaw) + Math.abs(group.vpitch) > 1e-3,
       /* from and to are indexes; t runs 0 to 1 between them; way is 1 or -1 */
-      render(w, h, dt, { from, to, t, way, speed }, env) {
+      /* bare: the background alone, for the list of all projects */
+      render(w, h, dt, { from, to, t, way, speed, bare }, env) {
         if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; }
         group.yaw += group.vyaw;
         group.pitch = Math.max(-0.8, Math.min(0.8, group.pitch + group.vpitch));
@@ -845,6 +1222,7 @@
         const a = LIST[from];
         const b = LIST[to];
         const lift = H > W ? 0.34 : 0.14;
+        for (const stop of new Set([a, b])) live(stop, dt);
         gl.viewport(0, 0, W, H);
         gl.bindVertexArray(vao);
         gl.disable(gl.DEPTH_TEST);
@@ -855,7 +1233,10 @@
         gl.uniform2f(u('uRes'), W, H);
         gl.uniform2f(u('uHand'), env.point.x, env.point.y);
         gl.uniform1f(u('uLift'), lift);
-        gl.uniform1f(u('uT'), env.t % 1000);
+        [['A', a], ['B', b]].forEach(([side, stop]) => {
+          gl.uniform1f(u(`uTime${side}`), stop.time || 0);
+          gl.uniform1f(u(`uKnob${side}`), stop.knob?.(stop.dial) || 0);
+        });
         gl.uniform1f(u('uE'), env.heat);
         gl.uniform1f(u('uBeat'), env.beat);
         gl.uniform1f(u('uMix'), Math.max(0, Math.min(1, t * 2 - 0.5)));
@@ -882,7 +1263,7 @@
         const by = broken();
         const stops = from === to ? [[a, 0]] : [[a, -t * way], [b, (1 - t) * way]];
         stops.sort((x, y) => y[1] - x[1]);
-        for (const [stop, delta] of stops) if (stop.panes && delta > -0.3) drawStop(stop, delta, env, lift, by);
+        for (const [stop, delta] of stops) if (!bare && stop.rgb && delta > -0.3) drawStop(stop, delta, env, lift, by);
 
         for (const [name, entry] of art) {
           if (!entry.video) continue;

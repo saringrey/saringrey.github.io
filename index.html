@@ -39,7 +39,11 @@
     <div class="boot__break">
       <p class="boot__say" role="status"><b class="boot__name"></b><span class="boot__hint">Break it. Drag, click, hold.</span></p>
       <p class="boot__signal" aria-hidden="true">signal <b>100%</b></p>
-      <nav class="boot__rail" aria-label="Fly to a project"></nav>
+      <div class="boot__kit" role="group" hidden></div>
+      <div class="boot__way">
+        <button type="button" data-splash-act="index" aria-haspopup="true">all projects</button>
+        <nav class="boot__rail" aria-label="Fly to a project"></nav>
+      </div>
       <div class="boot__acts">
         <button type="button" data-splash-act="blast">blast</button>
         <button type="button" data-splash-act="mend">mend</button>
@@ -58,6 +62,12 @@
       <button class="boot__enter" type="button">Enter the portfolio</button>
     </div>
   </div>
+
+  <section class="boot__index" aria-label="All projects" hidden>
+    <header><p class="boot__line">Pick one and fly there.</p><button type="button" data-close>close</button></header>
+    <ul></ul>
+    <p class="boot__about"></p>
+  </section>
 </div>
 
 <div class="fx fx--grain" aria-hidden="true"></div>
@@ -884,6 +894,7 @@ rarely (striate 20) $ ...
 <script src="sound.js" defer></script>
 <script src="play.js" defer></script>
 <script src="terminal.js" defer></script>
+<script src="groove.js" defer></script>
 <script src="showcase.js" defer></script>
 </body>
 </html>
