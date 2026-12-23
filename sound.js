@@ -4,7 +4,8 @@
      down and opens the filter; at rest it settles.
    - Crackle: filtered noise that follows how hard the splash is being torn.
    - Lead: dragging on the splash plays a minor scale, left to right, and each
-     object has its own key. Holding winds a riser up.
+     project has its own key. Holding winds a riser up.
+   - Beat: a heart, at the stop that has one.
    - Hits: the descent's two impacts, shattering a model, a click on the splash.
    - "SIGNAL LOST", here and in the descent, cuts everything to silence at once.
 
@@ -32,7 +33,8 @@
   let lost = false;
   let dark = false;   /* the splash lost its signal */
   let play = { x: 0, y: 0, level: 0, charge: 0 };
-  const KEYS = { cyberdeck: 110, swarm: 98, eye: 130.8, prism: 146.8, photo: 123.5, camera: 82.4 };
+  const KEYS = { photo: 123.5, camera: 82.4 };
+  (window.sarinWorlds?.list || []).forEach(({ key, tone }) => { KEYS[key] = tone; });
   const SCALE = [1, 1.2, 4 / 3, 1.5, 1.8];
 
   const build = () => {
@@ -156,6 +158,24 @@
     });
   };
 
+  /* lub, dub */
+  const beat = (power) => {
+    if (!on || held || lost || !ctx) return;
+    [[0, 62, 1], [0.17, 48, 0.6]].forEach(([after, hz, level]) => {
+      const t = ctx.currentTime + after;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(hz * 1.7, t);
+      osc.frequency.exponentialRampToValueAtTime(hz, t + 0.06);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.5 * power * level, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.connect(gain).connect(nodes.gate);
+      osc.start(t);
+      osc.stop(t + 0.22);
+    });
+  };
+
   const splashOpen = () => document.documentElement.classList.contains('splash-lock');
 
   const follow = () => {
@@ -243,6 +263,7 @@
 
   buttons.forEach((b) => b.addEventListener('click', () => set(!on)));
   window.addEventListener('sarin:hit', (e) => hit(e.detail.power));
+  window.addEventListener('sarin:beat', (e) => beat(e.detail.power));
   window.addEventListener('sarin:energy', (e) => { energy = e.detail; });
   window.addEventListener('sarin:play', (e) => { play = e.detail; });
   window.addEventListener('sarin:lost', (e) => { dark = e.detail; });

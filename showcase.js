@@ -1,8 +1,9 @@
 /* showcase — the splash as a playable surface.
 
-   The stage has three layers: the ink sigil, the name, and a 3D object that
-   smashes through the name and lands in front of it. A visitor can swap the
-   whole thing for their photo or camera. Everything runs through a small WebGL2 datamosh: the picture is a feedback
+   It opens on three layers: the ink sigil, the name, and a cyberdeck that
+   smashes through the name and lands in front of it. From there a visitor flies
+   from project to project (worlds.js holds the stops and draws them), or swaps
+   the stage for their photo or camera. Everything runs through a small WebGL2 datamosh: the picture is a feedback
    buffer, split into macroblocks, and each block copies the previous frame
    along its own motion vector instead of taking a fresh one.
 
@@ -12,18 +13,21 @@
      at random, like a decoder waiting for the next keyframe.
    - Changing the picture does not cut: the old one melts into the new one.
    - Holding charges a pull towards the pointer; letting go releases it.
-   - Damage drains the signal. At zero the stage goes dark, then reboots with
-     the next object.
+   - Damage drains the signal. At zero the stage goes dark, then reboots and
+     flies to the next stop.
+   - Flying: scroll, flick, arrow keys, the project strip or the "next" door.
+     One gesture is one stop. The camera goes straight through what it leaves.
+   - At stops that are loopers, what a visitor plays comes round again.
    - Photos and camera frames never leave the page: nothing here uploads.
 
    Contract:
    - main.js owns opening and closing the splash and sends `sarin:splash`.
-   - This file sends `sarin:hit`, `sarin:energy`, `sarin:play` and `sarin:lost`,
-     which sound.js turns into noise.
+   - This file sends `sarin:hit`, `sarin:beat`, `sarin:energy`, `sarin:play` and
+     `sarin:lost`, which sound.js turns into noise.
    - play.js sends `sarin:pause` while an app is running on top.
    - The loop stops when the splash is closed, paused, hidden or at rest.
    - Reduced motion: nothing moves unless the visitor drags it. No arrival, no
-     melting, no charge and no blackout.
+     melting, no charge, no blackout, and stops change without a flight.
    - Slow machines: the stage drops its resolution instead of its frame rate.
    - No WebGL2: the plain title and the doors stay, the stage controls go. */
 (() => {
@@ -251,38 +255,209 @@
     return screen;
   };
 
+  /* ---------------- the journey ---------------- */
+  const makeWorlds = () => { try { return window.sarinWorlds?.stage() || null; } catch (error) { console.warn(error); return null; } };
+  const worlds = makeWorlds();
+  const STOPS = worlds ? window.sarinWorlds.list : [{ key: 'cyberdeck', name: 'sarin grey', label: 'home' }];
   const ARRIVE = 0.85; /* seconds from far away to the name */
-  const objectSubject = (key) => {
-    const model = window.sarinObjects.stage(key);
-    let clock = reduced ? 9 : 0;
-    return {
-      kind: key,
-      live: true,
-      model,
-      arrive() { if (!reduced) clock = 0; },
-      draw(dt) {
-        const before = clock;
-        clock += dt;
-        const u = clock - ARRIVE;
-        const away = u < 0
-          ? 30 * (1 - Math.pow(clock / ARRIVE, 1.7))
-          : -2.3 * Math.exp(-3.4 * u) * Math.sin(6.5 * u);
-        if (before < ARRIVE && u >= 0) {
+  const FLY = 1.25;    /* seconds between two stops */
+  const DEPTH = 14;    /* how far apart they are, as in worlds.js */
+  let stop = 0;        /* where the visitor is, or is flying to */
+  let next = null;     /* one more flight, asked for during this one */
+  const flight = { from: 0, to: 0, clock: 1, way: 1, eased: 0 };
+  const flying = () => flight.from !== flight.to;
+  let intro = reduced ? 9 : 0;
+  let since = 9;       /* seconds since the last landing */
+  let time = 0;
+  let frame = 0;
+  let pulse = 0;       /* heartbeats so far */
+  let heat = 0;        /* how hard the visitor has been at it lately */
+
+  const models = {};
+  const modelOf = (index) => {
+    const name = index ? STOPS[index].model : 'cyberdeck';
+    if (!name || !window.sarinObjects) return null;
+    if (!models[name]) {
+      const model = window.sarinObjects.stage(name);
+      models[name] = { model, on: false };
+      model.ready.then(() => { models[name].on = true; redraw = true; wake(); }, () => {});
+    }
+    return models[name];
+  };
+
+  /* a project's own screen on the cyberdeck's display */
+  const panels = {};
+  const panelOf = (src) => {
+    if (!panels[src]) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      panels[src] = { c, on: false };
+      const image = Object.assign(new Image(), { src });
+      image.decode().then(() => { c.getContext('2d').drawImage(image, 0, 0, 512, 512); panels[src].on = true; }, () => {});
+    }
+    return panels[src].on ? panels[src].c : null;
+  };
+
+  const drawModel = (index, delta, dt) => {
+    const held = modelOf(index);
+    if (!held?.on || delta < -0.4) return;
+    const { model } = held;
+    const u = intro - ARRIVE;
+    const away = index === 0 && u < 0
+      ? 30 * (1 - Math.pow(intro / ARRIVE, 1.7))
+      : delta ? (delta > 0 ? 30 * delta : 9 * delta) : -2.3 * Math.exp(-3.4 * since) * Math.sin(6.5 * since);
+    model.place(away, (H > W ? 0.9 : 0.8) * (index ? 0.72 : 1) * (1 - charge * 0.3));
+    const now = performance.now();
+    if (now - painted > (index ? 400 : 80)) {
+      if (!index) model.panel(paintScreen(now));
+      else if (STOPS[index].panel) { const c = panelOf(STOPS[index].panel); if (c) { painted = now; model.panel(c); } }
+    }
+    model.render(W, H, reduced ? 0 : dt * (1 + charge * 5));
+    const shake = charge * 9 * scale;
+    return () => pen.drawImage(model.canvas,
+      lean.x * 26 * scale + (Math.random() - 0.5) * shake,
+      lean.y * 16 * scale + (Math.random() - 0.5) * shake - H * 0.05);
+  };
+
+  /* the opening layers as seen from further back, or from inside them */
+  const flyLayers = (delta) => {
+    const cy = H * (H > W ? 0.33 : 0.43);
+    for (const [layer, depth, mode] of [[nameLayer, 3.5, 'source-over'], [sigilLayer, 6, 'screen']]) {
+      const z = (depth + delta * DEPTH) / depth;
+      if (z < 0.12) continue;
+      pen.globalCompositeOperation = mode;
+      pen.globalAlpha = Math.min(1, z * 1.6 - 0.15, 3 / (z * z));
+      pen.drawImage(layer, W / 2 - W / 2 / z, cy - cy / z, W / z, H / z);
+    }
+    pen.globalAlpha = 1;
+    pen.globalCompositeOperation = 'source-over';
+  };
+
+  /* flying drags the whole picture outwards, or back in */
+  const rush = (speed) => {
+    const cy = H * (H > W ? 0.33 : 0.43);
+    const reach = Math.hypot(W, H) / 2;
+    for (let i = 0; i < hurt.length; i++) {
+      if (Math.random() > 0.11) continue; /* the rest shows what is flying past */
+      const dx = ((i % gw) + 0.5) * block - W / 2;
+      const dy = (Math.floor(i / gw) + 0.5) * block - cy;
+      const k = (speed * 13 * scale) / reach;
+      push(i, dx * k, dy * k, 40 + Math.random() * 130);
+    }
+  };
+
+  const spot = { x: -1, y: 0, near: 0 }; /* the pointer, wherever it is */
+  const feed = document.createElement('canvas'); /* what the camera wall shows */
+  const feedPen = feed.getContext('2d');
+  feed.width = 640;
+
+  const surroundings = (settle, speed) => ({
+    t: time, frame, lean, settle, heat, torn,
+    beat: reduced ? 0 : Math.exp(-(pulse % 1) * 6),
+    tear: reduced ? 0 : charge * 0.7 + Math.min(0.35, energy * 0.05) + Math.min(0.5, speed * 0.16),
+    down: Boolean(from) && !charge,
+    near: spot.near,
+    bars: trace.slice(-23),
+    feed,
+    hand: spot.near ? { x: clamp(spot.x / W, 0, 1), y: clamp(spot.y / H / 0.62, 0, 1) } : { x: 0.5 + Math.sin(time) * 0.2, y: 0.5 + Math.cos(time * 0.7) * 0.2 },
+    point: { x: ((spot.x / W) * 2 - 1) * (W / H), y: 1 - (spot.y / H) * 2 - (H > W ? 0.34 : 0.14) }
+  });
+
+  const land = () => {
+    flight.from = flight.to;
+    since = 0;
+    burst(W / 2, H * 0.43, 1.4, 0.45); /* short, so the project shows */
+    emit('sarin:hit', { power: 0.65 });
+    if (next === null) return;
+    const [index, way] = next;
+    next = null;
+    fly(index, way);
+  };
+
+  const journey = {
+    get kind() { return STOPS[stop].key; },
+    live: true,
+    arrive() { if (!reduced && !flying() && stop === 0) intro = 0; },
+    model: {
+      turn(dx, dy) { modelOf(stop)?.model.turn(dx, dy); if (stop) worlds.turn(dx, dy); },
+      shatter(power) { modelOf(stop)?.model.shatter(power); if (stop) worlds.shatter(power); },
+      busy: () => Boolean(modelOf(stop)?.model.busy() || (stop && worlds.busy()))
+    },
+    draw(dt) {
+      if (reduced) dt = 0;
+      const before = intro;
+      intro += dt;
+      since += dt;
+      time += dt;
+      frame += 1;
+      const want = flying() || since < 1 ? 0 : Math.min(1, energy / 2.6 + charge);
+      heat += (want - heat) * (want > heat ? 0.07 : 0.008);
+      const beats = Math.floor(pulse);
+      pulse += (dt * (66 + heat * 92)) / 60;
+      if (STOPS[stop].beat && !flying() && Math.floor(pulse) > beats) emit('sarin:beat', { power: 0.5 + heat * 0.5 });
+
+      let t = 0;
+      let speed = 0;
+      if (flying()) {
+        flight.clock = Math.min(1, flight.clock + dt / FLY);
+        const c = flight.clock;
+        t = c < 0.5 ? 4 * c * c * c : 1 - Math.pow(2 - 2 * c, 3) / 2;
+        speed = (t - flight.eased) / Math.max(dt, 0.001);
+        flight.eased = t;
+        rush(speed * flight.way);
+      }
+      const { from: a, to: b, way } = flight;
+      const atHome = !flying() && a === 0;
+      if (atHome) {
+        const place = drawModel(0, 0, dt);
+        if (before < ARRIVE && intro >= ARRIVE && place) {
+          since = 0;
           burst(W / 2, H * 0.43, 2.1);
           emit('sarin:hit', { power: 0.9 });
         }
-        model.place(away, (H > W ? 0.9 : 0.8) * (1 - charge * 0.3));
-        const now = performance.now();
-        if (key === 'cyberdeck' && now - painted > 80) model.panel(paintScreen(now));
-        model.render(W, H, reduced ? 0 : dt * (1 + charge * 5));
-        const shake = charge * 9 * scale;
-        const x = lean.x * 26 * scale + (Math.random() - 0.5) * shake;
-        const y = lean.y * 16 * scale + (Math.random() - 0.5) * shake - H * 0.05;
-        const place = () => pen.drawImage(model.canvas, x, y);
-        backdrop(u < 0 ? place : null);
-        if (u >= 0) place();
+        if (!place && !reduced) intro = 0; /* it waits for the model */
+        backdrop(intro < ARRIVE ? place : null);
+        if (intro >= ARRIVE) place?.();
+      } else {
+        ground();
+        const home = a === 0 ? -t * way : b === 0 ? (1 - t) * way : null;
+        if (home !== null) flyLayers(home);
+        const settle = -Math.exp(-3.4 * since) * Math.sin(6.5 * since);
+        worlds.render(W, H, dt, { from: a, to: b, t, way, speed: speed * way }, surroundings(settle, speed));
+        pen.drawImage(worlds.canvas, 0, 0);
+        const seen = flying() ? [[a, -t * way], [b, (1 - t) * way]].sort((x, y) => y[1] - x[1]) : [[a, 0]];
+        for (const [index, delta] of seen) drawModel(index, delta, dt)?.();
       }
-    };
+      if (flight.clock === 1 && flying()) land();
+    }
+  };
+
+  /* what was played at a looper comes round every four beats, a little fainter */
+  const BAR = 2140;
+  let loop = [];
+  const keep = (part) => {
+    if (!STOPS[stop].loops || subject !== journey || reduced) return;
+    loop.push({ ...part, due: performance.now() + BAR, left: 5, gain: 0.8 });
+    if (loop.length > 260) loop.shift();
+  };
+  const replay = (now) => {
+    let any = false;
+    for (const part of loop) {
+      if (part.due > now) continue;
+      part.due += BAR;
+      part.left -= 1;
+      if (part.power) {
+        burst(part.x, part.y, part.power * part.gain);
+        emit('sarin:hit', { power: 0.4 * part.gain });
+      } else {
+        smear(part.x, part.y, part.dx * part.gain, part.dy * part.gain, 84 * scale);
+        if (!from) { hand.x = part.x; hand.y = part.y; hand.level = Math.max(hand.level, part.level * part.gain); }
+        any = true;
+      }
+      part.gain *= 0.8;
+    }
+    loop = loop.filter((part) => part.left > 0);
+    return any;
   };
 
   /* photos and camera keep their own shape, above the controls */
@@ -394,7 +569,7 @@
     }
   };
 
-  const burst = (x, y, power) => {
+  const burst = (x, y, power, linger = 1) => {
     for (let gy = 0; gy < gh; gy++) {
       for (let gx = 0; gx < gw; gx++) {
         const dx = (gx + 0.5) * block - x;
@@ -403,7 +578,7 @@
         const reach = Math.min(W, H) * 0.55;
         if (d > reach || Math.random() < 0.25) continue;
         const k = (1 - d / reach) * power * 15;
-        push(gy * gw + gx, (dx / d) * k, (dy / d) * k, 900 + Math.random() * 1100);
+        push(gy * gw + gx, (dx / d) * k, (dy / d) * k, (900 + Math.random() * 1100) * linger);
       }
     }
   };
@@ -437,7 +612,6 @@
 
   /* ---------------- signal ---------------- */
   const meter = $('.boot__signal b');
-  const ORDER = ['cyberdeck', 'swarm', 'eye', 'prism'];
   let signal = 100;
   let calm = 0;
   let lost = false;
@@ -451,6 +625,7 @@
     lost = true;
     charge = 0;
     from = null;
+    loop = [];
     emit('sarin:lost', true);
     burst(W / 2, H * 0.43, 3);
     melt(500);
@@ -459,9 +634,8 @@
       signal = 100;
       note('rebooted');
       emit('sarin:lost', false);
-      const next = ORDER[(ORDER.indexOf(subject.kind) + 1) % ORDER.length];
-      if (open && subject.model) useKey(next);
-      else melt();
+      melt();
+      if (open && subject === journey) fly(stop + 1, 1);
     }, 1900);
   };
 
@@ -525,6 +699,7 @@
     const reading = lost ? '--' : `${Math.ceil(signal)}%`;
     if (meter.textContent !== reading) meter.textContent = reading;
 
+    const echo = loop.length > 0 && replay(now);
     if (subject.live || clean || redraw) {
       if (lost) lostScreen();
       else if (peek) peekScreen();
@@ -588,11 +763,15 @@
     clean = false;
     present();
     if (film) film.frame();
+    if (STOPS[stop].key === 'eyes' && subject === journey) {
+      if (feed.height !== Math.round((640 * H) / W)) feed.height = Math.round((640 * H) / W);
+      feedPen.drawImage(canvas, 0, 0, feed.width, feed.height);
+    }
 
     emit('sarin:energy', Math.min(1, energy / 3));
-    emit('sarin:play', { x: hand.x / W, y: hand.y / H, level: from && !charge ? hand.level : 0, charge, tone: subject.kind });
+    emit('sarin:play', { x: hand.x / W, y: hand.y / H, level: (from && !charge) || echo || loop.length ? hand.level : 0, charge, tone: subject.kind });
     hand.level *= 0.86;
-    const spinning = subject.live && !(reduced && subject.model && !subject.model.busy());
+    const spinning = subject.live && !(reduced && subject === journey);
     if (alive || spinning || from || film || lost || signal < 100) raf = requestAnimationFrame(tick);
     else { last = 0; quiet(); }
   };
@@ -605,10 +784,45 @@
   const refresh = () => { clean = true; vx?.fill(0); vy?.fill(0); lumaBefore = null; wake(); };
 
   /* ---------------- choosing a subject ---------------- */
+  const touch = matchMedia('(pointer: coarse)').matches;
   const HINT = {
-    object: matchMedia('(pointer: coarse)').matches ? 'Break it. Drag, tap, hold.' : 'Break it. Drag, click, hold.',
+    home: STOPS.length > 1 ? `Break it. ${touch ? 'Flick up' : 'Scroll'} to see what I’ve built.` : 'Break it. Drag, click, hold.',
     photo: 'Wreck it. Nothing is uploaded.',
     camera: 'Move. Nothing is uploaded.'
+  };
+
+  const rail = $('.boot__rail');
+  const homeDoors = splash.querySelectorAll('[data-home]');
+  const act = $('[data-splash-door="act"]');
+  const onward = $('[data-splash-door="next"]');
+  const sayStop = () => (stop ? `${STOPS[stop].line}${STOPS[stop].loops ? ' Drag, and it loops.' : ''}` : HINT.home);
+
+  /* the strip, the doors and the line follow the stop */
+  const label = () => {
+    const here = subject === journey;
+    const at = STOPS[stop];
+    splash.dataset.subject = subject.kind;
+    splash.querySelectorAll('[data-subject-key]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.subjectKey === subject.kind)));
+    [...rail.children].forEach((b, i) => {
+      if (here && i === stop) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
+    const tab = rail.children[stop];
+    if (tab) rail.scrollTo({ left: tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
+    const away = here && stop > 0;
+    $('.boot__name').textContent = away ? at.name : '';
+    homeDoors.forEach((d) => { d.hidden = away; });
+    onward.hidden = !away;
+    act.hidden = !away || !at.act;
+    if (!away) return;
+    const following = STOPS[(stop + 1) % STOPS.length];
+    onward.querySelector('b').textContent = following.label || following.name;
+    if (!at.act) return;
+    const [kind, id, verb = 'read how it was made'] = at.act;
+    act.querySelector('b').textContent = at.name;
+    act.querySelector('span').textContent = verb;
+    if (kind === 'play') act.dataset.play = id; else delete act.dataset.play;
+    act.dataset.read = kind === 'read' ? id : '';
   };
 
   const stopCamera = () => {
@@ -617,27 +831,49 @@
     video.srcObject = null;
   };
 
-  const choose = (next, hint) => {
-    if (next.kind !== 'camera') stopCamera();
-    subject = next;
-    splash.dataset.subject = next.kind;
-    splash.querySelectorAll('[data-subject-key]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.subjectKey === next.kind));
-    });
+  const choose = (to, hint) => {
+    if (to.kind !== 'camera') stopCamera();
+    loop = [];
+    subject = to;
+    label();
     say(hint);
-    next.arrive?.();
+    to.arrive?.();
     melt();
   };
 
-  let asked = '';
-  const useKey = async (key) => {
-    asked = key;
-    if (key === 'camera') { await useCamera(); return; }
-    if (!window.sarinObjects) return;
-    const next = objectSubject(key);
-    const wait = setTimeout(() => say('Loading.'), 400);
-    try { await next.model.ready; } catch { say('Didn’t load. Pick another.'); return; } finally { clearTimeout(wait); }
-    if (asked === key) choose(next, HINT.object);
+  let asked = 'journey';
+  let trip = 0;
+  const fly = async (index, way) => {
+    index = (index + STOPS.length) % STOPS.length;
+    asked = 'journey';
+    if (lost || STOPS.length < 2) return;
+    if (flying()) { next = index === stop ? null : [index, way]; return; }
+    const back = subject !== journey;
+    if (index === stop && !back) return;
+    const mine = ++trip;
+    /* neighbours are loaded already; anything else gets a moment to arrive */
+    await Promise.race([worlds.load(index), new Promise((done) => { setTimeout(done, index ? 700 : 0); })]);
+    if (mine !== trip || asked !== 'journey' || flying() || lost || !open) return;
+    const start = stop;
+    stop = index;
+    modelOf(index);
+    if (STOPS[index].panel) panelOf(STOPS[index].panel);
+    if (reduced || back) {
+      flight.from = flight.to = index;
+      since = 0;
+      worlds.load(index).then(() => { redraw = true; wake(); });
+      choose(journey, sayStop());
+      return;
+    }
+    Object.assign(flight, { from: start, to: index, clock: 0, eased: 0, way: way || (index > start ? 1 : -1) });
+    loop = [];
+    label();
+    say(sayStop());
+    wake();
+  };
+  const toJourney = () => {
+    asked = 'journey';
+    if (subject !== journey) choose(journey, sayStop());
   };
 
   const useCamera = async () => {
@@ -681,7 +917,54 @@
   };
 
   splash.querySelectorAll('[data-subject-key]').forEach((b) => {
-    b.addEventListener('click', () => useKey(b.dataset.subjectKey));
+    b.addEventListener('click', () => { if (subject.kind === 'camera') toJourney(); else { asked = 'camera'; useCamera(); } });
+  });
+
+  STOPS.forEach(({ name, label: short }, i) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = short || name;
+    tab.addEventListener('click', () => fly(i));
+    rail.append(tab);
+  });
+  if (STOPS.length < 2) rail.remove();
+  onward.addEventListener('click', () => fly(stop + 1, 1));
+  act.addEventListener('click', () => {
+    if (!act.dataset.read) return; /* play.js opens the apps */
+    const place = document.getElementById(act.dataset.read);
+    window.sarinLeaveSplash?.();
+    place.scrollIntoView({ behavior: 'instant' });
+    place.focus({ preventScroll: true });
+  });
+
+  /* one gesture is one stop, however long a trackpad keeps coasting */
+  const wheel = { at: 0, last: 0, sum: 0, spent: false };
+  splash.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || STOPS.length < 2) return;
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (sideways && e.target.closest('.boot__rail')) return;
+    e.preventDefault();
+    const d = (sideways ? e.deltaX : e.deltaY) * (e.deltaMode ? 32 : 1);
+    const now = e.timeStamp; /* when it happened, not when a busy page got to it */
+    const notch = Math.abs(d) >= 100 && Math.abs(d) === Math.abs(wheel.last);
+    const fresh = now - wheel.at > 160 || notch || Math.abs(d) > Math.abs(wheel.last) * 1.7 + 6;
+    wheel.at = now;
+    wheel.last = d;
+    if (fresh) { wheel.spent = false; if (Math.sign(d) !== Math.sign(wheel.sum)) wheel.sum = 0; }
+    if (wheel.spent) return;
+    wheel.sum += d;
+    if (Math.abs(wheel.sum) < 45) return;
+    const way = Math.sign(wheel.sum);
+    wheel.sum = 0;
+    wheel.spent = true;
+    fly((subject === journey ? stop : stop - way) + way, way);
+  }, { passive: false });
+  window.addEventListener('keydown', (e) => {
+    if (!open || paused || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea') || document.querySelector('dialog[open]')) return;
+    const way = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (!way) return;
+    e.preventDefault();
+    fly(stop + way, way);
   });
   const file = $('#splash-photo');
   file.addEventListener('change', () => { usePhoto(file.files[0]); file.value = ''; });
@@ -705,6 +988,7 @@
     return { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale };
   };
   splash.addEventListener('pointermove', (e) => {
+    Object.assign(spot, at(e), { near: 1 });
     if (reduced || e.pointerType !== 'mouse') return;
     lean.tx = (e.clientX / innerWidth) * 2 - 1;
     lean.ty = (e.clientY / innerHeight) * 2 - 1;
@@ -712,7 +996,8 @@
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || lost || from) return;
     canvas.setPointerCapture(e.pointerId);
-    from = { ...at(e), id: e.pointerId, still: true, since: performance.now() };
+    const p = at(e);
+    from = { ...p, x0: p.x, y0: p.y, id: e.pointerId, touch: e.pointerType === 'touch', began: e.timeStamp, still: true, since: performance.now() };
     travelled = 0;
     wake();
   });
@@ -737,11 +1022,13 @@
       hand.y = to.y;
       hand.level = Math.min(1, hand.level + length / (90 * scale));
       torn += length / scale;
+      if (length > 1) keep({ x: to.x, y: to.y, dx, dy, level: hand.level });
       drain((length / scale) * 0.012);
     }
     if (length < 0.5 || !W) return;
-    const force = hover ? 0.35 : 1;
-    const radius = (hover ? 44 : 92) * scale;
+    const soft = subject === journey && STOPS[stop].soft; /* things to play, not to wreck */
+    const force = hover ? 0.35 : soft ? 0.4 : 1;
+    const radius = (hover || soft ? 44 : 92) * scale;
     const steps = Math.ceil(length / (radius * 0.6));
     for (let s = 1; s <= steps; s++) {
       smear(a.x + (dx * s) / steps, a.y + (dy * s) / steps, (dx / steps) * force * 1.6, (dy / steps) * force * 1.6, radius);
@@ -751,6 +1038,7 @@
   });
   const blow = (x, y, power) => {
     burst(x, y, power);
+    keep({ x, y, power });
     if (!reduced) subject?.model?.shatter(power);
     hits += 1;
     note(power > 1.5 ? `blast ${Math.round(power * 25)}%` : `hit ${hits}`);
@@ -760,12 +1048,17 @@
   };
   const release = (e) => {
     if (!from || e.pointerId !== from.id) return;
-    const { x, y, still } = from;
+    const { x, y, x0, y0, still, began } = from;
+    const finger = from.touch;
     const held = charge;
     from = null;
     charge = 0;
     if (!still) note(`torn ${Math.round(torn).toLocaleString('en-US')}px`);
-    if (still && e.type === 'pointerup') blow(x, y, 1 + held * 3);
+    if (e.type !== 'pointerup') return;
+    if (still) { blow(x, y, 1 + held * 3); return; }
+    /* a quick flick flies; a slow drag only tears */
+    const along = Math.abs(y - y0) > Math.abs(x - x0) ? y - y0 : x - x0;
+    if (finger && e.timeStamp - began < 330 && Math.abs(along) > 56 * scale) fly(stop - Math.sign(along), -Math.sign(along));
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
@@ -900,21 +1193,23 @@
     open = e.detail.open;
     if (!open) {
       film?.stop();
-      if (stream) useKey(ORDER[0]);
+      if (stream) toJourney();
+      worlds?.rest();
+      loop = [];
       from = null;
       charge = 0;
       quiet();
       return;
     }
     if (sizeStage()) clean = true;
-    if (e.detail.subject) splash.querySelector(`[data-subject-key="${e.detail.subject}"], #splash-photo`)?.focus();
+    if (e.detail.subject) (e.detail.subject === 'photo' ? file : rail.children[stop])?.focus();
     refresh();
     subject.arrive?.();
   });
   window.addEventListener('sarin:pause', (e) => {
     paused = e.detail;
-    if (paused && stream) useKey(ORDER[0]);
-    if (paused) { film?.stop(); peek = null; quiet(); } else { redraw = true; wake(); }
+    if (paused && stream) toJourney();
+    if (paused) { film?.stop(); worlds?.rest(); peek = null; quiet(); } else { redraw = true; wake(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   new ResizeObserver(() => { if (open && sizeStage()) refresh(); }).observe(canvas);
@@ -926,12 +1221,15 @@
   sizeStage();
   subject = bareSubject();
   splash.dataset.subject = subject.kind;
-  say(HINT.object);
+  say(HINT.home);
   refresh();
   sigil.decode().then(() => { if (W) paintLayers(); refresh(); }).catch(() => {});
-  if (window.sarinObjects) useKey(ORDER[0]);
-  else {
-    splash.querySelectorAll('[data-object]').forEach((b) => b.remove());
-    if (!reduced) setTimeout(sweep, 900);
+  if (window.sarinObjects) {
+    modelOf(0);
+    choose(journey, HINT.home);
+    worlds?.load(0);
+  } else {
+    if (worlds) fly(1, 1);
+    else if (!reduced) setTimeout(sweep, 900);
   }
 })();

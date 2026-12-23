@@ -83,10 +83,12 @@ html.splash-lock body { overflow: hidden; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px 24px;
-  align-items: center;
+  align-items: end;
 }
+.boot__say { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 0; }
+.boot__name { font: 400 clamp(30px, 3.4vw, 52px)/1 var(--serif); letter-spacing: -0.03em; color: var(--bone); }
+.boot__name:empty { display: none; }
 .boot__hint {
-  margin: 0;
   font-family: var(--serif);
   font-size: clamp(18px, 1.7vw, 24px);
   line-height: 1.25;
@@ -96,10 +98,23 @@ html.splash-lock body { overflow: hidden; }
 .boot__signal b { display: inline-block; min-width: 4ch; font-weight: 400; color: var(--acid); }
 .boot__acts [data-on] { color: var(--acid); }
 @media (prefers-reduced-motion: reduce) { .boot__signal { visibility: hidden; } }
-.boot__subjects,
 .boot__acts { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.boot__rail {
+  position: relative; /* tabs measure their place from here */
+  display: flex;
+  gap: 22px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+  mask-image: linear-gradient(to right, transparent, #000 28px calc(100% - 60px), transparent);
+  padding-inline: 28px 60px;
+  margin-left: -28px;
+}
+.boot__rail button { flex: none; white-space: nowrap; }
 
-.boot__subjects button,
+.boot__rail button,
 .boot__photo,
 .boot__acts button {
   display: inline-flex;
@@ -113,7 +128,8 @@ html.splash-lock body { overflow: hidden; }
   cursor: pointer;
   text-underline-offset: 7px;
 }
-.boot__subjects [aria-pressed="true"],
+.boot__rail [aria-current],
+.boot__acts [data-subject-key][aria-pressed="true"],
 .boot[data-subject="photo"] .boot__photo {
   color: var(--bone);
   text-decoration: underline;
@@ -127,7 +143,8 @@ html.splash-lock body { overflow: hidden; }
   opacity: 0;
 }
 .boot__photo:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.boot__acts button { color: var(--violet); }
+.boot__acts button,
+.boot__photo { color: var(--violet); }
 
 .boot__doors {
   display: grid;
@@ -149,6 +166,8 @@ html.splash-lock body { overflow: hidden; }
   cursor: pointer;
   transition: background-color 0.2s;
 }
+.boot__doors button[hidden] { display: none; }
+.boot__doors:has([data-splash-door="act"][hidden]) [data-splash-door="next"] { grid-column: span 2; }
 .boot__doors b { font: 400 24px/1 var(--serif); letter-spacing: -0.02em; }
 .boot__doors span { font: 13px/1.3 var(--mono); color: rgba(236, 231, 221, 0.66); }
 .boot__doors .boot__enter {
@@ -178,7 +197,7 @@ html.splash-lock body { overflow: hidden; }
 .boot__doors .boot__enter:focus-visible { outline-color: #07070a; }
 
 @media (hover: hover) {
-  .boot__subjects button:hover,
+  .boot__rail button:hover,
   .boot__photo:hover,
   .boot__acts button:hover { color: var(--bone); }
   .boot__doors button:hover { background: #17141f; }
@@ -465,20 +484,12 @@ html.is-decaying .boot__stage { animation: decaying 0.9s steps(1, end) infinite;
 @media (max-width: 860px) {
   .boot__deck { gap: 14px; padding-top: 60px; }
   .boot__break { gap: 2px 16px; }
-  .boot__subjects,
+  .boot__rail,
   .boot__acts { grid-column: 1 / -1; }
-  .boot__subjects {
-    flex-wrap: nowrap;
-    gap: 14px;
-    overflow-x: auto;
-    margin-inline: calc(var(--pad) * -1);
-    padding-inline: var(--pad);
-    pointer-events: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, #000 94%, transparent);
-  }
-  .boot__subjects > * { flex: none; }
-  .boot__subjects button,
+  .boot__rail { gap: 18px; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad) 60px; mask-image: linear-gradient(to right, #000 88%, transparent); }
+  .boot__acts { gap: 0 18px; }
+  .boot__rail button,
+  .boot__acts button,
   .boot__photo { font-size: 13px; }
   .boot__doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .boot__doors button { min-height: 66px; padding: 10px 14px; }

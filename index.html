@@ -37,26 +37,23 @@
 
   <div class="boot__deck">
     <div class="boot__break">
-      <p class="boot__hint" role="status">Break it. Drag, click, hold.</p>
+      <p class="boot__say" role="status"><b class="boot__name"></b><span class="boot__hint">Break it. Drag, click, hold.</span></p>
       <p class="boot__signal" aria-hidden="true">signal <b>100%</b></p>
-      <div class="boot__subjects" role="group" aria-label="Choose what to break">
-        <button type="button" data-subject-key="cyberdeck" data-object aria-pressed="true">cyberdeck</button>
-        <button type="button" data-subject-key="swarm" data-object aria-pressed="false">drone</button>
-        <button type="button" data-subject-key="eye" data-object aria-pressed="false">eye</button>
-        <button type="button" data-subject-key="prism" data-object aria-pressed="false">prism</button>
-        <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" aria-label="your photo" />photo</label>
-        <button type="button" data-subject-key="camera" aria-pressed="false">camera</button>
-      </div>
+      <nav class="boot__rail" aria-label="Fly to a project"></nav>
       <div class="boot__acts">
         <button type="button" data-splash-act="blast">blast</button>
         <button type="button" data-splash-act="mend">mend</button>
         <button type="button" data-splash-act="save">save</button>
         <button type="button" data-splash-act="clip" aria-label="Record a five second clip">clip</button>
+        <label class="boot__photo"><input id="splash-photo" type="file" accept="image/*" aria-label="your photo" />photo</label>
+        <button type="button" data-subject-key="camera" aria-pressed="false">camera</button>
       </div>
     </div>
     <div class="boot__doors">
-      <button type="button" data-play="cheetah-peach" data-peek="assets/peek/cheetah-peach.webp"><b>Cheetah &amp; Peach</b><span>play the game</span></button>
-      <button type="button" data-play="puff-wire" data-peek="assets/peek/puff-wire.webp"><b>puff.wire</b><span>run the app</span></button>
+      <button type="button" data-home data-play="cheetah-peach" data-peek="assets/peek/cheetah-peach.webp"><b>Cheetah &amp; Peach</b><span>play the game</span></button>
+      <button type="button" data-home data-play="puff-wire" data-peek="assets/peek/puff-wire.webp"><b>puff.wire</b><span>run the app</span></button>
+      <button type="button" data-splash-door="act" hidden><b></b><span></span></button>
+      <button type="button" data-splash-door="next" hidden><b></b><span>fly on</span></button>
       <button type="button" data-terminal><b>terminal</b><span>type around</span></button>
       <button class="boot__enter" type="button">Enter the portfolio</button>
     </div>
@@ -880,6 +877,7 @@ rarely (striate 20) $ ...
 <script src="signal-descent.js" defer></script>
 <script src="cyberfx.js" defer></script>
 <script src="artifact-shots.js" defer></script>
+<script src="worlds.js" defer></script>
 <script src="sound.js" defer></script>
 <script src="play.js" defer></script>
 <script src="terminal.js" defer></script>
