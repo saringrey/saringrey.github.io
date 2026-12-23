@@ -1065,10 +1065,13 @@
     window.addEventListener('resize', queueMoshSize, { passive: true });
     size();
 
+    let held = false;
+    let heldId = null;
     if (wrap) {
       const cursorMark = $('.mosh__cursor', wrap);
       const aim = (e) => {
         if (reduce) return;
+        if (held && heldId != null && e.pointerId !== heldId) return;
         if (!wrapRect) wrapRect = wrap.getBoundingClientRect();
         const r = wrapRect;
         localX = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
@@ -1082,9 +1085,36 @@
       };
       wrap.addEventListener('pointerenter', () => { wrapRect = null; }, { passive: true });
       wrap.addEventListener('pointermove', aim, { passive: true });
-      wrap.addEventListener('pointerdown', aim, { passive: true });
-      wrap.addEventListener('pointerleave', () => { target = 0; wrapRect = null; }, { passive: true });
-      wrap.addEventListener('pointercancel', () => { target = 0; wrapRect = null; }, { passive: true });
+      wrap.addEventListener('pointerdown', (e) => {
+        if (held && heldId != null && e.pointerId !== heldId) return;
+        held = true;
+        heldId = e.pointerId;
+        try { wrap.setPointerCapture(e.pointerId); } catch {}
+        aim(e);
+      }, { passive: true });
+      const release = (e) => {
+        if (!held || (e && heldId != null && e.pointerId !== heldId)) return;
+        held = false;
+        heldId = null;
+        if (e && (e.pointerType === 'touch' || e.pointerType === 'pen')) lastMove = performance.now();
+      };
+      wrap.addEventListener('pointerup', release, { passive: true });
+      window.addEventListener('pointerup', release, { passive: true });
+      wrap.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+        if (!held) target = 0;
+        wrapRect = null;
+      }, { passive: true });
+      const cancel = (e) => {
+        if (!held || heldId == null) return;
+        if (e && e.pointerId !== heldId) return;
+        held = false;
+        heldId = null;
+        target = 0;
+        wrapRect = null;
+      };
+      wrap.addEventListener('pointercancel', cancel, { passive: true });
+      window.addEventListener('pointercancel', cancel, { passive: true });
       window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
 
@@ -1094,7 +1124,19 @@
       const dt = lastAt ? Math.min(64, t - lastAt) : 16.7;
       lastAt = t;
 
-      if (t - lastMove > 1400) target = 0;
+      /* phones and other hoverless pointers never rest a cursor on the canvas,
+         so the piece runs its own pass until a tap or drag takes over */
+      if (!hover.matches && !reduce) {
+        const idle = !held && t - lastMove > 1400;
+        if (idle) {
+          const time = t * 0.001;
+          localX = 0.5 + Math.sin(time * 0.7) * 0.34;
+          localY = 0.5 + Math.cos(time * 0.52) * 0.28;
+          target = 1;
+        }
+      } else if (!held && t - lastMove > 1400) {
+        target = 0;
+      }
       energy += (target - energy) * ease(0.93, dt);
 
       const e = still ? 0.12 : energy;
@@ -1165,6 +1207,26 @@
     img.src = 'assets/04-heart.webp';
     animateCanvas(mosh, (now) => render(now, false));
     window.addEventListener('portfolio:motion', () => { if (reduce) render(performance.now(), true); });
+  }
+
+  const clips = $$('video.case__clip');
+  const syncClips = () => {
+    clips.forEach((clip) => {
+      if (reduce) {
+        clip.autoplay = false;
+        clip.pause();
+      } else {
+        clip.autoplay = true;
+        clip.play().catch(() => {});
+      }
+    });
+  };
+  if (clips.length) {
+    clips.forEach((clip) => {
+      clip.addEventListener('play', () => { if (reduce) clip.pause(); });
+    });
+    syncClips();
+    window.addEventListener('portfolio:motion', syncClips);
   }
 
   /* ---------------- counters ---------------- */
