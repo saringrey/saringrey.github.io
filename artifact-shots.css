@@ -32,6 +32,12 @@
 .case--flip .shots > .specimen { grid-column: 5 / span 2; }
 .case--flip .shots > .shots__shot:nth-of-type(2) { grid-column: 1 / span 4; }
 
+/* a strip with no specimen, as on Mari: four shots in two rows */
+.shots:not(:has(.specimen)) > .shots__shot:nth-of-type(n) {
+  grid-column: span 3;
+  grid-row: auto;
+}
+
 .shots__shot img {
   display: block;
   width: 100%;
