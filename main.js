@@ -1066,10 +1066,12 @@
     size();
 
     let held = false;
+    let heldId = null;
     if (wrap) {
       const cursorMark = $('.mosh__cursor', wrap);
       const aim = (e) => {
         if (reduce) return;
+        if (held && heldId != null && e.pointerId !== heldId) return;
         if (!wrapRect) wrapRect = wrap.getBoundingClientRect();
         const r = wrapRect;
         localX = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
@@ -1084,12 +1086,16 @@
       wrap.addEventListener('pointerenter', () => { wrapRect = null; }, { passive: true });
       wrap.addEventListener('pointermove', aim, { passive: true });
       wrap.addEventListener('pointerdown', (e) => {
+        if (held && heldId != null && e.pointerId !== heldId) return;
         held = true;
+        heldId = e.pointerId;
         try { wrap.setPointerCapture(e.pointerId); } catch {}
         aim(e);
       }, { passive: true });
       const release = (e) => {
+        if (!held || (e && heldId != null && e.pointerId !== heldId)) return;
         held = false;
+        heldId = null;
         if (e && (e.pointerType === 'touch' || e.pointerType === 'pen')) lastMove = performance.now();
       };
       wrap.addEventListener('pointerup', release, { passive: true });
@@ -1099,8 +1105,15 @@
         if (!held) target = 0;
         wrapRect = null;
       }, { passive: true });
-      wrap.addEventListener('pointercancel', () => { held = false; target = 0; wrapRect = null; }, { passive: true });
-      window.addEventListener('pointercancel', () => { held = false; }, { passive: true });
+      const cancel = (e) => {
+        if (e && heldId != null && e.pointerId !== heldId) return;
+        held = false;
+        heldId = null;
+        target = 0;
+        wrapRect = null;
+      };
+      wrap.addEventListener('pointercancel', cancel, { passive: true });
+      window.addEventListener('pointercancel', cancel, { passive: true });
       window.addEventListener('scroll', () => { wrapRect = null; }, { passive: true });
     }
 
